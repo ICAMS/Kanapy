@@ -1,0 +1,67 @@
+"""Conforming FEM meshes with independent whole-grain sampling and archive I/O."""
+from dataclasses import asdict, dataclass
+
+import numpy as np
+
+from .model import TetRVE, load
+
+__all__ = ['TetRVE', 'load', 'generate', 'Options', 'from_morph']
+
+
+@dataclass(frozen=True)
+class Options:
+    """Single-phase cubic BCC morphing controls. Shifts are fractions of pitch."""
+    n_grains: int | None = None
+    phase_id: int = 0
+    max_steps: int = 60
+    size_variance: float = 0.
+    sublattice_offset: tuple = (0., 0., 0.)
+    count_tolerance: float = .05
+
+
+def from_morph(result, domain, phases, orientations=None, *, time=None, metadata=None):
+    """Adapt a legacy MorphResult, retaining fixed anchors as physical nodes."""
+    from .gb_morphing import star_tets
+
+    mesh = result.mesh
+    if not np.array_equal(domain.size, mesh.box_size) or domain.periodic != (mesh.periodic is not None):
+        raise ValueError('Morph mesh and domain differ')
+    points, tets, ids = star_tets(mesh, result.anchors)
+    master = np.arange(len(points))
+    shifts = np.zeros(points.shape, dtype=int)
+    if domain.periodic:
+        n = len(mesh.periodic.master)
+        master[:n] = mesh.periodic.master
+        shifts[:n] = mesh.periodic.shifts
+    model = TetRVE(points+domain.origin, tets, ids, domain, phases, orientations,
+                   master=master, shifts=shifts, time=time, metadata=metadata)
+    model.result = result
+    return model
+
+
+def generate(target, *, domain, options=None, seed=0):
+    """Generate a cubic single-phase RVE using the statistical GB solver."""
+    from .gb_morphing import bcc_mesh, morph
+    from ..analysis.grain_statistics import estimate_count
+
+    if options is None:
+        options = Options()
+    if not isinstance(options, Options):
+        raise TypeError('Expected kanapy.tet.Options')
+    if not np.all(domain.size == domain.size[0]):
+        raise ValueError('BCC generation currently requires a cubic domain')
+    if domain.unit != target['provenance']['length_unit']:
+        raise ValueError('Different target and domain length units')
+    length = domain.size[0]
+    n = estimate_count(target, length) if options.n_grains is None else options.n_grains
+    if not isinstance(n, (int, np.integer)) or n <= 0:
+        raise ValueError('Expected a positive integer grain count')
+    initial = bcc_mesh(n, length, seed=seed, periodic=domain.periodic,
+                       sublattice_offset=options.sublattice_offset,
+                       size_variance=options.size_variance, count_tolerance=options.count_tolerance)
+    result = morph(initial, target, weights=(1., 1., .05), bending=.2,
+                   max_steps=options.max_steps, shape=1., min_det_ratio=.15)
+    metadata = dict(target=target, options=asdict(options), seed=seed, status=result.status,
+                    steps=len(result.history)-1)
+    phases = dict.fromkeys(initial.grain_ids, options.phase_id)
+    return from_morph(result, domain, phases, time=0., metadata=metadata)

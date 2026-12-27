@@ -1,0 +1,86 @@
+"""Objective and moment derivatives specific to fixed-topology GB morphing."""
+import numpy as np
+from scipy.special import i0e, i1e
+
+from ..analysis.grain_statistics import quantiles
+
+
+def _match(values, target):
+    """Average subgradients at tied ranks to preserve permutation symmetry."""
+    order = np.argsort(values, kind='stable')
+    residual = np.log(values[order])-np.log(target)
+    starts = np.r_[0, np.flatnonzero(np.diff(values[order]))+1]
+    counts = np.diff(np.r_[starts, len(values)])
+    derivative = np.empty_like(values)
+    derivative[order] = np.repeat(np.add.reduceat(residual, starts)/counts, counts)/len(values)
+    return float(.5*np.mean(residual**2)), derivative, order.tolist()
+
+
+def _ramp(x, threshold):
+    t = np.minimum(x/threshold, 1.)
+    return t*t*(3-2*t), 6*t*(1-t)/threshold
+
+
+def _tilt(lam, axes, om_param):
+    """Suppress unstable axes and charge the maximal moment loss per missing axis."""
+    n = len(lam)
+    major = axes[:, :, 2]
+    x, y = major[:, :2].T
+    q = x*x+y*y
+    gap = 1-lam[:, 1]/lam[:, 2]
+    a, da = _ramp(gap, 1.e-3)
+    b, db = _ramp(q, 1.e-4)
+    w = a*b
+    phi = 2*np.arctan2(y, x)-np.pi
+    axial = np.column_stack((np.cos(phi), np.sin(phi)))
+    k, phase = om_param
+    target = i1e(k)/i0e(k)*np.array([np.cos(phase), np.sin(phase)])
+    delta = (w @ axial)/n-target
+    # |delta| <= 2. Hence decreasing a weight at fixed direction cannot improve fit.
+    loss = .5*(delta @ delta)+2*np.mean(1-w)
+    dw = (axial @ delta-2)/n
+    dphi = w*(axial[:, 0]*delta[1]-axial[:, 1]*delta[0])/n
+    dv = np.zeros_like(major)
+    dv[:, :2] = 2*(np.divide(dphi, q, out=np.zeros(n), where=q > 0)[:, None]
+                    * np.column_stack((-y, x)) + (dw*a*db)[:, None]*major[:, :2])
+    lower = axes[:, :, :2]
+    denom = lam[:, 2:]-lam[:, :2]
+    coeff = np.divide(np.einsum('nij,ni->nj', lower, dv), denom,
+                      out=np.zeros_like(denom), where=denom > 0)
+    gradient = np.einsum('nij,nj,nk->nik', lower, coeff, major)
+    dg = dw*b*da/lam[:, 2]
+    gradient += np.einsum('ni,nj,n->nij', major, major, dg*(1-gap))
+    gradient -= np.einsum('ni,nj,n->nij', axes[:, :, 1], axes[:, :, 1], dg)
+    return float(loss), .5*(gradient+gradient.transpose(0, 2, 1)), w, delta
+
+
+def loss_gradient(volumes, covariances, target, weights=(1., 1., 1.)):
+    """Return loss, dE/dV, symmetric dE/dC and unweighted diagnostics.
+
+    Use sorted log diameter and log major/minor ratio, then axial moment.
+    Stable rank lists index the supplied arrays. Compare lists across calls
+    to detect rank changes. Repeated eigenvalues use averaged projectors.
+    """
+    v, c, weights = [np.asarray(arg, float) for arg in (volumes, covariances, weights)]
+    if (v.ndim != 1 or not v.size or c.shape != (v.size, 3, 3) or weights.shape != (3,)
+            or np.any(weights < 0) or np.any(v <= 0)
+            or not all(np.isfinite(arg).all() for arg in (v, c, weights))
+            or not np.allclose(c, c.transpose(0, 2, 1))):
+        raise ValueError('Expected positive volumes, symmetric covariance and nonnegative weights')
+    lam, axes = np.linalg.eigh(.5*(c+c.transpose(0, 2, 1)))
+    if np.any(lam <= 0):
+        raise ValueError('Grain covariance must be positive definite')
+    d, r = quantiles(target, v.size)
+    size, ds, size_order = _match(np.cbrt(6*v/np.pi), d)
+    aspect, dr, aspect_order = _match(np.sqrt(lam[:, 2]/lam[:, 0]), r)
+    tilt, dt, w, delta = _tilt(lam, axes, target['om_param'])
+    dc = weights[2]*dt
+    for j, sign in ((0, -1), (2, 1)):
+        mask = np.isclose(lam, lam[:, j, None], rtol=1.e-12, atol=0)
+        factor = sign*.5*weights[1]*dr/(lam[:, j]*mask.sum(axis=1))
+        dc += np.einsum('nij,nkj,nj->nik', axes, axes, mask*factor[:, None])
+    info = dict(size=size, aspect=aspect, tilt=tilt, size_order=size_order,
+                aspect_order=aspect_order, valid_axes=int((w == 1).sum()),
+                axis_weights=w.tolist(), effective_axes=float(w.sum()),
+                moment_error=float(np.linalg.norm(delta)))
+    return float(weights @ [size, aspect, tilt]), weights[0]*ds/(3*v), dc, info

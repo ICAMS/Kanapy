@@ -1,0 +1,60 @@
+"""Portable labelled VTK unstructured grids, with xyz-indexed hexahedra or tets."""
+import numpy as np
+
+
+def _hexahedra(rve):
+    shape = np.array(rve.labels.shape)
+    nodes = np.moveaxis(np.indices(shape+1), 0, -1).reshape(-1, 3)
+    points = rve.domain.origin + nodes*rve.domain.spacing(shape)
+    offsets = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0],
+                        [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]])
+    base = np.indices(shape).reshape(3, -1)
+    cells = np.ravel_multi_index(base, shape+1)[:, None] + np.ravel_multi_index(offsets.T, shape+1)
+    return points, cells, rve.labels.ravel(), 12
+
+
+def write_vtu(rve, path, *, orientations=None):
+    """Export native cells. Point IDs in the periodic map are zero-based."""
+    table = rve.grain_table()
+    if hasattr(rve, 'tets'):
+        points, cells, labels, kind = rve.points, rve.tets, rve.grain_ids, 10
+    else:
+        points, cells, labels, kind = _hexahedra(rve)
+    order = np.argsort(table.ids)
+    rows = order[np.searchsorted(table.ids[order], labels)]
+    assignment = rve.orientations if orientations is None else orientations
+    angles = None if assignment is None else assignment.aligned(table)[rows]
+
+    with path.open('w', encoding='ascii') as stream:
+        def array(name, data, dtype=None):
+            data = np.asarray(data)
+            components = data.shape[1] if data.ndim == 2 else 1
+            floating = data.dtype.kind == 'f'
+            dtype = dtype or ('Float64' if floating else 'Int64')
+            stream.write(f'<DataArray type="{dtype}" Name="{name}" '
+                         f'NumberOfComponents="{components}" format="ascii">\n')
+            np.savetxt(stream, data, fmt='%.17g' if floating else '%d')
+            stream.write('</DataArray>\n')
+
+        stream.write('<?xml version="1.0"?>\n<VTKFile type="UnstructuredGrid" '
+                     'version="0.1" byte_order="LittleEndian"><UnstructuredGrid>\n'
+                     f'<Piece NumberOfPoints="{len(points)}" NumberOfCells="{len(cells)}">\n'
+                     '<Points>\n')
+        array('Points', points)
+        stream.write('</Points><Cells>\n')
+        array('connectivity', cells)
+        array('offsets', np.arange(1, len(cells)+1)*cells.shape[1])
+        array('types', np.full(len(cells), kind), 'UInt8')
+        stream.write('</Cells>\n')
+        if rve.domain.periodic and hasattr(rve, 'master'):
+            stream.write('<PointData>\n')
+            array('MasterNodeID', rve.master)
+            array('ImageShift', rve.shifts)
+            stream.write('</PointData>\n')
+        stream.write('<CellData Scalars="GrainID">\n')
+        array('GrainID', labels)
+        array('PhaseID', table.phase_ids[rows])
+        if angles is not None:
+            array('BungeEuler_'+assignment.unit, angles)
+        stream.write('</CellData></Piece></UnstructuredGrid></VTKFile>\n')
+    return path

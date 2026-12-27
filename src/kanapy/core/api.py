@@ -15,7 +15,6 @@ import json
 import logging
 import platform
 import hashlib
-import orix
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -2657,8 +2656,8 @@ class Microstructure(object):
 
         This function builds a comprehensive data dictionary for a microstructure simulation,
         including metadata, boundary conditions, phase information, voxel data, and grain data. The exported initial voxel records include both grain_id and phase_id.
-        It supports interactive prompts for missing information, structured/unstructured meshes,
-        and unit scaling.
+        It requires a structured voxel mesh with phases and Bunge orientations in radians.
+        Lengths are converted from micrometres to the requested export unit.
 
         Parameters
         ----------
@@ -2692,6 +2691,9 @@ class Microstructure(object):
         """
 
         length_scale = length_scale_from_um(length_unit)
+
+        if not structured:
+            raise ValueError('MiMeDat export requires a structured grid')
 
         # Material library definitions (pulled from mod_alloys.f)
         material_library = {
@@ -3023,198 +3025,37 @@ class Microstructure(object):
                         "texture_type": None,
                         "group_symmetry": cs.name,
                         "software": "orix",
-                        "software_version": orix.__version__,
+                        "software_version": pkg_version("orix"),
                     }
                 }
                 phase_list.append(phase_entry)
 
-        # ─── pull Mesh + RVE into locals ─────────────────────────────────────────
-        # ─── pull Mesh + RVE into locals ─────────────────────────────────────────
+        from .._contracts import Domain, OrientationAssignment
+        from ..interchange.mimedat import snapshots
+        from ..voxel import VoxelRVE
 
-        grain_phase_dict = getattr(self.mesh, "grain_phase_dict", None)
-        if grain_phase_dict is None:
-            grain_phase_dict = {}
-
-        grain_ori_dict = getattr(self.mesh, "grain_ori_dict", None)
-
-        vox_center_dict = getattr(self.mesh, "vox_center_dict", None)
-        if vox_center_dict is None:
-            vox_center_dict = {}
-
-        grain_to_voxels = getattr(self.mesh, "grain_dict", None)
-        if grain_to_voxels is None:
-            grain_to_voxels = {}
-
-        rve_size = getattr(self.rve, "size", None)
-        if rve_size is None:
-            rve_size = [0, 0, 0]
-        else:
-            rve_size = list(rve_size)
-
-        rve_dim = getattr(self.rve, "dim", None)
-        if rve_dim is None:
-            rve_dim = [1, 1, 1]
-        else:
-            rve_dim = list(rve_dim)
-
-        # Is orientation available?
-        include_orientation = isinstance(grain_ori_dict, dict) and len(grain_ori_dict) > 0
-        # ─── compute one‐voxel volume ─────────────────────────────────────────────
-        unit_sizes = []
-        for s, d in zip(rve_size, rve_dim):
-            try:
-                unit_sizes.append((float(s) / float(d)) * length_scale if float(d) != 0 else 0.0)
-            except Exception:
-                unit_sizes.append(0.0)
-
-        voxel_volume = (unit_sizes[0] if len(unit_sizes) > 0 else 0.0) \
-                       * (unit_sizes[1] if len(unit_sizes) > 1 else 0.0) \
-                       * (unit_sizes[2] if len(unit_sizes) > 2 else 0.0)
-
-        # grid size per axis
-        Nx, Ny, Nz = int(rve_dim[0]), int(rve_dim[1]), int(rve_dim[2])
-        # infer origin from centers if available: origin = min(center) - 0.5*unit
-        if len(vox_center_dict) > 0:
-            xs = [float(c[0]) * length_scale for c in vox_center_dict.values()]
-            ys = [float(c[1]) * length_scale for c in vox_center_dict.values()]
-            zs = [float(c[2]) * length_scale for c in vox_center_dict.values()]
-            ox = (min(xs) if xs else 0.0) - 0.5 * unit_sizes[0]
-            oy = (min(ys) if ys else 0.0) - 0.5 * unit_sizes[1]
-            oz = (min(zs) if zs else 0.0) - 0.5 * unit_sizes[2]
-        else:
-            ox = oy = oz = 0.0
-        origin = [ox, oy, oz]
-
-        # ─── precompute voxel→grain lookup ───────────────────────────────────────
-        voxel_to_grain = {
-            vid: gid
-            for gid, vids in grain_to_voxels.items()
-            for vid in vids
-        }
-        # ─── build time-0 grid dict  ────────────────────────────────────────────
-        grid_t0 = {
-            "status": "undeformed",
-            "grid_size": [float(v) * length_scale for v in self.rve.size],
-            "grid_spacing": [(float(s) / float(d)) * length_scale for s, d in zip(self.rve.size, self.rve.dim)],
-        }
-        # ─── build time‐0 grain dict ────────────────────────────────────────────
-        grains_t0 = []
-        for gid in grain_phase_dict.keys():
-            entry = {
-                "grain_id": gid,
-                "phase_id": grain_phase_dict.get(gid),
-                "grain_volume": len(grain_to_voxels.get(gid, [])) * voxel_volume,
-            }
-            if include_orientation:
-                ori = grain_ori_dict.get(gid)
-                if ori is not None:
-                    entry["orientation"] = list(ori)
-            grains_t0.append(entry)
-        grains_t0_sorted = sorted(grains_t0, key=lambda d: int(d["grain_id"]))
-
-        # ─── Build time‐0 voxel dictionary ────────────────────────────────────────
-        def _coord_to_index_1based(c: float, o: float, d: float) -> int:
-            """
-            Convert a coordinate to a 1-based voxel index
-
-            This function computes the voxel index corresponding to a coordinate `c`,
-            given the origin `o` and voxel size `d`. The result is rounded and adjusted
-            to be 1-based, robust to small floating-point errors.
-
-            Parameters
-            ----------
-            c : float
-                Coordinate value
-            o : float
-                Origin coordinate of the voxel grid
-            d : float
-                Size of a voxel along the corresponding axis
-
-            Returns
-            -------
-            int
-                1-based voxel index corresponding to the coordinate
-            """
-            # i = round((c - o)/d + 0.5), robust to tiny float noise
-            return int(round((float(c) - float(o)) / float(d) + 0.5))
-
-        def _clamp(v: float, lo: float, hi: float) -> float:
-            """
-            Clamp a value between a lower and upper bound
-
-            This function ensures that the input value `v` lies within the range
-            [`lo`, `hi`]. Values below `lo` are set to `lo`, and values above `hi`
-            are set to `hi`.
-
-            Parameters
-            ----------
-            v : float
-                Value to be clamped
-            lo : float
-                Lower bound
-            hi : float
-                Upper bound
-
-            Returns
-            -------
-            float
-                The clamped value within the specified bounds
-            """
-            return max(lo, min(hi, v))
-
-        voxels_t0 = []
-        for vid, gid in voxel_to_grain.items():
-            cx, cy, cz = vox_center_dict.get(vid, (0.0, 0.0, 0.0))
-            centroid = [float(cx) * length_scale,
-                        float(cy) * length_scale,
-                        float(cz) * length_scale]
-
-            # Compute 1-based voxel indices from centers
-            ix = _coord_to_index_1based(centroid[0], origin[0], unit_sizes[0])
-            iy = _coord_to_index_1based(centroid[1], origin[1], unit_sizes[1])
-            iz = _coord_to_index_1based(centroid[2], origin[2], unit_sizes[2])
-
-            # Clamp to valid range [1..N*]
-            ix = _clamp(ix, 1, Nx)
-            iy = _clamp(iy, 1, Ny)
-            iz = _clamp(iz, 1, Nz)
-
-            # Phase is stored at grain level in grain_phase_dict.
-            # Since each voxel belongs to one grain, the voxel phase is inherited
-            # directly from its parent grain. This keeps phase_id available at both
-            # grain and voxel level in the exported MiMeDat object.
-            phase_id = grain_phase_dict.get(gid)
-            phase_id = int(phase_id) if phase_id is not None else None
-
-            entry = {
-                "voxel_id": int(vid),
-                "grain_id": int(gid),
-                "phase_id": phase_id,
-                "centroid_coordinates": centroid,  # scaled for output
-                "voxel_index": [int(ix), int(iy), int(iz)],  # 1-based indices
-                "voxel_volume": float(voxel_volume),
-            }
-            if include_orientation:
-                ori = grain_ori_dict.get(gid)
-                if ori is not None:
-                    entry["orientation"] = list(ori)
-            voxels_t0.append(entry)
-        voxels_t0_sorted = sorted(voxels_t0, key=lambda d: int(d["voxel_id"]))
-
-        # ─── wrap under the time‐step keys ────────────────────────────────────────
-        microstructure_t0 = {
-            "time_point": 0,
-            "grid": grid_t0,
-            "grains": grains_t0_sorted,
-            "voxels": voxels_t0_sorted,
-        }
-
-        microstructure_t0["microstructure_state_id"] = self.create_microstructure_identifier(microstructure_t0)
-
-        time_steps = [
-            microstructure_t0,
-            # …etc…
-        ]
+        labels = np.asarray(self.mesh.grains)
+        if labels.shape != tuple(self.rve.dim):
+            raise ValueError('Expected an xyz grid matching the RVE dimensions')
+        assigned = getattr(self.mesh, "grain_ori_dict", None) or {}
+        ids = np.unique(labels)
+        missing = [int(g) for g in ids if assigned.get(g) is None]
+        if missing:
+            raise ValueError(f'Missing orientations for grains {missing}')
+        phases_by_id = self.mesh.grain_phase_dict
+        if not set(ids).issubset(phases_by_id):
+            raise ValueError('Missing phase assignment')
+        extent = np.asarray(self.rve.size)*length_scale
+        centers = getattr(self.mesh, 'vox_center_dict', None)
+        origin = np.zeros(3)
+        if centers:
+            origin = np.min(list(centers.values()), axis=0)*length_scale - .5*extent/labels.shape
+        domain = Domain(extent, origin=origin, unit=length_unit, periodic=self.rve.periodic)
+        orientations = OrientationAssignment(ids, [phases_by_id[g] for g in ids],
+                                              [assigned[g] for g in ids])
+        model = VoxelRVE(labels, domain, {g: phases_by_id[g] for g in ids}, orientations)
+        time_steps = snapshots(model, time=0.)
+        time_steps[0]['microstructure_state_id'] = self.create_microstructure_identifier(time_steps[0])
 
         # Assemble final structure with placeholders
         data = {
@@ -3230,6 +3071,8 @@ class Microstructure(object):
             "global_temperature": 298,
             **job_bc,  # expand boundary condition dict entries directly
             "phase": phase_list,
+            "length_unit": length_unit,
+            "angle_unit": "rad",
             "microstructure": time_steps  # Time-level storage: time-frame data of voxels and grains
         }
 

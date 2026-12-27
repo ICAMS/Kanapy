@@ -24,6 +24,12 @@ Institution: ICAMS, Ruhr University Bochum, Germany
 See LICENSE header in repository.
 """
 
-from .vis_tools import plot_ori, plot_snapshots_voxel, compare_two_snapshots_voxel
+from importlib import import_module
 
 __all__ = ["plot_ori", "plot_snapshots_voxel", "compare_two_snapshots_voxel"]
+
+
+def __getattr__(name):
+    if name not in __all__:
+        raise AttributeError(name)
+    return getattr(import_module(".vis_tools", __name__), name)

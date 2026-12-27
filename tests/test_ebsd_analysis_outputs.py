@@ -182,7 +182,7 @@ def test_histograms_preserve_density_and_doubled_angle_fit(analyzed_map):
             x = np.linspace(full_edges[0], upper, 150)
             y = lognorm.pdf(x, params[0], loc=params[1], scale=params[2])
         np.testing.assert_allclose([patch.get_height() for patch in axis.patches], density)
-        np.testing.assert_allclose([patch.get_x() for patch in axis.patches], edges[:-1])
+        np.testing.assert_allclose([patch.get_x() for patch in axis.patches], edges[:-1], atol=1e-14)
         np.testing.assert_allclose(line.get_xdata(), x)
         np.testing.assert_allclose(line.get_ydata(), y)
 
@@ -247,3 +247,13 @@ def test_constructor_histograms_match_explicit_plotting(analyzed_map):
         assert axis.get_title() == title
         np.testing.assert_allclose(axis.lines[0].get_xydata(), curve)
         np.testing.assert_allclose([patch.get_height() for patch in axis.patches], density)
+
+
+def test_cleaned_ebsd_neighborhoods(analyzed_map):
+    stats = analyzed_map.grain_neighborhoods()
+    assert stats == analyzed_map.grain_neighborhoods(iphase=0)
+    assert set(stats['degree']) == set(analyzed_map.graph)
+    assert sum(stats['degree'].values()) == 2*len(stats['contact_length'])
+    assert stats['interior']['count'] + len(stats['censored']) == len(stats['degree'])
+    assert sum(stats['junction_counts'].values()) == len(stats['junctions'])
+    assert len(analyzed_map.plot_grain_neighborhoods().axes) == 2

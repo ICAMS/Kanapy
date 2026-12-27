@@ -20,22 +20,33 @@ defines all user interfaces: API, CLI and GUI
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 """
 
-from .api import Microstructure
-from .initializations import set_stats
-from .plotting import plot_voxels_3D, plot_polygons_3D, plot_mean_ellipsoids_from_stats
-from .input_output import export2abaqus, writeAbaqusMat, pickle2microstructure, import_voxels, \
-    import_stats, write_stats
-from .rve_stats import find_rot_axis, bbox, get_grain_geom
-from .cli import start
+from importlib import import_module
+from importlib.util import find_spec
 
-__all__ = ["Microstructure", "set_stats", "plot_voxels_3D", "plot_polygons_3D", 
-           "export2abaqus", "writeAbaqusMat", "pickle2microstructure", "import_voxels",
-           "import_stats", "write_stats", "find_rot_axis", "bbox", "get_grain_geom", "start",
-           "plot_mean_ellipsoids_from_stats", "triple_surf"]
+_modules = {
+    "api": ("Microstructure",),
+    "initializations": ("set_stats",),
+    "plotting": ("plot_voxels_3D", "plot_polygons_3D", "plot_mean_ellipsoids_from_stats"),
+    "input_output": ("export2abaqus", "writeAbaqusMat", "pickle2microstructure",
+                     "import_voxels", "import_stats", "write_stats"),
+    "rve_stats": ("find_rot_axis", "bbox", "get_grain_geom"),
+    "cli": ("start",),
+}
+_exports = {name: "." + module for module, names in _modules.items() for name in names}
+# The optional private module lives beside core in the package root.
+triple_surf = find_spec("..triple_surface", __package__) is not None
+if triple_surf:
+    _exports["create_ref_ell"] = "..triple_surface"
+__all__ = [*_exports, "triple_surf"]
 
-try:
-    from .triple_surface import create_ref_ell
-    triple_surf = True
-    __all__.append("create_ref_ell")
-except:
-    triple_surf = False 
+
+def __getattr__(name):
+    if name not in _exports:
+        raise AttributeError(name)
+    value = getattr(import_module(_exports[name], __package__), name)
+    globals()[name] = value
+    return value
+
+
+def __dir__():
+    return sorted(set(globals()).union(__all__))

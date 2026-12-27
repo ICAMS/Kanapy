@@ -237,6 +237,7 @@ def test_write_data_units(unit, scale, monkeypatch):
     ms = SimpleNamespace(
         rve=SimpleNamespace(size=(2, 2, 2), dim=(1, 1, 1), periodic=False),
         mesh=SimpleNamespace(nvox=1, grain_phase_dict={1: 0}, grain_dict={1: [1]},
+                             grains=np.ones((1, 1, 1), dtype=int), grain_ori_dict={1: [0.2, 0.3, 0.4]},
                              vox_center_dict={1: (1, 1, 1)}),
         create_microstructure_identifier=api.Microstructure.create_microstructure_identifier)
     ms.create_microstructure_identifier = api.Microstructure.create_microstructure_identifier.__get__(ms)
@@ -245,7 +246,15 @@ def test_write_data_units(unit, scale, monkeypatch):
         ms, user_metadata=dict.fromkeys(fields.split(), ''), interactive=False,
         phases={'name': 'test'}, boundary_condition={'mechanical_BC': []}, length_unit=unit)
     np.testing.assert_allclose(data['RVE_size'], np.full(3, 2 * scale), atol=0)
+    from kanapy.interchange.mimedat import validate
+    validate(data['microstructure'])
     state = data['microstructure'][0]
+    assert state['grains'][0]['orientation'] == [0.2, 0.3, 0.4]
+    ms.mesh.grain_ori_dict = {}
+    with pytest.raises(ValueError, match='Missing orientations'):
+        api.Microstructure.write_data(
+            ms, user_metadata=dict.fromkeys(fields.split(), ''), interactive=False,
+            phases={'name': 'test'}, boundary_condition={'mechanical_BC': []}, length_unit=unit)
     np.testing.assert_allclose(state['voxels'][0]['centroid_coordinates'], np.full(3, scale), atol=0)
     assert state['voxels'][0]['voxel_volume'] == pytest.approx((2 * scale) ** 3, abs=0)
 

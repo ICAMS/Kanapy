@@ -1,0 +1,9 @@
+Microstructure_Module.json is an unmodified copy of MiMeDat Microstructure
+Module 1.0.0 by Yousef Rezek and contributors, distributed under CC BY 4.0.
+https://creativecommons.org/licenses/by/4.0/
+https://github.com/YousefRezek/MiMeDat-Microstructure-Module/blob/16944ae0548d13b33b7649b1f94511f249fed951/Microstructure_Module.json
+SHA-256 d4a5f193f657c3c2c0c6cd0477fb35b9cca68ca36a7f87d4f1b2e97e809ba0e6
+JSON Schema Draft 2020-12. The module requires time_point and voxel phase_id.
+Kanapy additionally emits time, grains and voxel grain_id for interoperability
+with the preceding 1.0 format. Validate the snapshot array, not an enclosing
+mechanical metadata object. Supply length and Bunge angle units in the dataset.

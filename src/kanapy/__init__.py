@@ -47,22 +47,8 @@ def _get_version() -> str:
 
 __version__ = _get_version()
 
-# Re-export shared core and texture modules for convenience
-from .core import Microstructure, set_stats, pickle2microstructure, import_voxels,\
-     import_stats, write_stats, start, triple_surf, plot_voxels_3D, plot_polygons_3D,\
-     plot_mean_ellipsoids_from_stats
-
-from .texture import EBSDmap, ODF, createOriset, createOrisetRandom, \
-    get_ipf_colors, plot_pole_figure, plot_pole_figure_proj
-from .graph_workflow import (
-    EBSDGraphConfig,
-    EBSDGraphOutputOptions,
-    EBSDGraphResult,
-    build_ebsd_graph,
-    load_ebsd_graph,
-    load_graph_result,
-    write_graph_result_outputs,
-)
+from importlib import import_module
+from .core import triple_surf
 
 logger = logging.getLogger(__name__)
 poly_scale = 1.6
@@ -79,7 +65,36 @@ __all__ = ["Microstructure", "set_stats", "pickle2microstructure", "import_voxel
            "write_graph_result_outputs"]
 
 if triple_surf:
-    from .core import create_ref_ell
     __all__.append("create_ref_ell")
 
 MTEX_AVAIL = False  # legacy flag for downwards compatibility
+
+# Preserve the 6.x facade without importing plotting, GUI or orix at startup.
+_exports = {name: "core" for name in __all__}
+_exports.update(dict.fromkeys(("EBSDmap", "ODF", "createOriset", "createOrisetRandom",
+                               "get_ipf_colors", "plot_pole_figure", "plot_pole_figure_proj"),
+                              "texture"))
+_exports.update(dict.fromkeys(("EBSDGraphConfig", "EBSDGraphOutputOptions",
+                               "EBSDGraphResult", "build_ebsd_graph", "load_ebsd_graph",
+                               "load_graph_result", "write_graph_result_outputs"),
+                              "graph_workflow"))
+_records = ("Domain", "GrainTable", "Contacts", "OrientationAssignment", "OrientationField", "LabelMap2D", "RVE")
+_actions = ("generate", "plot", "export")
+_namespaces = ("voxel", "tet", "analysis", "texture", "ebsd", "interchange")
+_exports.update(dict.fromkeys(_records, "_contracts"))
+_exports.update(dict.fromkeys(_actions, "api"))
+__all__ += [*_records, *_actions, *_namespaces]
+
+
+def __getattr__(name):
+    if name in _namespaces:
+        return import_module("." + name, __name__)
+    if name not in _exports:
+        raise AttributeError(name)
+    value = getattr(import_module("." + _exports[name], __name__), name)
+    globals()[name] = value
+    return value
+
+
+def __dir__():
+    return sorted(set(globals()).union(__all__))

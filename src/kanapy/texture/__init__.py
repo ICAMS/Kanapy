@@ -16,6 +16,7 @@ from matplotlib.lines import Line2D
 from kanapy.core import get_grain_geom
 from kanapy.ebsd_io import EBSDDataLoader, LoadedEBSDData
 from kanapy.ebsd_hex_grid import make_regular_grid
+from kanapy.ebsd_topology import grain_neighborhoods
 from kanapy.phase_assignment import nearest_phase_sources
 from kanapy.isolated_cleanup import cleanup_isolated_nodes
 from kanapy.multiphase_graph import build_multiphase_graph
@@ -3696,6 +3697,44 @@ class EBSDmap:
             axis.legend()
             plt.show()
 
+    def grain_neighborhoods(self, iphase=None):
+        """Return neighbourhood and GB junction statistics for the cleaned map.
+
+        By default include interphase contacts. An integer selects a retained
+        phase by list position and masks all other phases. Only shared pixel
+        sides count towards degree, even for eight-connected segmentation.
+        See kanapy.ebsd_topology.grain_neighborhoods for fields and limitations.
+        """
+        if iphase is not None and not 0 <= iphase < len(self.ms_data):
+            raise ValueError('iphase must index a retained phase')
+        graph = self.graph if iphase is None else self.ms_data[iphase]['graph']
+        return grain_neighborhoods(graph.graph['label_map'], self.dx, self.dy)
+
+    def plot_grain_neighborhoods(self, iphase=None):
+        """Return a Matplotlib figure of neighbour counts and GB corner candidates."""
+        stats = self.grain_neighborhoods(iphase)
+        graph = self.graph if iphase is None else self.ms_data[iphase]['graph']
+        labels = graph.graph['label_map']
+        fig, (ax, hist) = plt.subplots(1, 2, figsize=(11, 5), layout='constrained')
+        ax.imshow(mark_boundaries(np.ones(labels.shape), labels, color=(.5, .5, .5),
+                                  mode='thick'), aspect=self.dx/self.dy)
+        for order, name, color, marker, size in ((3, 'Triple', '#196888', 'o', 11),
+                                                  (4, 'Four-grain candidate', '#cc3026', 'X', 80)):
+            subset = [p for p in stats['junctions'] if p['order'] == order]
+            ax.scatter([p['column'] for p in subset], [p['row'] for p in subset],
+                       c=color, marker=marker, s=size, label=f'{name} ({len(subset)})')
+        ax.set(title='Grain boundary intersections', xlabel='Column', ylabel='Row')
+        ax.legend(loc='upper center', bbox_to_anchor=(.5, -.12), ncol=2, fontsize=8)
+        for key, name, color in [('all_grains', 'All', '#afcbd8'),
+                                 ('interior', 'Interior', '#196888')]:
+            counts = stats[key]['histogram']
+            hist.bar(list(counts), list(counts.values()), color=color,
+                     label=f"{name} ({stats[key]['count']})")
+        hist.set(xlabel='Distinct neighbours per grain', ylabel='Grains',
+                 title='Shared pixel sides')
+        hist.legend()
+        return fig
+
     def plot_histograms(self, iphase=None):
         """
         Plot grain size, aspect ratio and tilt angle histograms with their fits.
@@ -5694,3 +5733,8 @@ def extract_regridded_texture_dict(
         "phase": phase,
         "pole_vector": tuple(pole_vector),
     }
+
+
+# Additive phase-aware API. Retain the original module namespace for pickles
+# and for callers that replace legacy graph functions at run time.
+from .distribution import PhaseODF, ReducedTexture, fit, reduce, assign, ipf_colors
