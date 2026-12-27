@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "gs_param": [
+    0.25,
+    0.0,
+    4.5
+  ],
+  "ar_param": [
+    0.2,
+    0.0,
+    1.35
+  ],
+  "om_param": [
+    1.0,
+    0.3
+  ],
+  "diameter_bounds": [
+    0.0,
+    null
+  ],
+  "aspect_bounds": [
+    1.0,
+    null
+  ],
+  "provenance": {
+    "model": "native-3d",
+    "length_unit": "um",
+    "angle": "2*xy_tilt-pi (rad)"
+  }
+}

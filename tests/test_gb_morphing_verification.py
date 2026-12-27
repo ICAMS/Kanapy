@@ -1,5 +1,6 @@
 """Independent analytic and adverse controls for the GB morphing audit."""
 import importlib.util
+import json
 from pathlib import Path
 
 import numpy as np
@@ -14,6 +15,19 @@ spec = importlib.util.spec_from_file_location(
     "verify", Path(__file__).parents[1]/"examples/RVE_generation/verify_gb_morphing.py")
 verify = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(verify)
+
+
+def test_reference_replay(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    verify.main(['--report', 'audit.json'])
+    states = json.loads(Path('audit.json').read_text())['states']
+    assert len(states) == 11
+    for state in states:
+        assert state['grains'] == 16
+        assert state['tetrahedra'] == 496
+        assert state['box_volume_error'] < 1e-12
+    for state in (states[0], states[-1]):
+        assert state['independent_fit']['max_discrepancy'] < 1e-8
 
 
 def two_boxes():
