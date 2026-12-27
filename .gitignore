@@ -104,3 +104,19 @@ analysis/
 /examples/EBSD_to_RVE/*_voxels.json
 /examples/EBSD_analysis/outputs/
 /examples/EBSD_analysis/2D_graph_result/
+
+# Kanapy 7 analysis is source code, independent of user analysis outputs.
+!/src/kanapy/analysis/
+!/tests/analysis/
+
+# Local design notes and agent instructions
+/docs/skills/kanapy-v7-*/
+/docs/kanapy_architecture.md
+
+# Generated example data and figures
+/examples/notebooks/outputs/
+/examples/RVE_generation/outputs/
+/examples/RVE_generation/*_voxels.json
+/examples/EBSD_analysis/*_voxels.json
+/examples/EBSD_analysis/ebsd_map.png
+/examples/EBSD_analysis/stats.json
