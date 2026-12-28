@@ -443,3 +443,25 @@ def test_phase_exactly_at_three_percent_survives_filtering_before_cleanup():
     assert set(phases) == {1, 2, 3}
     assert phases[3]["vf"] == pytest.approx(0.03)
     np.testing.assert_array_equal(analyzer._analysis_source_indices[[0, 98, 99]], [0, 98, 99])
+
+
+@pytest.mark.parametrize('pitch', [None, 1.])
+def test_scan_reconstruction_preserves_legacy_hex_grid(monkeypatch, pitch):
+    """The graph may use a different rectangular grid than the raw scan."""
+    import kanapy as kn
+    from kanapy.ebsd.io import EBSDDataLoader
+
+    loaded = _make_three_phase_map(hex_grid=True)
+    loaded.emap.scan_unit = 'um'
+    monkeypatch.setattr(EBSDDataLoader, 'load', lambda *args: loaded)
+    scan = kn.ebsd.read('hex.ang', hex_grid_target_spacing=pitch)
+    config = kn.EBSDGraphConfig(min_grain_size_pixels=1)
+    rec = kn.ebsd.segment(scan, config=config)
+    expected = EBSDmap(ebsd_data=loaded, graph_only=True, gs_min=1,
+                       hex_grid_target_spacing=pitch)
+    np.testing.assert_array_equal(rec.labels.labels, expected.graph.graph['label_map'].T)
+    np.testing.assert_allclose(rec.labels.spacing, [expected.dx, expected.dy])
+    np.testing.assert_allclose(rec.labels.origin[:2], -.5*rec.labels.spacing)
+    np.testing.assert_array_equal(rec.source_indices.T.ravel(), expected._analysis_source_indices)
+    assert set(rec.labels.phase_ids.ravel()) == {1, 2}
+    assert rec.graph_result.config.hex_grid_target_spacing == pitch

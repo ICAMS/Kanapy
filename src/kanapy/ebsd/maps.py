@@ -1,5 +1,6 @@
 """Convert indexed EBSD samples into an xy raster with source provenance."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 
@@ -22,6 +23,10 @@ class Scan:
     unit: str
     lattice: str
     phase_names: dict
+    # Retain the reader's confidence indices, phase metadata and native grid.
+    _loaded: object = field(default=None, repr=False)
+    _path: Path | None = None
+    _hex_spacing: float | None = None
 
 
 def from_samples(xy, orientations, *, spacing, lattice='square', unit='um',
@@ -95,7 +100,11 @@ def read(path, *, reader='orix', hex_grid_target_spacing=None):
             symmetries[int(pid)] = phase.point_group.name
     orientations = OrientationField(q, phases, symmetries, valid)
     hexagonal = ('hex' in data.source_grid.lower() if data.source_grid else data.hex_grid)
-    return from_samples(np.column_stack((m.x, m.y)), orientations,
+    scan = from_samples(np.column_stack((m.x, m.y)), orientations,
                         spacing=(data.source_xstep or data.dx, data.source_ystep or data.dy),
                         lattice='hex' if hexagonal else 'square', unit=m.scan_unit,
                         phase_names=names, hex_grid_target_spacing=hex_grid_target_spacing)
+    scan._loaded = data
+    scan._path = Path(path)
+    scan._hex_spacing = hex_grid_target_spacing
+    return scan

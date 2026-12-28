@@ -18,6 +18,7 @@ from typing import Any, Optional, Union
 import matplotlib.pyplot as plt
 import numpy as np
 
+from .ebsd.maps import Scan
 from .multiphase_plot import plot_multiphase_graph_overlay
 from .texture import (
     DEFAULT_BOUNDARY_ARTIFACT_FRACTION_MIN,
@@ -851,7 +852,7 @@ def load_graph_result(path: Union[str, Path]) -> EBSDGraphResult:
 
 
 def build_ebsd_graph(
-    input_file: Union[str, Path],
+    input_file: Union[str, Path, Scan],
     config: Optional[EBSDGraphConfig] = None,
     output_options: Optional[EBSDGraphOutputOptions] = None,
     *,
@@ -865,8 +866,8 @@ def build_ebsd_graph(
 
     Parameters
     ----------
-    input_file : str or pathlib.Path
-        EBSD input file used for graph construction.
+    input_file : str, pathlib.Path or Scan
+        EBSD input file or the original measurements retained by ebsd.read().
     config : EBSDGraphConfig, optional
         Graph construction thresholds and connectivity.
     output_options : EBSDGraphOutputOptions, optional
@@ -888,10 +889,18 @@ def build_ebsd_graph(
     """
     graph_config = config or EBSDGraphConfig()
     graph_output_options = output_options or EBSDGraphOutputOptions()
-    input_path = Path(input_file)
-
-    if not input_path.exists():
-        raise FileNotFoundError(f"EBSD input file not found: {input_path}")
+    if isinstance(input_file, Scan):
+        if input_file._loaded is None:
+            raise ValueError("Graph reconstruction requires a scan from ebsd.read()")
+        input_path = input_file._path
+        source = dict(ebsd_data=input_file._loaded)
+        if graph_config.hex_grid_target_spacing is None and input_file._hex_spacing is not None:
+            graph_config = replace(graph_config, hex_grid_target_spacing=input_file._hex_spacing)
+    else:
+        input_path = Path(input_file)
+        if not input_path.exists():
+            raise FileNotFoundError(f"EBSD input file not found: {input_path}")
+        source = dict(fname=str(input_path))
 
     if graph_output_options.requires_output_dir:
         output_dir = graph_output_options.resolved_output_dir()
@@ -901,7 +910,7 @@ def build_ebsd_graph(
 
     start_time = time.perf_counter()
     ebsd = EBSDmap(
-        str(input_path),
+        **source,
         vf_min=graph_config.min_phase_pixel_fraction,
         gs_min=graph_config.min_grain_size_pixels,
         max_angle=graph_config.max_misorientation_degrees,
