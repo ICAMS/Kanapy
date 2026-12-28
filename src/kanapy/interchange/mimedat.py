@@ -75,7 +75,7 @@ def snapshots(rve, *, time, shape=None, orientations=None, voxel_orientations=No
     """Build one undeformed snapshot. Explicit shape is required for a tet RVE.
 
     Voxels are numbered from one in xyz C order. Optional local rotations
-    have shape (*shape, 3) in the same angle convention as grain assignments.
+    have shape ``(*shape, 3)`` in the same angle convention as grain assignments.
     Use validate() on serialized arrays for the full offline schema audit.
     """
     if isinstance(time, bool) or not isinstance(time, Real) or not np.isfinite(time) or time < 0:
@@ -86,14 +86,15 @@ def snapshots(rve, *, time, shape=None, orientations=None, voxel_orientations=No
         raise ValueError(f'Missing orientations for grains {table.ids.tolist()}')
     angles = assignment.aligned(table)
     domain = rve.domain
+    native_labels = getattr(rve, 'labels', None)
     if shape is None:
-        if not hasattr(rve, 'labels'):
+        if native_labels is None:
             raise ValueError('Set shape for tet sampling')
-        shape = rve.labels.shape
+        shape = native_labels.shape
     spacing = domain.spacing(shape)
     shape = tuple(map(int, shape))
-    if hasattr(rve, 'labels') and shape == rve.labels.shape:
-        labels = rve.labels
+    if native_labels is not None and shape == native_labels.shape:
+        labels = native_labels
     elif hasattr(rve, 'sample_grid'):
         labels = rve.sample_grid(shape)
     else:

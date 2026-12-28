@@ -1,5 +1,5 @@
 """Native xyz-labelled voxel grids and access to Kanapy's packing workflow."""
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 import random
 
 import numpy as np
@@ -75,6 +75,11 @@ class VoxelRVE:
                 not isinstance(v, (int, np.integer)) or v < 0 for v in self.phases.values()):
             raise ValueError('Supply one nonnegative phase ID for every grain')
         self.orientations = orientations
+        self.time = None
+        self.metadata = {}
+        self.microstructure = None
+        self.result = None
+        self.points = self.tets = self.master = self.shifts = None
         self.spacing = domain.size / np.asarray(data.shape)
         self._images = None
         self.winding_ids = np.empty(0, int)
@@ -187,4 +192,6 @@ def generate(target, *, domain, options=None, seed=0):
     phases = {g: ms.mesh.grain_phase_dict[g] for g in np.unique(ms.mesh.grains)}
     result = VoxelRVE(ms.mesh.grains, domain, phases)
     result.microstructure = ms
+    result.time = 0.
+    result.metadata = dict(target=target, options=asdict(options), seed=seed)
     return result

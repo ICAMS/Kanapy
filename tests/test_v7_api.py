@@ -18,6 +18,34 @@ def _model(method):
                        method='tet', options=kn.tet.Options(n_grains=16, max_steps=1))
 
 
+def test_generated_models_share_data_attributes(tmp_path):
+    target = kn.analysis.native_target([.15, 0, 4], [.2, 0, 1.3], [1., .1], (2, 5), (1, 2))
+    box = kn.Domain.cube(8, periodic=True)
+    voxel = kn.generate(target, domain=box, method='voxel', seed=22,
+                        options=kn.voxel.Options((10, 10, 10), relaxation_steps=0))
+    tet = kn.generate(target, domain=box, method='tet', seed=22,
+                      options=kn.tet.Options(n_grains=16, max_steps=1))
+    tet.save(tmp_path/'tet.npz')
+    restored = kn.tet.load(tmp_path/'tet.npz')
+    direct = _model('voxel')
+    for model in (voxel, tet, restored, direct):
+        assert {k for k in vars(model) if not k.startswith('_')} == set(kn.RVE.__annotations__)
+        assert isinstance(kn.analysis.measure(model).topology['winding_ids'], np.ndarray)
+    for model in (voxel, tet):
+        assert model.metadata['seed'] == 22
+        assert model.time == 0.
+    assert tet.result is not None and restored.result is None
+    assert voxel.microstructure is not None and direct.microstructure is None
+    for model in (voxel, direct):
+        assert model.result is model.points is model.tets is model.master is model.shifts is None
+    for model in (tet, restored):
+        assert model.microstructure is model.labels is model.spacing is model.winding_ids is None
+
+    tree = ElementTree.parse(kn.export(voxel, tmp_path/'periodic.vtu'))
+    assert tree.find(".//DataArray[@Name='MasterNodeID']") is None
+    assert tree.find(".//Piece").get('NumberOfCells') == str(voxel.labels.size)
+
+
 @pytest.mark.parametrize('method', ['voxel', 'tet'])
 def test_public_display_and_export(method, tmp_path):
     import matplotlib.pyplot as plt
@@ -46,6 +74,8 @@ def test_public_display_and_export(method, tmp_path):
     else:
         np.testing.assert_array_equal(array('MasterNodeID'), model.master)
         np.testing.assert_array_equal(cells, model.tets)
+        with pytest.raises(ValueError, match='Set shape'):
+            kn.export(model, tmp_path/'missing.json', time=0, orientations=assignment)
         kwargs = {'shape': (6, 7, 8)}
     path = kn.export(model, tmp_path/'rve.json', time=0, orientations=assignment, **kwargs)
     state, = json.loads(path.read_text())

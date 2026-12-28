@@ -1,5 +1,5 @@
 """Shared profile and volume measurements, with native physical moments."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -63,6 +63,34 @@ class Plan2D:
             for axis, n in enumerate(self.window.labels.shape):
                 for i in np.linspace(1, n-1, min(n-1, 32), dtype=int):
                     self.lags.append((i, 0) if axis == 0 else (0, i))
+
+    def fit(self, domain):
+        """Centre-crop the observation to whole pixels fitting an axis-aligned RVE.
+
+        Use measure(fitted.window, plan=fitted) for the corresponding reference.
+        Preserve the original spacing, mask, phase data, lags and selection rules.
+        The section itself starts at the lower domain corner as usual.
+        """
+        w = self.window
+        if w.unit != domain.unit:
+            raise ValueError('Window and RVE units differ')
+        if not np.all(np.isin(w.basis, [0., 1.])):
+            raise ValueError('Plan.fit requires positive coordinate axes. '
+                             'Place oblique windows explicitly with sections(origin=...).')
+        shape = np.array(w.labels.shape)
+        extent = (w.basis @ domain.size)/w.spacing
+        size = np.minimum(shape, np.floor(extent+1e-12*extent)).astype(int)
+        if np.any(size < 1):
+            raise ValueError('RVE cannot accommodate one whole pixel')
+        start = (shape-size)//2
+        crop = tuple(slice(i, i+n) for i, n in zip(start, size))
+        if not w.valid[crop].any():
+            raise ValueError('No valid pixels in the central crop')
+        phases = None if w.phase_ids is None else w.phase_ids[crop]
+        origin = w.origin+(start*w.spacing) @ w.basis
+        window = LabelMap2D(w.labels[crop], phases, w.valid[crop], w.spacing, origin,
+                            w.basis, w.unit, w.parent_ids)
+        return replace(self, window=window)
 
     def check(self, image):
         w = self.window
@@ -157,9 +185,10 @@ def measure(source, *, plan=None):
             neighbors[b].add(a)
         multiplicity[a] += 1
         multiplicity[b] += 1
+    winding_ids = getattr(source, 'winding_ids', None)
     topology = dict(neighbors=neighbors, contacts_per_grain=multiplicity,
                     estimator=type(source).__name__,
-                    winding_ids=getattr(source, 'winding_ids', np.empty(0, int)),
+                    winding_ids=np.empty(0, int) if winding_ids is None else winding_ids,
                     area_density=contacts.measures.sum()/table.volumes.sum())
     degrees = np.array([len(neighbors[g]) for g in table.ids])
     return Report(3, table.unit, table.ids, table.phase_ids, table.volumes, table.centroids,
@@ -198,7 +227,9 @@ def sections(rve, *, plan, offsets_um, origin=None, tile=False):
         base = corner+z*normal
         rel = (corners+base-domain.origin)/domain.size
         if not tile and (np.any(rel < -1e-12) or np.any(rel > 1+1e-12)):
-            raise ValueError('Window exceeds RVE, select a crop or explicit periodic tiling')
+            raise ValueError('Window exceeds RVE. Check offsets and origin, use '
+                             'plan.fit(rve.domain) for a smaller window or tile=True '
+                             'for a periodic RVE.')
         points = grid+base
         if tile:
             points = domain.origin+np.mod(points-domain.origin, domain.size)

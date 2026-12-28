@@ -126,3 +126,20 @@ def test_edge_balance_gradient_and_populations():
     result = morph(mesh, target, weights=(0, 0, 0), shape=0., junction=0., bending=0.,
                    edge_balance=.4, max_steps=5)
     assert result.history[-1]['edge_balance'] < energy
+
+
+def test_tetrahedral_quality_gradient_and_scale_invariance():
+    from kanapy.tet.gb_morphing import _tet_penalty
+
+    x = np.array([[1., 0., 0.], [0., 1., 0.], [.2, .4, .01], [0., 0., 1.]])
+    triangles = np.array([[0, 1, 2], [0, 1, 3]])
+    def f(points):
+        return _tet_penalty(points, triangles, np.zeros((2, 3)), 4.)
+
+    value, grad, quality = f(x)
+    assert quality[0] < .2 < quality[1] and value > 0
+    np.testing.assert_allclose(f(3*x)[2], quality)
+    h = np.random.default_rng(5).normal(size=x.shape)
+    eps = 1.e-7
+    diff = (f(x+eps*h)[0]-f(x-eps*h)[0])/(2*eps)
+    assert diff == pytest.approx((grad*h).sum(), rel=1.e-7)

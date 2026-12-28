@@ -17,6 +17,15 @@ class Options:
     size_variance: float = 0.
     sublattice_offset: tuple = (0., 0., 0.)
     count_tolerance: float = .05
+    shape: float = .6
+    min_det_ratio: float = .08
+    tet_quality_weight: float = 4.
+    prolate_weight: float | None = None
+    minor_axis_weight: float = .5
+    out_of_plane_weight: float = .5
+    anisotropy: float = 0.
+    center_wave: float = 0.
+    center_jitter: float = 0.
 
 
 def from_morph(result, domain, phases, orientations=None, *, time=None, metadata=None):
@@ -58,10 +67,20 @@ def generate(target, *, domain, options=None, seed=0):
         raise ValueError('Expected a positive integer grain count')
     initial = bcc_mesh(n, length, seed=seed, periodic=domain.periodic,
                        sublattice_offset=options.sublattice_offset,
-                       size_variance=options.size_variance, count_tolerance=options.count_tolerance)
+                       size_variance=options.size_variance, count_tolerance=options.count_tolerance,
+                       target=target, anisotropy=options.anisotropy, center_wave=options.center_wave,
+                       center_jitter=options.center_jitter)
+    # A nonzero depth exponent explicitly requests unequal transverse axes.
+    prolate = options.prolate_weight
+    if prolate is None:
+        prolate = .3 if target['provenance'].get('depth_power', 0.) == 0 else 0.
     result = morph(initial, target, weights=(1., 1., .05), bending=.2,
-                   max_steps=options.max_steps, shape=1., min_det_ratio=.15)
-    metadata = dict(target=target, options=asdict(options), seed=seed, status=result.status,
+                   max_steps=options.max_steps, shape=options.shape,
+                   min_det_ratio=options.min_det_ratio, tet_quality_weight=options.tet_quality_weight,
+                   prolate_weight=prolate, minor_axis_weight=options.minor_axis_weight,
+                   out_of_plane_weight=options.out_of_plane_weight)
+    metadata = dict(target=target, options=dict(asdict(options), prolate_weight=prolate),
+                    seed=seed, status=result.status,
                     steps=len(result.history)-1)
     phases = dict.fromkeys(initial.grain_ids, options.phase_id)
     return from_morph(result, domain, phases, time=0., metadata=metadata)

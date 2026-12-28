@@ -21,7 +21,7 @@ def _ramp(x, threshold):
     return t*t*(3-2*t), 6*t*(1-t)/threshold
 
 
-def _tilt(lam, axes, om_param):
+def _tilt(lam, axes, om_param, tilt_weight, plane_weight):
     """Suppress unstable axes and charge the maximal moment loss per missing axis."""
     n = len(lam)
     major = axes[:, :, 2]
@@ -38,26 +38,39 @@ def _tilt(lam, axes, om_param):
     delta = (w @ axial)/n-target
     # |delta| <= 2. Hence decreasing a weight at fixed direction cannot improve fit.
     loss = .5*(delta @ delta)+2*np.mean(1-w)
-    dw = (axial @ delta-2)/n
-    dphi = w*(axial[:, 0]*delta[1]-axial[:, 1]*delta[0])/n
+    # For resolved axes this is half the mean squared z component.
+    # Charge the maximum penalty at a repeated major eigenvalue, where
+    # the eigensolver's arbitrary choice of direction must have no effect.
+    plane = .5*np.mean(1-a*q)
+    scale = tilt_weight if plane_weight else 1.
+    dw = scale*(axial @ delta-2)/n
+    dphi = scale*w*(axial[:, 0]*delta[1]-axial[:, 1]*delta[0])/n
     dv = np.zeros_like(major)
     dv[:, :2] = 2*(np.divide(dphi, q, out=np.zeros(n), where=q > 0)[:, None]
                     * np.column_stack((-y, x)) + (dw*a*db)[:, None]*major[:, :2])
+    dv[:, :2] -= (plane_weight/n*a)[:, None]*major[:, :2]
     lower = axes[:, :, :2]
     denom = lam[:, 2:]-lam[:, :2]
     coeff = np.divide(np.einsum('nij,ni->nj', lower, dv), denom,
                       out=np.zeros_like(denom), where=denom > 0)
     gradient = np.einsum('nij,nj,nk->nik', lower, coeff, major)
-    dg = dw*b*da/lam[:, 2]
+    dg = (dw*b-.5*plane_weight*q/n)*da/lam[:, 2]
     gradient += np.einsum('ni,nj,n->nij', major, major, dg*(1-gap))
     gradient -= np.einsum('ni,nj,n->nij', axes[:, :, 1], axes[:, :, 1], dg)
-    return float(loss), .5*(gradient+gradient.transpose(0, 2, 1)), w, delta
+    gradient = .5*(gradient+gradient.transpose(0, 2, 1))
+    if not plane_weight:
+        gradient *= tilt_weight
+    return float(loss), float(plane), gradient, w, delta
 
 
-def loss_gradient(volumes, covariances, target, weights=(1., 1., 1.)):
+def loss_gradient(volumes, covariances, target, weights=(1., 1., 1.), *,
+                  prolate_weight=0., minor_axis_weight=.5, out_of_plane_weight=.5):
     """Return loss, dE/dV, symmetric dE/dC and unweighted diagnostics.
 
-    Use sorted log diameter and log major/minor ratio, then axial moment.
+    For a >= b >= c, match a/c by default. At prolate_weight=1 match a/b,
+    penalize log(b/c) and keep the major axis near the xy plane. Both
+    additional terms are scaled by the aspect and prolate weights. Intermediate
+    values interpolate the two losses, each with its own rank ordering.
     Stable rank lists index the supplied arrays. Compare lists across calls
     to detect rank changes. Repeated eigenvalues use averaged projectors.
     """
@@ -67,20 +80,40 @@ def loss_gradient(volumes, covariances, target, weights=(1., 1., 1.)):
             or not all(np.isfinite(arg).all() for arg in (v, c, weights))
             or not np.allclose(c, c.transpose(0, 2, 1))):
         raise ValueError('Expected positive volumes, symmetric covariance and nonnegative weights')
+    if (not 0 <= prolate_weight <= 1 or
+            not np.isfinite([minor_axis_weight, out_of_plane_weight]).all() or
+            min(minor_axis_weight, out_of_plane_weight) < 0):
+        raise ValueError('Expected prolate_weight in [0, 1] and finite nonnegative shape weights')
     lam, axes = np.linalg.eigh(.5*(c+c.transpose(0, 2, 1)))
     if np.any(lam <= 0):
         raise ValueError('Grain covariance must be positive definite')
     d, r = quantiles(target, v.size)
     size, ds, size_order = _match(np.cbrt(6*v/np.pi), d)
     aspect, dr, aspect_order = _match(np.sqrt(lam[:, 2]/lam[:, 0]), r)
-    tilt, dt, w, delta = _tilt(lam, axes, target['om_param'])
-    dc = weights[2]*dt
-    for j, sign in ((0, -1), (2, 1)):
+    wp = weights[1]*prolate_weight
+    tilt, plane, dc, w, delta = _tilt(lam, axes, target['om_param'], weights[2],
+                                      wp*out_of_plane_weight)
+    # Derivatives with respect to the three log axis lengths, ascending.
+    derivatives = np.zeros_like(lam)
+    derivatives[:, 2] = (1-prolate_weight)*dr
+    derivatives[:, 0] = -derivatives[:, 2]
+    energy = float(weights @ [size, (1-prolate_weight)*aspect, tilt])
+    if prolate_weight:
+        elongation, de, _ = _match(np.sqrt(lam[:, 2]/lam[:, 1]), r)
+        log_bc = .5*np.log(lam[:, 1]/lam[:, 0])
+        minor = .5*np.mean(log_bc**2)
+        derivatives[:, 2] += prolate_weight*de
+        derivatives[:, 1] = prolate_weight*(minor_axis_weight*log_bc/v.size-de)
+        derivatives[:, 0] -= prolate_weight*minor_axis_weight*log_bc/v.size
+        energy += wp*(elongation + minor_axis_weight*minor + out_of_plane_weight*plane)
+    for j in range(3):
         mask = np.isclose(lam, lam[:, j, None], rtol=1.e-12, atol=0)
-        factor = sign*.5*weights[1]*dr/(lam[:, j]*mask.sum(axis=1))
+        factor = .5*weights[1]*derivatives[:, j]/(lam[:, j]*mask.sum(axis=1))
         dc += np.einsum('nij,nkj,nj->nik', axes, axes, mask*factor[:, None])
     info = dict(size=size, aspect=aspect, tilt=tilt, size_order=size_order,
                 aspect_order=aspect_order, valid_axes=int((w == 1).sum()),
                 axis_weights=w.tolist(), effective_axes=float(w.sum()),
                 moment_error=float(np.linalg.norm(delta)))
-    return float(weights @ [size, aspect, tilt]), weights[0]*ds/(3*v), dc, info
+    if prolate_weight:
+        info.update(elongation=elongation, minor_axis=float(minor), out_of_plane=plane)
+    return float(energy), weights[0]*ds/(3*v), dc, info

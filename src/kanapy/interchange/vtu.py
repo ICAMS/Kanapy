@@ -16,7 +16,7 @@ def _hexahedra(rve):
 def write_vtu(rve, path, *, orientations=None):
     """Export native cells. Point IDs in the periodic map are zero-based."""
     table = rve.grain_table()
-    if hasattr(rve, 'tets'):
+    if getattr(rve, 'tets', None) is not None:
         points, cells, labels, kind = rve.points, rve.tets, rve.grain_ids, 10
     else:
         points, cells, labels, kind = _hexahedra(rve)
@@ -46,7 +46,7 @@ def write_vtu(rve, path, *, orientations=None):
         array('offsets', np.arange(1, len(cells)+1)*cells.shape[1])
         array('types', np.full(len(cells), kind), 'UInt8')
         stream.write('</Cells>\n')
-        if rve.domain.periodic and hasattr(rve, 'master'):
+        if rve.domain.periodic and getattr(rve, 'master', None) is not None:
             stream.write('<PointData>\n')
             array('MasterNodeID', rve.master)
             array('ImageShift', rve.shifts)

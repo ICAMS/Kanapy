@@ -6,7 +6,13 @@ from ._contracts import Domain
 
 
 def generate(target, *, domain, method, options=None, seed=0):
-    """Build a native RVE from a Kanapy 3D target and method-specific options."""
+    """Build a native RVE from a Kanapy 3D target and method-specific options.
+
+    Both models expose the same public data attributes. Check
+    ``model.result is not None`` for a morphing result and
+    ``model.microstructure is not None`` for a packing run. Use
+    ``model.grain_table().ids`` for distinct grain IDs on either model.
+    """
     if not isinstance(domain, Domain):
         raise TypeError('Expected a Domain')
     if method not in ('voxel', 'tet'):

@@ -166,3 +166,131 @@ def test_minimum_profile_size_affects_focal_sample_only():
     assert a.infer_3d(measured)['provenance']['min_pixels'] == 2
     with pytest.raises(ValueError, match='Censoring'):
         a.compare(measured, a.measure(image))
+
+
+def test_target_comparison_uses_bounded_laws_and_axial_tilt():
+    import matplotlib.pyplot as plt
+    from scipy.stats import lognorm, vonmises
+
+    target = a.native_target([.7, 0, 15], [.1, 0, 5], [.1, 1.5], (2, 8), (3, 7))
+    report = a.measure(Slab())
+    fig, axes = a.plot_comparison({'RVE': Slab(), 'Report': report}, target)
+    try:
+        for ax, law, bounds in zip(axes[:2], [lognorm(.7, scale=15), lognorm(.1, scale=5)],
+                                   [(2, 8), (3, 7)]):
+            x, p = ax.lines[0].get_data()
+            lo, hi = law.cdf(bounds)
+            np.testing.assert_allclose((law.cdf(x)-lo)/(hi-lo), p, atol=1e-12)
+            np.testing.assert_array_equal(ax.lines[1].get_data(), ax.lines[2].get_data())
+        angles, p = axes[2].lines[0].get_data()
+        expected = vonmises.cdf(2*np.radians(angles)-np.pi, .1, loc=1.5)
+        np.testing.assert_allclose(p, expected-expected[0], atol=1e-12)
+        # The two largest eigenvalues coincide for each slab.
+        assert len(axes[2].lines) == 1
+    finally:
+        plt.close(fig)
+
+
+def test_model_target_comparison_handles_point_masses_and_rejects_planar_data():
+    import matplotlib.pyplot as plt
+
+    target = a.native_target([0, 0, 2], [0, 0, 3], [0, 0])
+    fig, axes = a.plot_comparison(Slab(), target)
+    try:
+        np.testing.assert_array_equal(axes[1].lines[0].get_xdata(), 3.)
+        np.testing.assert_array_equal(axes[1].lines[1].get_xdata(), 2.)
+    finally:
+        plt.close(fig)
+    with pytest.raises(ValueError, match='3D'):
+        a.plot_comparison(a.measure(LabelMap2D([[1]])), target)
+
+
+def test_finite_sections_match_cropped_observation():
+    class FiniteSlab(Slab):
+        domain = Domain((4., 2., 1.), origin=(1., 2., 3.), periodic=False)
+
+    x = np.indices((6, 6))[0]
+    valid = np.ones_like(x, bool)
+    valid[1, 1] = False
+    image = LabelMap2D(np.where(x >= 3, 19, 17), np.where(x >= 3, 2, 0), valid,
+                       spacing=(1., .5), origin=(3., 4., 0.))
+    plan = a.Plan2D.from_map(image, min_pixels=2, censor='none',
+                             two_point=('same_grain', 'phase'), lags=[(0, 0), (1, 0), (5, 0)])
+    slab = FiniteSlab()
+    with pytest.raises(ValueError, match='plan.fit'):
+        a.sections(slab, plan=plan, offsets_um=[.25])
+    fitted = plan.fit(slab.domain)
+    assert fitted.window.labels.shape == (4, 4)
+    np.testing.assert_array_equal(fitted.window.origin, [4., 4.5, 0.])
+    np.testing.assert_array_equal(fitted.window.valid, valid[1:5, 1:5])
+    assert plan.window.labels.shape == (6, 6)
+    reference = a.measure(fitted.window, plan=fitted)
+    cuts = a.sections(slab, plan=fitted, offsets_um=[.25, .75])
+    score = a.compare(reference, cuts, plan=fitted)
+    assert score['diameter_support'] == (2, 4)
+    assert score['log_diameter_w1'] == score['log_aspect_w1'] == 0.
+    assert score['paired_lags'] == 2
+    assert all(v == 0. for v in score['two_point_rmse'].values())
+    with pytest.raises(ValueError, match='periodic'):
+        a.sections(slab, plan=fitted, offsets_um=[.5], tile=True)
+    with pytest.raises(ValueError, match='exceeds'):
+        a.sections(slab, plan=fitted, offsets_um=[1.1])
+    with pytest.raises(ValueError, match='whole pixel'):
+        plan.fit(Domain.cube(.2))
+
+
+def test_density_laws_and_planar_target():
+    import matplotlib.pyplot as plt
+    from scipy.stats import lognorm, vonmises
+    from kanapy.analysis.grain_statistics import ebsd_target
+
+    target = ebsd_target([.7, 0., 15.], [.2, 0., 2.], [1., .2], (2, 8), (1, 3))
+    for dimension in (2, 3):
+        fig, axes = a.plot_comparison(Slab(), target, target_dimension=dimension,
+                                      kind='density', bins=5)
+        try:
+            x, y = axes[0].lines[0].get_data()
+            if dimension == 2:
+                assert x[-1] > 8.
+                np.testing.assert_allclose(y, lognorm.pdf(x, .7, scale=15))
+            else:
+                assert 2 <= x[0] < x[-1] <= 8
+                sigma, loc, scale = target['gs_param']
+                law = lognorm(sigma, loc, scale)
+                np.testing.assert_allclose(y, law.pdf(x)/(law.cdf(8)-law.cdf(2)))
+            angle, pdf = axes[2].lines[0].get_data()
+            expected = vonmises.pdf(2*np.radians(angle)-np.pi, 1., loc=.2)*np.pi/90
+            np.testing.assert_allclose(pdf, expected)
+            hist = axes[0].patches[0].get_data()
+            assert np.dot(np.diff(hist.edges), hist.values) == pytest.approx(1.)
+        finally:
+            plt.close(fig)
+
+
+def test_empirical_density_and_mixed_dimension_plots():
+    import matplotlib.pyplot as plt
+
+    image = LabelMap2D([[1, 1, 2], [1, 1, 2]])
+    planar = a.measure(image, plan=a.Plan2D(image, censor='none'))
+    fig, axes = a.plot_comparison(planar, [planar, planar], kind='density')
+    try:
+        for ax in axes:
+            first, second = (patch.get_data() for patch in ax.patches)
+            np.testing.assert_array_equal(first.edges, second.edges)
+            np.testing.assert_allclose(first.values, second.values)
+        assert axes[2].get_ylabel() == 'Probability mass'
+    finally:
+        plt.close(fig)
+    fig, axes = a.plot_comparison({'model': Slab()}, planar)
+    try:
+        assert '2D' in axes[0].lines[0].get_label()
+        assert '3D' in axes[0].lines[1].get_label()
+        assert 'tilt' in axes[2].get_xlabel()
+    finally:
+        plt.close(fig)
+    native = a.native_target([0, 0, 2], [0, 0, 3], [0, 0])
+    with pytest.raises(ValueError, match='2D fit'):
+        a.plot_comparison(Slab(), native, target_dimension=2)
+    fig, axes = a.plot_comparison(Slab(), native, kind='density')
+    assert 'point mass' in axes[0].lines[0].get_label()
+    plt.close(fig)

@@ -116,3 +116,37 @@ def test_axial_periodicity_and_exact_midpoint_match():
     assert diag['aspect']+diag['size'] < 1.e-26
     t['om_param'][1] += 2*np.pi
     assert loss_gradient(v, c, t)[0] == pytest.approx(loss)
+
+
+@pytest.mark.parametrize('blend', [0.3, 1.])
+def test_prolate_gradient_and_weighted_losses(blend):
+    v = np.array([4., 7., 13.])
+    rot = Rotation.random(3, random_state=54).as_matrix()
+    c = rot @ np.array([np.diag(s) for s in ([1., 3., 6.], [1., 2., 8.], [2., 4., 5.])]) @ rot.transpose(0, 2, 1)
+    h = np.random.default_rng(42).normal(size=c.shape)
+    h += h.transpose(0, 2, 1)
+
+    def evaluate(x):
+        return loss_gradient(v, x, target(), [0., .7, .1], prolate_weight=blend,
+                             minor_axis_weight=.4, out_of_plane_weight=.3)
+
+    energy, _, grad, info = evaluate(c)
+    prolate = info['elongation'] + .4*info['minor_axis'] + .3*info['out_of_plane']
+    assert energy == pytest.approx(.7*((1-blend)*info['aspect']+blend*prolate)+.1*info['tilt'])
+    eps = 1.e-6
+    diff = (evaluate(c+eps*h)[0]-evaluate(c-eps*h)[0])/(2*eps)
+    assert diff == pytest.approx((grad*h).sum(), abs=1.e-8)
+
+
+def test_prolate_distinguishes_flat_and_upright_grains():
+    t = native_target([0, 0, 1], [0, 0, 3], [0, 0])
+    def evaluate(diagonal):
+        return loss_gradient([1.], [np.diag(diagonal)], t, [0, 1, 0], prolate_weight=1.)
+
+    aligned, _, _, good = evaluate([9, 1, 1])
+    flat, _, _, bad = evaluate([9, 9, 1])
+    upright, _, _, vertical = evaluate([1, 1, 9])
+    assert good['aspect'] == bad['aspect'] == vertical['aspect'] == 0.
+    assert aligned == 0. and flat > upright > 0.
+    assert bad['minor_axis'] > 0 and vertical['out_of_plane'] == .5
+    np.testing.assert_allclose(evaluate([1, 1, 1])[2], 0., atol=1e-14)

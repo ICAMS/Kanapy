@@ -3,12 +3,14 @@ from copy import deepcopy
 from dataclasses import dataclass
 from itertools import combinations_with_replacement
 import json
+import warnings
 from time import perf_counter
 
 import numpy as np
 
 from .gb_shape_energy import edge_groups, edge_shape_energy, mesh_penalties, shape_gradient
 from .gb_smoothness import face_neighbors, bending_energy
+from .initialization import lattice_bias, perturb_centers, pitch_metric, select_lattice
 from .grain_moments import _incidence, grain_moments
 from .voronoi_surface import build_voronoi_surface
 
@@ -47,6 +49,28 @@ def _fixed(mesh):
 
 def _det(a, b, c):
     return np.einsum('ij,ij->i', a, np.cross(b, c))
+
+
+def _tet_penalty(points, tri, origins, weight):
+    """Half mean squared log deficit below a mean ratio of 0.2, for fixed anchors."""
+    xyz = points[tri]-origins[:, None]
+    a, b, c = xyz.transpose(1, 0, 2)
+    det = _det(a, b, c)
+    # Sum of squared lengths of all six edges.
+    edges = 4*(xyz**2).sum(axis=(1, 2))-(xyz.sum(axis=1)**2).sum(axis=1)
+    quality = 12*(det/2)**(2/3)/edges
+    active = quality < .2
+    grad = np.zeros_like(points)
+    if not weight or not active.any():
+        return 0., grad, quality
+    residual = np.log(quality[active]/.2)
+    x = xyz[active]
+    a, b, c = x.transpose(1, 0, 2)
+    jac = np.stack((np.cross(b, c), np.cross(c, a), np.cross(a, b)), axis=1)
+    dlog = (2/3)*jac/det[active, None, None]
+    dlog -= 2*(4*x-x.sum(axis=1, keepdims=True))/edges[active, None, None]
+    np.add.at(grad, tri[active], weight/len(tri)*residual[:, None, None]*dlog)
+    return float(.5*weight*(residual@residual)/len(tri)), grad, quality
 
 
 def _safe(old, new, tri, origins, minimum, new_origins=None):
@@ -120,12 +144,21 @@ def star_tets(mesh, anchors=None):
 
 
 def bcc_mesh(n, box_length, seed=0, *, jitter=.006, sublattice_offset=(0., 0., 0.),
-             count_tolerance=0., boundary_inset=None, size_variance=0., periodic=False):
-    """Nearest approximately cubic shifted BCC array. seed=None disables jitter.
+             count_tolerance=0., boundary_inset=None, size_variance=0., periodic=False,
+             target=None, anisotropy=0., center_wave=0., center_jitter=0.):
+    """Shifted BCC array with optional target-driven anisotropy. seed=None disables jitter.
 
     periodic=True uses whole grains with integer image shifts, at least
     two repeats per axis and no boundary inset. The nonperiodic default
-    inset is .25.
+    inset is .25 for the cubic search and zero for anisotropic arrays.
+
+    With anisotropy in (0, 1], use target (a 3D descriptor) to select
+    axis pitches within the count window and a shared Voronoi metric.
+    Prefer complete sublattices with at most a 3:1 repeat count ratio.
+    center_wave applies one transverse sine period across the box per
+    axis. center_jitter adds seeded uniform noise. Both amplitudes are
+    fractions of each local pitch and their sum must be below .25.
+    The following cubic search rules apply when anisotropy is zero.
 
     Two sites per rectangular cell at 1/4 and 3/4. Prefer exact counts where
     longest/shortest cell extent is at most 5/3. Include a second family
@@ -154,23 +187,31 @@ def bcc_mesh(n, box_length, seed=0, *, jitter=.006, sublattice_offset=(0., 0., 0
     if not np.isfinite(box_length) or box_length <= 0:
         raise ValueError('Expected positive finite box length')
     if boundary_inset is None:
-        boundary_inset = .25
+        boundary_inset = 0. if not periodic and anisotropy else .25
     if n < 1 or not np.isfinite(jitter) or jitter < 0:
         raise ValueError('Positive grain count and finite nonnegative jitter required')
     if not 0 <= count_tolerance < 1 or not 0 <= boundary_inset <= .25:
         raise ValueError('Expected count_tolerance in [0,1) and boundary_inset in [0,.25]')
+    if not 0 <= anisotropy <= 1:
+        raise ValueError('Expected anisotropy in [0, 1]')
+    if not (0 <= center_wave and 0 <= center_jitter and center_wave+center_jitter < .25):
+        raise ValueError('Center perturbations must be nonnegative and total below .25 pitches')
     limit = int(np.ceil(2*n**(1/3)))+1
     candidates = []
     for shape in combinations_with_replacement(range(2 if periodic else 1, limit), 3):
-        if shape[-1]/shape[0] > 5/3:
+        if shape[-1]/shape[0] > (3 if anisotropy else 5/3):
             continue
         dims = np.array(shape)
         for corner in ((False,) if periodic else (False, True)):
             count = np.prod(dims) + np.prod(dims+int(corner))
             candidates.append((abs(n-count), shape[-1]/shape[0], shape, corner))
-    eligible = [c for c in candidates if c[0] <= n*count_tolerance]
-    _, _, shape, corner = (min(eligible, key=lambda c: (c[1], c[0], c[2], c[3]))
-                           if eligible else min(candidates))
+    if anisotropy:
+        bias, shear = lattice_bias(target, anisotropy)
+        shape, corner = select_lattice(candidates, bias, n, count_tolerance, boundary_inset)
+    else:
+        eligible = [c for c in candidates if c[0] <= n*count_tolerance]
+        _, _, shape, corner = (min(eligible, key=lambda c: (c[1], c[0], c[2], c[3]))
+                               if eligible else min(candidates))
     dims = np.array(shape)
     box = np.full(3, box_length, dtype=float)
     grid = np.indices(shape).reshape(3,-1).T
@@ -189,11 +230,16 @@ def bcc_mesh(n, box_length, seed=0, *, jitter=.006, sublattice_offset=(0., 0., 0
     pitch = 1/pitches
     seeds[:split] += pitch*offset
     seeds[split:] -= pitch*offset
+    metric = pitch_metric(pitches, bias, shear) if anisotropy else None
+    if center_wave or center_jitter:
+        seeds = perturb_centers(seeds, pitch, center_wave, center_jitter, seed)
+        if periodic:
+            seeds %= 1.
     if periodic:
         from .gb_periodic import periodic_voronoi
-        mesh = periodic_voronoi(seeds, box, dims)
+        mesh = periodic_voronoi(seeds, box, dims, metric=metric)
     else:
-        mesh = build_voronoi_surface(seeds*box, box, allow_exterior_sites=True)
+        mesh = build_voronoi_surface(seeds*box, box, allow_exterior_sites=True, metric=metric)
     m = grain_moments(mesh)
     det = _validate(mesh, m, m.centroids)
     if seed is not None and jitter:
@@ -214,6 +260,15 @@ def bcc_mesh(n, box_length, seed=0, *, jitter=.006, sublattice_offset=(0., 0., 0
             raise ValueError('Could not perturb BCC reference')
     if size_variance != 0:
         mesh = randomize_sizes(mesh, size_variance, seed)
+    if anisotropy or center_wave or center_jitter:
+        moments = grain_moments(mesh)
+        _, _, quality = _tet_penalty(mesh.surface.points, moments.oriented,
+                                     moments.centroids[moments.rows], 0.)
+        poor = np.count_nonzero(quality < .1)
+        if poor:
+            warnings.warn(f'{poor} initial tetrahedra have mean ratio below 0.1 '
+                          f'(minimum {quality.min():.3g}). Check sublattice offsets, '
+                          'center amplitudes and count tolerance.', RuntimeWarning, stacklevel=2)
     return mesh
 
 
@@ -300,7 +355,8 @@ def randomize_sizes(mesh, size_variance, seed=0):
 def morph(mesh, target, max_steps=50, weights=(1.,1.,1.), *, shape=.2,
           junction=.05, bending=.05, quality_target=.55, length_target=.2, initial_step=.04,
           gradient_tolerance=1.e-8, max_backtracks=16, min_det_ratio=.05,
-          edge_balance=0.):
+          edge_balance=0., prolate_weight=0., minor_axis_weight=.5, out_of_plane_weight=.5,
+          tet_quality_weight=0.):
     """Minimize statistical and mesh losses by feasible gradient descent.
 
     initial_step bounds the largest nodal movement as a fraction of h.
@@ -310,14 +366,19 @@ def morph(mesh, target, max_steps=50, weights=(1.,1.,1.), *, shape=.2,
     constraint, taper node mobility using the smallest incident determinant
     slack. Stationarity refers to the unscaled box-projected gradient.
     The input surface is unchanged. History and trajectory include step zero.
+    With prolate_weight=1 the aspect term fits major/intermediate axis ratios.
+    minor_axis_weight penalizes unequal transverse axes and out_of_plane_weight
+    penalizes major-axis inclination relative to the xy plane.
+    tet_quality_weight activates a log penalty for tetrahedra with mean
+    ratio below 0.2. The determinant guard remains active independently.
     edge_balance penalizes differences in mean log aspect ratio and relative
     axial variance between grains on each edge direction and interior grains.
     It is inactive when either population is absent.
     """
     from .objective import loss_gradient
-    if (not np.isfinite([shape, junction, bending, edge_balance, quality_target, length_target, initial_step,
+    if (not np.isfinite([shape, junction, bending, edge_balance, tet_quality_weight, quality_target, length_target, initial_step,
                          gradient_tolerance, min_det_ratio]).all()
-            or min(shape, junction, bending, edge_balance, gradient_tolerance, max_steps, max_backtracks) < 0
+            or min(shape, junction, bending, edge_balance, tet_quality_weight, gradient_tolerance, max_steps, max_backtracks) < 0
             or not 0 < quality_target <= 1 or not 0 < min_det_ratio < 1
             or min(length_target, initial_step) <= 0):
         raise ValueError('Invalid morphing parameters')
@@ -342,11 +403,18 @@ def morph(mesh, target, max_steps=50, weights=(1.,1.,1.), *, shape=.2,
 
     def evaluate(points):
         moments = grain_moments(mesh, points=points, incidence=incidence)
-        energy, dV, dC, stats = loss_gradient(moments.volumes, moments.covariances,
-                                             target, weights)
+        energy, dV, dC, stats = loss_gradient(
+            moments.volumes, moments.covariances, target, weights, prolate_weight=prolate_weight,
+            minor_axis_weight=minor_axis_weight, out_of_plane_weight=out_of_plane_weight)
         parts, grad = mesh_penalties(mesh, points, shape, junction,
                                      quality_target, length_target)
         parts["bending"], bend_grad = bending_energy(mesh, points, pairs, bending)
+        if tet_quality_weight:
+            parts['tet_quality'], correction, quality = _tet_penalty(
+                points, m.oriented, origins, tet_quality_weight)
+            stats['min_mean_ratio'] = float(quality.min())
+            stats['tets_below_01'] = int(np.count_nonzero(quality < .1))
+            grad += correction
         if edge_balance:
             parts['edge_balance'], correction = edge_shape_energy(
                 moments.covariances, groups, edge_balance)

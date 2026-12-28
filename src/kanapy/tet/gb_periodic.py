@@ -77,7 +77,7 @@ def _boundary(points, faces, pairs, master, shifts):
         np.empty(0, int), np.empty((0, 2), int))
 
 
-def periodic_voronoi(seeds, box, dimensions):
+def periodic_voronoi(seeds, box, dimensions, *, metric=None):
     """Triangulate each central seed's contacts with larger IDs once.
 
     Seeds are fractional in a cubic lattice. Every second incidence is
@@ -86,7 +86,14 @@ def periodic_voronoi(seeds, box, dimensions):
     count = len(seeds)
     lattice = np.array([(0, 0, 0)] + [t for t in product((-1, 0, 1), repeat=3) if any(t)])
     cloud = (seeds[None]+lattice[:, None]).reshape(-1, 3)
-    vor = Voronoi(cloud)
+    if metric is None:
+        vor = Voronoi(cloud)
+        vertices = vor.vertices
+    else:
+        transform = np.linalg.cholesky(metric)
+        cloud = cloud @ transform
+        vor = Voronoi(cloud)
+        vertices = vor.vertices @ np.linalg.inv(transform)
     records = []
     for (a, b), polygon in zip(vor.ridge_points, vor.ridge_vertices):
         if a >= count or (b < count and a > b):
@@ -98,7 +105,8 @@ def periodic_voronoi(seeds, box, dimensions):
         normal = cloud[b]-cloud[a]
         xyz = vor.vertices[polygon]
         if np.cross(xyz[1]-xyz[0], xyz[2]-xyz[0]) @ normal < 0:
-            xyz = xyz[::-1]
+            polygon = polygon[::-1]
+        xyz = vertices[polygon]
         records.append(((a+1, b % count+1), lattice[b//count], xyz))
     records.sort(key=lambda r: (*r[0], *r[1]))
     pairs, offsets, polygons = zip(*records)

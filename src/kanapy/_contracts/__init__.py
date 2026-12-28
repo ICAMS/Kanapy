@@ -1,8 +1,12 @@
 """Backend-independent scientific records. All spatial axes follow xyz order."""
 from dataclasses import dataclass
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 import numpy as np
+
+if TYPE_CHECKING:
+    from ..core.api import Microstructure
+    from ..tet.gb_morphing import MorphResult
 
 
 def _array(value, shape, *, integer=False, minimum=None):
@@ -125,8 +129,22 @@ class OrientationAssignment:
 
 
 class RVE(Protocol):
+    """Public data fields of both native models, including optional backend data."""
     domain: Domain
+    grain_ids: np.ndarray
+    phases: dict
     orientations: OrientationAssignment | None
+    time: float | None
+    metadata: dict
+    result: "MorphResult | None"
+    microstructure: "Microstructure | None"
+    points: np.ndarray | None
+    tets: np.ndarray | None
+    master: np.ndarray | None
+    shifts: np.ndarray | None
+    labels: np.ndarray | None
+    spacing: np.ndarray | None
+    winding_ids: np.ndarray | None
 
     def grain_table(self) -> GrainTable: ...
     def contacts(self) -> Contacts: ...

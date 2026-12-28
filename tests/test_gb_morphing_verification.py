@@ -129,3 +129,21 @@ def test_statistical_and_penalty_sweep():
         errors.append(abs(np.r_[fd, fd.sum()]-exact))
     print("Analytic directional derivatives", exact, "absolute errors", np.array(errors))
     assert np.all(np.min(errors, axis=0) < np.maximum(1e-7, 1e-5*abs(exact)))
+
+
+def test_replay_checks_prolate_terms(tmp_path):
+    from kanapy.analysis.grain_statistics import native_target
+    from kanapy.tet.gb_morphing import bcc_mesh, morph, save_replay
+
+    target = native_target([.25, 0, 4.5], [.2, 0, 1.35], [1., .3])
+    result = morph(bcc_mesh(16, 10., seed=23), target, max_steps=2,
+                   prolate_weight=.3, tet_quality_weight=4.)
+    path = tmp_path/'replay.npz'
+    save_replay(result, path)
+    (tmp_path/'target.json').write_text(json.dumps(target))
+    verify.main([str(path), '--target', str(tmp_path/'target.json'),
+                 '--report', str(tmp_path/'report.json')])
+    states = json.loads((tmp_path/'report.json').read_text())['states']
+    fit = states[-1]['independent_fit']
+    assert {'elongation', 'minor_axis', 'out_of_plane'} <= fit['losses'].keys()
+    assert fit['max_discrepancy'] < 1.e-8

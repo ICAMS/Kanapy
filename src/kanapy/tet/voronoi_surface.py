@@ -36,10 +36,11 @@ class VoronoiSurfaceMesh:
 
 
 def build_voronoi_surface(centers, box_size, grain_ids=None, *, tolerance=1e-9,
-                          allow_exterior_sites=False):
-    """Triangulate an ordinary Voronoi partition inside [0, box_size].
+                          allow_exterior_sites=False, metric=None):
+    """Triangulate a Voronoi partition inside [0, box_size].
 
-    Only centers enter the construction: no ellipsoid metrics, APD weights,
+    A common positive definite metric may replace Euclidean distance.
+    The construction uses no grain-specific metrics, APD weights,
     voxel assignments or background mesh. All centers must be distinct and
     inside the closed nonperiodic box unless allow_exterior_sites is set.
     Exterior sites retain their true bisectors and must still own a resolved
@@ -60,6 +61,11 @@ def build_voronoi_surface(centers, box_size, grain_ids=None, *, tolerance=1e-9,
         raise ValueError('tolerance must be positive and finite')
     if not allow_exterior_sites and (np.any(centers < 0) or np.any(centers > box)):
         raise ValueError('centers must lie inside the box')
+    if metric is not None:
+        metric = np.asarray(metric, float)
+        if (metric.shape != (3, 3) or not np.isfinite(metric).all()
+                or not np.allclose(metric, metric.T) or np.linalg.eigvalsh(metric).min() <= 0):
+            raise ValueError('Expected a symmetric positive definite Voronoi metric')
     n = len(centers)
     ids = np.arange(1, n+1) if grain_ids is None else np.asarray(grain_ids)
     if (ids.shape != (n,) or ids.dtype.kind not in 'iu'
@@ -76,8 +82,10 @@ def build_voronoi_surface(centers, box_size, grain_ids=None, *, tolerance=1e-9,
     for i, seed in enumerate(seeds):
         others = np.delete(seeds, i, axis=0)
         normals = others-seed
+        if metric is not None:
+            normals = normals @ metric
         norms = np.linalg.norm(normals, axis=1)
-        offsets = -np.sum((others-seed)*(others+seed), axis=1)/2
+        offsets = -np.sum(normals*(others+seed), axis=1)/2
         normals = np.vstack((box_normals, normals/norms[:, None]))
         offsets = np.r_[box_offsets, offsets/norms]
         # A strict interior point is needed even for seeds on the box boundary.

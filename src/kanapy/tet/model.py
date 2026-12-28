@@ -41,6 +41,8 @@ class TetRVE:
         self.time = time
         self.metadata = dict(metadata or {})
         self.result = None
+        self.microstructure = None
+        self.labels = self.spacing = self.winding_ids = None
         if self.points.ndim != 2 or self.tets.ndim != 2:
             raise ValueError('Expected two-dimensional points and tets')
         n = len(self.points)

@@ -86,3 +86,44 @@ def test_invalid_mesh_and_inputs():
         tet.generate(TARGET, domain=Domain([2., 3., 4.]))
     with pytest.raises(ValueError, match='Nonfinite'):
         model.sample_labels([np.nan, 0., 0.])
+
+
+@pytest.mark.parametrize('periodic', [False, True])
+def test_generation_controls_and_tet_quality(periodic):
+    from kanapy.tet.gb_morphing import bcc_mesh, morph
+    model = _generated(periodic, seed=51, steps=4)
+    row = model.result.history[-1]
+    assert model.metadata['options']['prolate_weight'] == .3
+    assert row['elongation'] >= 0 and row['minor_axis'] >= 0
+    assert row['out_of_plane'] >= 0
+    x = model.points[model.tets]
+    det = np.linalg.det(x[:, 1:]-x[:, :1])
+    assert np.all(det > 0)
+    edges = sum(((x[:, i]-x[:, j])**2).sum(axis=1) for i in range(4) for j in range(i))
+    q = 12*(det/2)**(2/3)/edges
+    assert row['min_mean_ratio'] == pytest.approx(q.min())
+    assert row['tets_below_01'] == np.sum(q < .1)
+    old = tet.Options(n_grains=16, max_steps=4, shape=1., min_det_ratio=.15,
+                      prolate_weight=0., tet_quality_weight=0.)
+    legacy = tet.generate(TARGET, domain=model.domain, options=old, seed=51)
+    expected = morph(bcc_mesh(16, 3., seed=51, periodic=periodic), TARGET,
+                     weights=(1., 1., .05), bending=.2, shape=1., min_det_ratio=.15, max_steps=4)
+    np.testing.assert_array_equal(legacy.result.trajectory, expected.trajectory)
+
+
+@pytest.mark.parametrize('invalid', [dict(shape=-1), dict(min_det_ratio=0.),
+                                     dict(tet_quality_weight=-.1), dict(prolate_weight=1.1),
+                                     dict(minor_axis_weight=-1.), dict(out_of_plane_weight=np.nan)])
+def test_invalid_morph_controls(invalid):
+    with pytest.raises(ValueError):
+        tet.generate(TARGET, domain=Domain.cube(3.), options=tet.Options(n_grains=16, **invalid))
+
+
+def test_nonzero_depth_preserves_transverse_anisotropy_unless_overridden():
+    from kanapy.analysis.grain_statistics import ebsd_target
+    target = ebsd_target([.6, 0, 1.5], [.2, 0, 2.], [1., 0.], depth_power=.5)
+    for chosen, expected in [(None, 0.), (1., 1.)]:
+        options = tet.Options(n_grains=16, max_steps=0, prolate_weight=chosen)
+        model = tet.generate(target, domain=Domain.cube(3.), options=options)
+        assert model.metadata['options']['prolate_weight'] == expected
+        assert ('elongation' in model.result.history[0]) == bool(expected)
