@@ -27,11 +27,39 @@ class MorphResult:
 
 
 def _set_points(mesh, points):
+    """Synchronize the triangle and boundary vertex coordinates.
+
+    Parameters
+    ----------
+    mesh : VoronoiSurfaceMesh
+        Triangulated grain boundaries and junction topology.
+    points : ndarray
+        Cartesian node coordinates with shape (n, 3).
+
+    Returns
+    -------
+    None
+        Updates the surface and boundary point arrays on the mesh.
+    """
     mesh.surface.points = points.copy()
     mesh.boundary.points = points[:len(mesh.boundary.points)].copy()
 
 
 def _in_domain(mesh, trial):
+    """Check finite bounds or periodic translations.
+
+    Parameters
+    ----------
+    mesh : VoronoiSurfaceMesh
+        Triangulated grain boundaries and junction topology.
+    trial : ndarray
+        Trial surface node coordinates.
+
+    Returns
+    -------
+    bool
+        Whether the trial respects the domain and image constraints.
+    """
     if mesh.periodic is not None:
         mesh.periodic.check(trial, mesh.box_size)
         return True
@@ -40,6 +68,18 @@ def _in_domain(mesh, trial):
 
 
 def _fixed(mesh):
+    """Identify coordinates fixed by the simulation walls.
+
+    Parameters
+    ----------
+    mesh : VoronoiSurfaceMesh
+        Triangulated grain boundaries and junction topology.
+
+    Returns
+    -------
+    ndarray
+        Boolean mask of constrained coordinate components.
+    """
     x = mesh.surface.points
     if mesh.periodic is not None:
         return np.zeros_like(x, dtype=bool)
@@ -48,11 +88,44 @@ def _fixed(mesh):
 
 
 def _det(a, b, c):
+    """Compute the determinant of each edge triple.
+
+    Parameters
+    ----------
+    a : ndarray
+        First batch of edge vectors.
+    b : ndarray
+        Second batch of edge vectors.
+    c : ndarray
+        Third batch of edge vectors.
+
+    Returns
+    -------
+    ndarray
+        Signed scalar triple products for the paired vectors.
+    """
     return np.einsum('ij,ij->i', a, np.cross(b, c))
 
 
 def _tet_penalty(points, tri, origins, weight):
-    """Half mean squared log deficit below a mean ratio of 0.2, for fixed anchors."""
+    """Half mean squared log deficit below a mean ratio of 0.2, for fixed anchors.
+
+    Parameters
+    ----------
+    points : ndarray
+        Cartesian node coordinates with shape (n, 3).
+    tri : ndarray
+        Triangle connectivity with three point indices per row.
+    origins : ndarray
+        Interior anchor for each oriented triangle.
+    weight : float
+        Penalty coefficient for small tetrahedral mean ratios.
+
+    Returns
+    -------
+    tuple
+        Energy, nodal gradient and per-tetrahedron mean ratios.
+    """
     xyz = points[tri]-origins[:, None]
     a, b, c = xyz.transpose(1, 0, 2)
     det = _det(a, b, c)
@@ -80,6 +153,26 @@ def _safe(old, new, tri, origins, minimum, new_origins=None):
     The initial partition is conforming. Box walls stay on their respective
     planes, or translated periodic images move together on the flat torus.
     All three free vectors are affine in time. Collect mixed terms by degree.
+
+    Parameters
+    ----------
+    old : ndarray
+        Initial point positions.
+    new : ndarray
+        Proposed point positions.
+    tri : ndarray
+        Triangle connectivity with three point indices per row.
+    origins : ndarray
+        Interior anchor for each oriented triangle.
+    minimum : array_like
+        Lower determinant limits for the tetrahedra.
+    new_origins : ndarray, optional
+        Proposed positions of moving anchors.
+
+    Returns
+    -------
+    bool
+        Whether all determinant bounds hold along the step.
     """
     a, b, c = (old[tri]-origins[:, None]).transpose(1, 0, 2)
     if new_origins is None:
@@ -91,7 +184,22 @@ def _safe(old, new, tri, origins, minimum, new_origins=None):
 
 
 def _validate(mesh, m, anchors):
-    """Check oriented shell incidence, boundary planes and positive star volumes."""
+    """Check oriented shell incidence, boundary planes and positive star volumes.
+
+    Parameters
+    ----------
+    mesh : VoronoiSurfaceMesh
+        Triangulated grain boundaries and junction topology.
+    m : GrainMoments
+        Current grain moments and oriented incidence.
+    anchors : ndarray
+        Interior star points in grain order.
+
+    Returns
+    -------
+    ndarray
+        Positive determinants of the reference star tetrahedra.
+    """
     rows, tri = m.rows, m.oriented
     start, end = tri.ravel(), np.roll(tri, -1, axis=1).ravel()
     edges = np.column_stack((rows.repeat(3), start, end))
@@ -134,6 +242,18 @@ def star_tets(mesh, anchors=None):
 
     Use result.anchors for a morphed mesh. Current centroids (default) need
     not remain inside the star kernels after substantial deformations.
+
+    Parameters
+    ----------
+    mesh : VoronoiSurfaceMesh
+        Triangulated grain boundaries and junction topology.
+    anchors : ndarray, optional
+        Interior star points in grain order.
+
+    Returns
+    -------
+    tuple
+        Node coordinates, four-node connectivity and grain ID per tetrahedron.
     """
     m = grain_moments(mesh)
     anchors = m.centroids if anchors is None else np.asarray(anchors)
@@ -181,6 +301,40 @@ def bcc_mesh(n, box_length, seed=0, *, jitter=.006, sublattice_offset=(0., 0., 0
     for volume-equivalent diameters after jitter. For instance .0025 means
     5% log scatter. The realized total variance also includes boundary clipping.
     An infeasible deformation raises ValueError instead of reducing the target.
+
+    Parameters
+    ----------
+    n : int
+        Requested grain count before lattice rounding.
+    box_length : float
+        Side length of the cubic RVE in the same units as grain diameters.
+    seed : int, optional
+        Seed controlling the random sequence.
+    jitter : float, optional
+        Nodal displacement amplitude relative to mean spacing.
+    sublattice_offset : array_like, optional
+        Opposite sublattice shifts as fractions of cell pitch.
+    count_tolerance : float, optional
+        Relative grain count window for the lattice search.
+    boundary_inset : float, optional
+        Outer site distance to the walls in pitch units.
+    size_variance : float, optional
+        Requested variance of the change in log equivalent diameter.
+    periodic : bool, optional
+        Apply periodic boundary conditions along all three axes.
+    target : dict, optional
+        Number-weighted three-dimensional target laws and provenance.
+    anisotropy : float, optional
+        Strength of the aspect and tilt bias between zero and one.
+    center_wave : float, optional
+        Peak transverse wave displacement in pitch units.
+    center_jitter : float, optional
+        Uniform random site displacement bound in pitch units.
+
+    Returns
+    -------
+    VoronoiSurfaceMesh
+        Initial triangulated grain boundaries and junction topology.
     """
     if periodic and (boundary_inset is not None or n < 16):
         raise ValueError('Periodic BCC requires at least 16 grains and no boundary inset')
@@ -279,6 +433,20 @@ def randomize_sizes(mesh, size_variance, seed=0):
     Clipped meshes have zero wall-normal motion. Periodic meshes use integer
     Fourier modes with random phases and equal displacement on each copy.
     Scale one fixed realization to match the requested log diameter variance.
+
+    Parameters
+    ----------
+    mesh : VoronoiSurfaceMesh
+        Triangulated grain boundaries and junction topology.
+    size_variance : float
+        Requested variance of the change in log equivalent diameter.
+    seed : int, optional
+        Seed controlling the random sequence.
+
+    Returns
+    -------
+    VoronoiSurfaceMesh
+        Independent mesh with the requested diameter variation.
     """
     from scipy.optimize import brentq
 
@@ -321,11 +489,35 @@ def randomize_sizes(mesh, size_variance, seed=0):
     a,b,c = (x[tri]-origins[:, None]).transpose(1,0,2)
     u,v,w = displacement[tri].transpose(1,0,2)
     def relative(d):
+        """Accumulate relative grain volumes from tetrahedral determinants.
+
+        Parameters
+        ----------
+        d : ndarray
+            Trial determinants in oriented triangle order.
+
+        Returns
+        -------
+        ndarray
+            Ratio of trial to reference volume for each grain.
+        """
         return np.bincount(rows, weights=d)/(6*m.volumes)
     linear = relative(_det(u,b,c)+_det(a,v,c)+_det(a,b,w))
     quadratic = relative(_det(u,v,c)+_det(u,b,w)+_det(a,v,w))
     cubic = relative(_det(u,v,w))
     def residual(t):
+        """Evaluate the variance residual for a trial deformation.
+
+        Parameters
+        ----------
+        t : float
+            Trial amplitude of the random displacement field.
+
+        Returns
+        -------
+        float
+            Log diameter variance error or a positive infeasibility marker.
+        """
         ratio = 1+t*(linear+t*(quadratic+t*cubic))
         if np.any(ratio <= 0):
             return 1.
@@ -374,6 +566,51 @@ def morph(mesh, target, max_steps=50, weights=(1.,1.,1.), *, shape=.2,
     edge_balance penalizes differences in mean log aspect ratio and relative
     axial variance between grains on each edge direction and interior grains.
     It is inactive when either population is absent.
+
+    Parameters
+    ----------
+    mesh : VoronoiSurfaceMesh
+        Triangulated grain boundaries and junction topology.
+    target : dict
+        Number-weighted three-dimensional target laws and provenance.
+    max_steps : int, optional
+        Maximum number of accepted steps.
+    weights : array_like, optional
+        Weights for diameter, aspect ratio and tilt losses, in that order.
+    shape : float, optional
+        Strength of the triangle quality penalty.
+    junction : float, optional
+        Strength of the short junction penalty.
+    bending : float, optional
+        Weight of the neighbouring triangle bending penalty.
+    quality_target : float, optional
+        Target dimensionless triangle quality.
+    length_target : float, optional
+        Minimum target junction length relative to mean grain spacing.
+    initial_step : float, optional
+        Starting scale for the gradient descent step.
+    gradient_tolerance : float, optional
+        Stopping threshold on the gradient.
+    max_backtracks : int, optional
+        Maximum trial reductions per step.
+    min_det_ratio : float, optional
+        Minimum allowed fraction of each reference determinant.
+    edge_balance : float, optional
+        Weight for balancing edge and interior grain shapes.
+    prolate_weight : float, optional
+        Fraction of the aspect objective assigned to the prolate model.
+    minor_axis_weight : float, optional
+        Relative penalty for unequal transverse axes.
+    out_of_plane_weight : float, optional
+        Relative penalty for major axes tilted out of the xy plane.
+    tet_quality_weight : float, optional
+        Weight for the low-quality tetrahedron penalty.
+
+    Returns
+    -------
+    MorphResult
+        Optimized mesh, reference anchors, trajectory, energy history and rejection
+        diagnostics.
     """
     from .objective import loss_gradient
     if (not np.isfinite([shape, junction, bending, edge_balance, tet_quality_weight, quality_target, length_target, initial_step,
@@ -402,6 +639,18 @@ def morph(mesh, target, max_steps=50, weights=(1.,1.,1.), *, shape=.2,
     groups = edge_groups(mesh, m.ids) if edge_balance else None
 
     def evaluate(points):
+        """Assemble the statistical objective and mesh penalties.
+
+        Parameters
+        ----------
+        points : ndarray
+            Cartesian node coordinates with shape (n, 3).
+
+        Returns
+        -------
+        tuple
+            Energy components and constrained nodal gradient at the trial positions.
+        """
         moments = grain_moments(mesh, points=points, incidence=incidence)
         energy, dV, dC, stats = loss_gradient(
             moments.volumes, moments.covariances, target, weights, prolate_weight=prolate_weight,
@@ -487,7 +736,20 @@ def morph(mesh, target, max_steps=50, weights=(1.,1.,1.), *, shape=.2,
 
 
 def save_replay(result, path):
-    """Write all accepted states, labels and rejection metadata without pickle."""
+    """Write all accepted states, labels and rejection metadata without pickle.
+
+    Parameters
+    ----------
+    result : MorphResult
+        Grain-boundary mesh, fixed anchors and optimization history.
+    path : str or pathlib.Path
+        Destination file path.
+
+    Returns
+    -------
+    None
+        Writes the replay archive to disk.
+    """
     mesh = result.mesh
     outside = min(-1, int(min(mesh.grain_ids))-1)
     pairs = [(a, b if b is not None else outside) for a,b in mesh.surface.face_grains]

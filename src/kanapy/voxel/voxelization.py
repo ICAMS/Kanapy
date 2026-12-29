@@ -19,6 +19,18 @@ def grain_boundary_voxels(grains, *, periodic=False):
     Uses O(N) time and O(N) boolean storage, without copying the label array
     or looping over voxels. Obtain array coordinates with ``np.argwhere(mask)``
     or Kanapy's one-based voxel IDs with ``np.flatnonzero(mask) + 1``.
+
+    Parameters
+    ----------
+    grains : ndarray
+        Three-dimensional grid of integer grain labels in xyz order.
+    periodic : bool, optional
+        Apply periodic boundary conditions along all three axes.
+
+    Returns
+    -------
+    ndarray
+        Boolean mask of voxels touching a different label across a face.
     """
     grains = np.asarray(grains)
     if grains.ndim != 3:
@@ -50,7 +62,13 @@ def grain_boundary_voxels(grains, *, periodic=False):
 
 @lru_cache(maxsize=1)
 def _nonmanifold_vertex_patterns():
-    """Classify the boundary link on an octahedron around a grid vertex."""
+    """Classify the boundary link on an octahedron around a grid vertex.
+
+    Returns
+    -------
+    ndarray
+        Lookup table of nonmanifold occupancy patterns around a vertex.
+    """
     bad = np.zeros(256, dtype=bool)
     triangles = [tuple(2 * axis + bit for axis, bit in enumerate(bits))
                  for bits in product((0, 1), repeat=3)]
@@ -96,6 +114,20 @@ def nonmanifold_grain_boundary_voxels(grains, *, periodic=False, chunk_size=6553
     A 256-entry occupancy lookup table tests local 2x2x2 neighbourhoods.
     Work is O(N) after label encoding; temporary neighbourhood arrays are
     bounded by ``chunk_size`` vertices. Label encoding uses ``np.unique``.
+
+    Parameters
+    ----------
+    grains : ndarray
+        Three-dimensional grid of integer grain labels in xyz order.
+    periodic : bool, optional
+        Apply periodic boundary conditions along all three axes.
+    chunk_size : int, optional
+        Number of boundary voxels examined per batch.
+
+    Returns
+    -------
+    ndarray
+        Boolean mask of boundary voxels incident to a nonmanifold pattern.
     """
     grains = np.asarray(grains)
     boundary = grain_boundary_voxels(grains, periodic=periodic)
@@ -165,6 +197,37 @@ def voxelizationRoutine(Ellipsoids, mesh, nphases, prec_vf=None, *,
     Returns the input mesh with grains, phases, grain_dict, grain_phase_dict,
     ngrains_phase and prec_vf_voxels populated. ``mesh.apd`` stores the diagram,
     whose coordinates are relative to the minimum mesh node coordinates.
+
+    Parameters
+    ----------
+    Ellipsoids : list
+        Ellipsoid objects representing the particles.
+    mesh : mesh_creator
+        Structured grid whose voxel centres will be assigned.
+    nphases : int
+        Number of material phases.
+    prec_vf : float, optional
+        Deprecated precipitate fraction, ignored by the APD method.
+    periodic : bool, optional
+        Apply periodic boundary conditions along all three axes.
+    fit_volumes : bool, optional
+        Optimize grain weights to match particle volumes.
+    fit_options : dict, optional
+        Options passed to the volume fitting routine.
+    weights : array_like, optional
+        Explicit additive grain weights.
+    chunk_size : int, optional
+        Maximum voxel centres per cost evaluation.
+
+    Returns
+    -------
+    mesh_creator
+        Same mesh populated with grain and phase assignments.
+
+    Notes
+    -----
+    Sets the mesh APD, grain and phase labels, membership dictionaries, phase counts and
+    precipitate volume fraction.
     """
     if prec_vf is not None:
         warnings.warn('prec_vf is deprecated and ignored by APD voxelization; '

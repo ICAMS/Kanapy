@@ -25,10 +25,7 @@ def collision_routine(E1: Any, E2: Any) -> bool:
 
     Notes
     -----
-    - If both particles are spheres, the bounding sphere hierarchy alone
-      suffices to detect collision.
-    - If either particle is an ellipsoid, their coefficients, positions,
-      and rotation matrices are used in the overlap test.
+    Accumulates contact forces on the two particles when they overlap.
     """
 
     # call the collision detection algorithm
@@ -42,7 +39,7 @@ def collision_routine(E1: Any, E2: Any) -> bool:
 
 def collision_react(ell1: Any, ell2: Any) -> None:
     """
-    Evaluates and modifies the magnitude and direction of the ellipsoid's velocity after collision
+    Accumulate the repulsive force for a pair of colliding ellipsoids.
 
     Parameters
     ----------
@@ -51,35 +48,17 @@ def collision_react(ell1: Any, ell2: Any) -> None:
     ell2 : Ellipsoid
         Ellipsoid j
 
+    Returns
+    -------
+    None
+        Adds equal and opposite contributions to ``force_x``, ``force_y`` and ``force_z`` on
+        the two particles. Velocities are unchanged.
+
     Notes
     -----
-    Consider two ellipsoids i, j at collision. Let them occupy certain positions in space
-    defined by the position vectors r^i, r^j and have certain velocities represented by v^i, v^j
-    respectively. The objective is to find the velocity vectors after collision. The elevation angle φ
-    between the ellipsoids is determined by:
-
-    .. image:: /figs/elevation_ell.png
-        :width: 200px
-        :height: 45px
-        :align: center
-
-    where dx, dy, dz are defined as the distance between the two ellipsoid centers along
-    x, y, z directions given by:
-
-    .. image:: /figs/dist_ell.png
-        :width: 110px
-        :height: 75px
-        :align: center
-
-    Depending on the magnitudes of dx, dz as projected on the x-z plane, the angle Θ is computed.
-    The angles Θ and φ determine the in-plane and out-of-plane directions along which
-    ellipsoid i would bounce back after collision. Thus, the updated velocity vector components
-    along the x, y, z directions are determined by:
-
-    .. image:: /figs/velocities_ell.png
-        :width: 180px
-        :height: 80px
-        :align: center
+    The force follows the line between centers. Its magnitude scales with the inverse cube of
+    their separation and is capped at five. For coincident centers the particle IDs determine
+    the separating direction.
     """
     cdir = ell1.get_pos() - ell2.get_pos()
     dst = np.linalg.norm(cdir)

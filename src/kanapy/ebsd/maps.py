@@ -36,6 +36,28 @@ def from_samples(xy, orientations, *, spacing, lattice='square', unit='um',
     For a staggered hexagonal scan, spacing denotes source x and y steps.
     Sample phase and rotation from the same nearest measurement on an equal-area
     square grid. Specify hex_grid_target_spacing to change that grid's density.
+
+    Parameters
+    ----------
+    xy : ndarray
+        Measured xy centres in acquisition order.
+    orientations : OrientationField
+        Rotations, indexed phases and validity mask.
+    spacing : array_like
+        Physical x and y sample pitch.
+    lattice : str, optional
+        Source lattice, square or hex.
+    unit : str, optional
+        Length unit of coordinates and spacing.
+    phase_names : dict, optional
+        Display names keyed by phase ID.
+    hex_grid_target_spacing : float, optional
+        Requested rectangular grid pitch for a staggered scan.
+
+    Returns
+    -------
+    Scan
+        Calibrated grid with an index into the original measurements at each site.
     """
     xy = np.asarray(xy, float)
     step = np.asarray(spacing, float)
@@ -78,7 +100,22 @@ def from_samples(xy, orientations, *, spacing, lattice='square', unit='um',
 
 
 def read(path, *, reader='orix', hex_grid_target_spacing=None):
-    """Read an EBSD file with the established orix loader and ANG calibration."""
+    """Read an EBSD file with the established orix loader and ANG calibration.
+
+    Parameters
+    ----------
+    path : str or pathlib.Path
+        Source EBSD file.
+    reader : str, optional
+        Reader backend, currently orix.
+    hex_grid_target_spacing : float, optional
+        Requested rectangular grid pitch for a staggered scan.
+
+    Returns
+    -------
+    Scan
+        Loaded orientations, phases and spatial calibration retained for reconstruction.
+    """
     if reader != 'orix':
         raise ValueError(f'Unsupported EBSD reader {reader!r}')
     from .io import EBSDDataLoader

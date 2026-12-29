@@ -31,6 +31,13 @@ class VoronoiSurfaceMesh:
 
     @property
     def higher_order_vertices(self):
+        """Locate higher-order point junctions.
+
+        Returns
+        -------
+        ndarray
+            Boundary vertex indices incident to at least four grains.
+        """
         return np.array([v for v, grains in self.boundary.vertex_grains.items()
                          if len(grains) >= 4], dtype=int)
 
@@ -49,6 +56,26 @@ def build_voronoi_surface(centers, box_size, grain_ids=None, *, tolerance=1e-9,
     experiments, not yet large assemblies. Coordinates are normalized by the
     largest box dimension; tolerance controls vertex welding and face detection.
     Features at that scale are not resolved and may raise a shell-validity error.
+
+    Parameters
+    ----------
+    centers : ndarray
+        Grain centres with three coordinates per site.
+    box_size : array_like
+        Physical box lengths along x, y and z.
+    grain_ids : array_like, optional
+        Grain identifiers in the order of the associated data.
+    tolerance : float, optional
+        Geometric tolerance for resolving coincident features.
+    allow_exterior_sites : bool, optional
+        Permit sites outside the box if their clipped cells remain resolved.
+    metric : ndarray, optional
+        Common symmetric positive definite quadratic distance metric.
+
+    Returns
+    -------
+    VoronoiSurfaceMesh
+        Clipped cells, shared interfaces and triangulated grain boundaries.
     """
     centers = np.asarray(centers, dtype=float)
     box = np.asarray(box_size, dtype=float)
@@ -101,6 +128,22 @@ def build_voronoi_surface(centers, box_size, grain_ids=None, *, tolerance=1e-9,
     xyz = np.asarray(all_points)
     parent = np.arange(len(xyz))
     def root(a):
+        """Find the canonical index of a coincident vertex.
+
+        Parameters
+        ----------
+        a : int
+            Vertex index in the disjoint-set forest.
+
+        Returns
+        -------
+        int
+            Representative of the welded vertex class.
+
+        Notes
+        -----
+        Compresses the visited paths in the parent array.
+        """
         while parent[a] != a:
             parent[a] = parent[parent[a]]
             a = parent[a]

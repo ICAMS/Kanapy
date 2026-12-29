@@ -6,7 +6,20 @@ from ..analysis.grain_statistics import quantiles
 
 
 def _match(values, target):
-    """Average subgradients at tied ranks to preserve permutation symmetry."""
+    """Average subgradients at tied ranks to preserve permutation symmetry.
+
+    Parameters
+    ----------
+    values : array_like
+        Measured positive descriptors.
+    target : array_like
+        Target quantiles in ascending order.
+
+    Returns
+    -------
+    tuple
+        Half mean squared log mismatch, derivatives in log space and sorted indices.
+    """
     order = np.argsort(values, kind='stable')
     residual = np.log(values[order])-np.log(target)
     starts = np.r_[0, np.flatnonzero(np.diff(values[order]))+1]
@@ -17,12 +30,45 @@ def _match(values, target):
 
 
 def _ramp(x, threshold):
+    """Turn axis resolution into a smooth confidence weight.
+
+    Parameters
+    ----------
+    x : array_like
+        Nonnegative measures of axis resolution.
+    threshold : float
+        Value at which the weight reaches unity.
+
+    Returns
+    -------
+    tuple
+        Smooth weights and first derivatives.
+    """
     t = np.minimum(x/threshold, 1.)
     return t*t*(3-2*t), 6*t*(1-t)/threshold
 
 
 def _tilt(lam, axes, om_param, tilt_weight, plane_weight):
-    """Suppress unstable axes and charge the maximal moment loss per missing axis."""
+    """Suppress unstable axes and charge the maximal moment loss per missing axis.
+
+    Parameters
+    ----------
+    lam : ndarray
+        Ascending eigenvalues of each grain covariance.
+    axes : ndarray
+        Corresponding eigenvectors in columns.
+    om_param : array_like
+        Von Mises concentration and phase for twice the axial tilt minus pi.
+    tilt_weight : float
+        Weight for the axial moment mismatch.
+    plane_weight : float
+        Weight for out-of-plane deviations.
+
+    Returns
+    -------
+    tuple
+        Tilt and plane losses, covariance gradient, axis weights and moment residual.
+    """
     n = len(lam)
     major = axes[:, :, 2]
     x, y = major[:, :2].T
@@ -73,6 +119,28 @@ def loss_gradient(volumes, covariances, target, weights=(1., 1., 1.), *,
     values interpolate the two losses, each with its own rank ordering.
     Stable rank lists index the supplied arrays. Compare lists across calls
     to detect rank changes. Repeated eigenvalues use averaged projectors.
+
+    Parameters
+    ----------
+    volumes : array_like
+        Positive grain volumes.
+    covariances : ndarray
+        Spatial covariance matrices with shape (n, 3, 3).
+    target : dict
+        Number-weighted three-dimensional target laws and provenance.
+    weights : array_like, optional
+        Weights for diameter, aspect ratio and tilt losses, in that order.
+    prolate_weight : float, optional
+        Fraction of the aspect objective assigned to the prolate model.
+    minor_axis_weight : float, optional
+        Relative penalty for unequal transverse axes.
+    out_of_plane_weight : float, optional
+        Relative penalty for major axes tilted out of the xy plane.
+
+    Returns
+    -------
+    tuple
+        Energy, volume derivatives, covariance derivatives and diagnostic values.
     """
     v, c, weights = [np.asarray(arg, float) for arg in (volumes, covariances, weights)]
     if (v.ndim != 1 or not v.size or c.shape != (v.size, 3, 3) or weights.shape != (3,)
@@ -106,6 +174,23 @@ def loss_gradient(volumes, covariances, target, weights=(1., 1., 1.), *,
         derivatives[:, 1] = prolate_weight*(minor_axis_weight*log_bc/v.size-de)
         derivatives[:, 0] -= prolate_weight*minor_axis_weight*log_bc/v.size
         energy += wp*(elongation + minor_axis_weight*minor + out_of_plane_weight*plane)
+    dvolume = weights[0]*ds
+    if 'axis_lengths' in target:
+        # Match the marginals of the volume-equivalent principal lengths.
+        # log L_i = log D + log sqrt(lambda_i) - mean(log sqrt(lambda)).
+        samples = np.asarray(target['axis_lengths'], float)[:, ::-1]
+        p = (np.arange(v.size)+.5)/v.size
+        desired = np.quantile(samples, p, axis=0, method='inverted_cdf')
+        lengths = np.sqrt(lam)
+        lengths *= (6*v/(np.pi*lengths.prod(axis=1)))[:, None]**(1/3)
+        axis_gradient = np.empty_like(lam)
+        axis_loss = 0.
+        for j in range(3):
+            loss, axis_gradient[:, j], _ = _match(lengths[:, j], desired[:, j])
+            axis_loss += loss/3
+        energy += weights[1]*axis_loss
+        dvolume += weights[1]*axis_gradient.mean(axis=1)
+        derivatives += (axis_gradient-axis_gradient.mean(axis=1, keepdims=True))/3
     for j in range(3):
         mask = np.isclose(lam, lam[:, j, None], rtol=1.e-12, atol=0)
         factor = .5*weights[1]*derivatives[:, j]/(lam[:, j]*mask.sum(axis=1))
@@ -116,4 +201,6 @@ def loss_gradient(volumes, covariances, target, weights=(1., 1., 1.), *,
                 moment_error=float(np.linalg.norm(delta)))
     if prolate_weight:
         info.update(elongation=elongation, minor_axis=float(minor), out_of_plane=plane)
-    return float(energy), weights[0]*ds/(3*v), dc, info
+    if 'axis_lengths' in target:
+        info['axis_lengths'] = axis_loss
+    return float(energy), dvolume/(3*v), dc, info

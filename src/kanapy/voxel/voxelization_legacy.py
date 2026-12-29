@@ -65,6 +65,11 @@ def assign_voxels_to_ellipsoid_legacy(
         connectivity as values
     vf_target : float or None, optional, default=None
         Target volume fraction of particles to be assigned (default is 1.0)
+
+    Returns
+    -------
+    None
+        Updates the ellipsoids' ``inside_voxels`` collections.
     """
     print('    Assigning voxels to grains')
     if vf_target is None or vf_target > 1.0:
@@ -251,6 +256,11 @@ def reassign_shared_voxels_legacy(
         Dictionary mapping voxel IDs to the node IDs that define the voxel.
         Example: {voxel_id: [node1, node2, ...], ...}
 
+    Returns
+    -------
+    None
+        Updates the ellipsoids' ``inside_voxels`` collections.
+
     Notes
     -----
     - The reassignment loop has a maximum of 5 cycles to avoid infinite loops in edge cases.
@@ -383,6 +393,11 @@ def voxelizationRoutine_legacy(
     prec_vf : float, optional
         Target volume fraction for precipitates/porosity. Defaults to `None` (fully filled RVE).
 
+    Returns
+    -------
+    mesh
+        The input mesh object with updated voxelized grain and phase information.
+
     Notes
     -----
     - Voxels shared by multiple ellipsoids are resolved using `reassign_shared_voxels_legacy`.
@@ -391,10 +406,8 @@ def voxelizationRoutine_legacy(
       Grain-bearing particles must then use other phase IDs (e.g. 1 and 2).
     - The function modifies the `mesh` object in place.
 
-    Returns
-    -------
-    mesh
-        The input mesh object with updated voxelized grain and phase information.
+    Updates particle voxel membership and the mesh grain and phase labels, dictionaries,
+    counts and precipitate volume fraction.
     """
 
     def ell2vox():
@@ -408,6 +421,12 @@ def voxelizationRoutine_legacy(
                - If the ellipsoid is a duplicate, its voxels are added to the original ellipsoid's entry in `mesh.grain_dict`
                - Otherwise, the ellipsoid is added as a new entry in `mesh.grain_dict`
            - If it contains no voxels, logs a debug message indicating the grain could not be voxelized
+
+        Returns
+        -------
+        None
+            Updates particle voxel lists and ``mesh.grain_dict``, grouping periodic copies
+            with their originals.
 
         Notes
         -----
@@ -451,6 +470,12 @@ def voxelizationRoutine_legacy(
                  and reassign if the current ellipsoid is closer
                - Otherwise, assign the voxel to the current ellipsoid
         2. Update `mesh.grain_dict` with assigned voxels for each grain
+
+        Returns
+        -------
+        None
+            Updates particle polyhedra, voxel lists and ``mesh.grain_dict``, resolving
+            duplicate assignments by distance.
 
         Notes
         -----

@@ -3,6 +3,18 @@ import numpy as np
 
 
 def _hexahedra(rve):
+    """Build a VTK hexahedron for each voxel.
+
+    Parameters
+    ----------
+    rve : VoxelRVE
+        Native grid to expand into hexahedra.
+
+    Returns
+    -------
+    tuple
+        Point coordinates, cell connectivity, grain IDs and VTK cell type.
+    """
     shape = np.array(rve.labels.shape)
     nodes = np.moveaxis(np.indices(shape+1), 0, -1).reshape(-1, 3)
     points = rve.domain.origin + nodes*rve.domain.spacing(shape)
@@ -14,7 +26,22 @@ def _hexahedra(rve):
 
 
 def write_vtu(rve, path, *, orientations=None):
-    """Export native cells. Point IDs in the periodic map are zero-based."""
+    """Export native cells. Point IDs in the periodic map are zero-based.
+
+    Parameters
+    ----------
+    rve : RVE
+        Native voxel or tetrahedral model.
+    path : str or pathlib.Path
+        Destination file path.
+    orientations : OrientationAssignment, optional
+        Grain orientations indexed by grain and phase ID.
+
+    Returns
+    -------
+    Path
+        Written VTU file.
+    """
     table = rve.grain_table()
     if getattr(rve, 'tets', None) is not None:
         points, cells, labels, kind = rve.points, rve.tets, rve.grain_ids, 10
@@ -27,6 +54,22 @@ def write_vtu(rve, path, *, orientations=None):
 
     with path.open('w', encoding='ascii') as stream:
         def array(name, data, dtype=None):
+            """Write a numeric data array to the open VTU document.
+
+            Parameters
+            ----------
+            name : str
+                VTK array name.
+            data : array_like
+                Numbers to serialize.
+            dtype : str, optional
+                VTK numeric type name.
+
+            Returns
+            -------
+            None
+                Writes the array to the open VTK output stream.
+            """
             data = np.asarray(data)
             components = data.shape[1] if data.ndim == 2 else 1
             floating = data.dtype.kind == 'f'

@@ -9,12 +9,38 @@ from .sampling import sample_labels
 
 
 def _json_value(value):
+    """Convert NumPy arrays for the model archive.
+
+    Parameters
+    ----------
+    value : object
+        Value to inspect or convert.
+
+    Returns
+    -------
+    list
+        Array represented as nested native values.
+    """
     if isinstance(value, (np.generic, np.ndarray)):
         return value.tolist()
     raise TypeError(f'Unsupported metadata type {type(value).__name__}')
 
 
 def _index(values, name):
+    """Validate mesh connectivity or identifier indices.
+
+    Parameters
+    ----------
+    values : array_like
+        Candidate index array.
+    name : str
+        Parameter name to identify in validation errors.
+
+    Returns
+    -------
+    ndarray
+        Validated integer indices copied into signed 64-bit storage.
+    """
     a = np.asarray(values)
     if a.dtype.kind not in 'iu':
         raise ValueError(f'Expected integer {name}')
@@ -32,6 +58,37 @@ class TetRVE:
 
     def __init__(self, points, tets, grain_ids, domain, phases, orientations=None,
                  *, master=None, shifts=None, time=None, metadata=None):
+        """Validate and store a native tetrahedral RVE.
+
+        Parameters
+        ----------
+        points : array_like
+            Point coordinates with xyz in the final dimension.
+        tets : ndarray
+            Zero-based tetrahedral connectivity with four nodes per element.
+        grain_ids : array_like
+            Grain ID of each tetrahedron.
+        domain : Domain
+            Simulation box with size, origin, length unit and periodicity.
+        phases : dict
+            Phase ID indexed by grain ID.
+        orientations : OrientationAssignment, optional
+            Grain orientations indexed by grain and phase ID.
+        master : array_like, optional
+            Representative node index for each periodic copy.
+        shifts : ndarray, optional
+            Integer lattice translations relative to the master nodes.
+        time : float, optional
+            Physical snapshot time.
+        metadata : dict, optional
+            Additional model metadata.
+
+        Returns
+        -------
+        None
+            Initializes the domain, mesh arrays, periodic correspondence, grain and phase
+            data, orientations, result, volume cache and metadata.
+        """
         self.domain = domain
         self.points = np.array(points, float, copy=True)
         self.tets = _index(tets, 'tetrahedral connectivity')
@@ -80,7 +137,13 @@ class TetRVE:
             orientations.aligned(self.grain_table())
 
     def grain_table(self):
-        """Integrate volume moments exactly with degree-two simplex quadrature."""
+        """Integrate volume moments exactly with degree-two simplex quadrature.
+
+        Returns
+        -------
+        GrainTable
+            Grain IDs, phase IDs, volumes, centroids and covariance tensors.
+        """
         ids, rows = np.unique(self.grain_ids, return_inverse=True)
         volumes = np.bincount(rows, weights=self._volumes)
         xyz = self.points[self.tets] - self.domain.origin
@@ -98,13 +161,36 @@ class TetRVE:
 
     def _faces(self, visible_ids=None):
         # Opposite the first, second, third and fourth nodes, wound outwards.
+        """Enumerate the faces of the selected tetrahedra.
+
+        Parameters
+        ----------
+        visible_ids : iterable, optional
+            Grain IDs included in the visible subset.
+
+        Returns
+        -------
+        tuple
+            Oriented face indices and owning grain IDs before exterior filtering.
+        """
         keep = (np.ones(len(self.tets), bool) if visible_ids is None
                 else np.isin(self.grain_ids, list(visible_ids)))
         triangles = self.tets[keep][:, [[1,2,3], [0,3,2], [0,1,3], [0,2,1]]]
         return triangles.reshape(-1, 3), self.grain_ids[keep].repeat(4)
 
     def surface_faces(self, visible_ids):
-        """Exterior of the selected whole-grain patch in physical coordinates."""
+        """Exterior of the selected whole-grain patch in physical coordinates.
+
+        Parameters
+        ----------
+        visible_ids : iterable
+            Grain IDs included in the visible subset.
+
+        Returns
+        -------
+        tuple
+            Exposed polygon coordinates and corresponding grain IDs.
+        """
         tri, labels = self._faces(visible_ids)
         _, first, counts = np.unique(np.sort(tri, axis=1), axis=0, return_index=True,
                                      return_counts=True)
@@ -112,7 +198,13 @@ class TetRVE:
         return self.points[tri[outer]], labels[outer]
 
     def contacts(self):
-        """Sum areas per physical pair and translation of the second grain."""
+        """Sum areas per physical pair and translation of the second grain.
+
+        Returns
+        -------
+        Contacts
+            Grain pairs, interface areas and relative lattice shifts.
+        """
         tri, labels = self._faces()
         # Pair translated facets by master IDs and relative node offsets.
         pending, areas = {}, {}
@@ -141,7 +233,18 @@ class TetRVE:
     sample_labels = sample_labels
 
     def sample_grid(self, shape):
-        """Sample a regular grid of physical cell centres in xyz order."""
+        """Sample a regular grid of physical cell centres in xyz order.
+
+        Parameters
+        ----------
+        shape : array_like
+            Numbers of grid cells along x, y and z.
+
+        Returns
+        -------
+        ndarray
+            Grain IDs at voxel centres in xyz order.
+        """
         shape = _index(shape, 'grid shape')
         if shape.shape != (3,) or np.any(shape <= 0):
             raise ValueError('Expected three positive grid dimensions')
@@ -150,7 +253,18 @@ class TetRVE:
         return self.sample_labels(np.stack(np.meshgrid(*axes, indexing='ij'), axis=-1))
 
     def sampling_report(self, labels):
-        """Quantify volume loss from a sampled grid against exact native moments."""
+        """Quantify volume loss from a sampled grid against exact native moments.
+
+        Parameters
+        ----------
+        labels : ndarray
+            Full-domain sampled grain labels.
+
+        Returns
+        -------
+        dict
+            Native and sampled volumes with grain loss diagnostics.
+        """
         grid = _index(labels, 'sampled labels')
         if grid.ndim != 3 or not grid.size or not set(np.unique(grid)) <= self.phases.keys():
             raise ValueError('Expected a nonempty 3D grid of known grain IDs')
@@ -167,7 +281,18 @@ class TetRVE:
                     phase_fraction_errors=phase_errors, tie_rule='smallest grain ID')
 
     def save(self, path):
-        """Store numeric connectivity, orientation linkage and JSON metadata, no pickle."""
+        """Store numeric connectivity, orientation linkage and JSON metadata, no pickle.
+
+        Parameters
+        ----------
+        path : str or pathlib.Path
+            Destination file path.
+
+        Returns
+        -------
+        Path
+            Path to the saved mesh archive.
+        """
         path = Path(path)
         ori = self.orientations
         ids = np.unique(self.grain_ids)
@@ -186,7 +311,18 @@ class TetRVE:
 
 
 def load(path):
-    """Reload a v1 native model without generating or morphing any geometry."""
+    """Reload a v1 native model without generating or morphing any geometry.
+
+    Parameters
+    ----------
+    path : str or pathlib.Path
+        Source NumPy model archive.
+
+    Returns
+    -------
+    TetRVE
+        Restored native mesh with its stored metadata.
+    """
     with np.load(path, allow_pickle=False) as data:
         info = json.loads(data['metadata'].item())
         if info['version'] != 1:

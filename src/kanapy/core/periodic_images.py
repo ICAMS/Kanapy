@@ -15,6 +15,28 @@ from .periodic_grains import PeriodicGrainGeometry
 
 def build_periodic_image_geometry(diagram, phases, resolution, *, batch_size,
                                   optimize, tolerance):
+    """Construct grain geometry with explicit periodic image competitors.
+
+    Parameters
+    ----------
+    diagram : AnisotropicPowerDiagram
+        Grain metrics, positions and additive weights.
+    phases : dict
+        Phase ID indexed by grain ID.
+    resolution : int or tuple
+        Number of subdivisions along each box direction.
+    batch_size : int
+        Maximum number of points evaluated together.
+    optimize : bool
+        Prune inactive competitors during local partitioning.
+    tolerance : float
+        Geometric tolerance for resolving coincident features.
+
+    Returns
+    -------
+    dict
+        Periodic partition with translated images and parent grain identities.
+    """
     images = diagram.periodic_image_diagram()
     background = images.background_mesh(resolution, batch_size=batch_size)
     if min(background.resolution) < 2:
@@ -27,7 +49,28 @@ def build_periodic_image_geometry(diagram, phases, resolution, *, batch_size,
 
 def periodic_geometry_from_partition(diagram, phases, images, background, partition,
                                      *, tolerance=1e-10):
-    """Lift an already assembled, image-labeled tile partition."""
+    """Lift an already assembled, image-labeled tile partition.
+
+    Parameters
+    ----------
+    diagram : AnisotropicPowerDiagram
+        Grain metrics, positions and additive weights.
+    phases : dict
+        Phase ID indexed by grain ID.
+    images : AnisotropicPowerDiagram
+        Diagram expanded to include translated images.
+    background : APDBackgroundMesh
+        Discretization of the image costs.
+    partition : APDPolyhedralMesh
+        Partition labelled by image IDs.
+    tolerance : float, optional
+        Geometric tolerance for resolving coincident features.
+
+    Returns
+    -------
+    dict
+        Periodic interfaces, whole grains and image-to-parent correspondence.
+    """
     from .surface_validation import validate_surface
     boundary = partition.boundary_complex()
     source = boundary.triangulate(include_exterior=True)
@@ -38,6 +81,22 @@ def periodic_geometry_from_partition(diagram, phases, images, background, partit
     wrapped[np.abs(wrapped) < tol] = 0
     roots = np.arange(len(wrapped))
     def root(i):
+        """Find the representative of an equivalence class.
+
+        Parameters
+        ----------
+        i : int
+            Index in the local disjoint-set forest.
+
+        Returns
+        -------
+        int
+            Representative index of the connected component.
+
+        Notes
+        -----
+        Compresses the visited paths in the parent array.
+        """
         while roots[i] != i:
             roots[i] = roots[roots[i]]
             i = roots[i]

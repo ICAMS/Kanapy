@@ -20,19 +20,57 @@ class PeriodicImages:
     dimensions: np.ndarray
 
     def check(self, points, box):
+        """Check that all copies coincide with their translated master nodes.
+
+        Parameters
+        ----------
+        points : ndarray
+            Cartesian node coordinates with shape (n, 3).
+        box : array_like
+            Physical box lengths along x, y and z.
+
+        Returns
+        -------
+        None
+            Successful validation leaves the inputs unchanged.
+        """
         if not np.allclose(points, points[self.master]+self.shifts*box,
                            rtol=0, atol=1e-10*max(box)):
             raise ValueError('Inconsistent periodic node images')
 
     def reduce_gradient(self, gradient):
-        """Chain rule for the independent nodes. Copies carry zero partials."""
+        """Chain rule for the independent nodes. Copies carry zero partials.
+
+        Parameters
+        ----------
+        gradient : ndarray
+            Derivatives with respect to the expanded nodal coordinates.
+
+        Returns
+        -------
+        ndarray
+            Gradient combined over each equivalence class.
+        """
         result = np.zeros_like(gradient)
         np.add.at(result, self.master, gradient)
         return result
 
 
 def _representatives(x, periodic=False):
-    """Weld coincident points in unit coordinates with or without translations."""
+    """Weld coincident points in unit coordinates with or without translations.
+
+    Parameters
+    ----------
+    x : ndarray
+        Point positions in unit cell coordinates.
+    periodic : bool, optional
+        Apply periodic boundary conditions along all three axes.
+
+    Returns
+    -------
+    ndarray
+        Representative vertex index for every input point.
+    """
     if periodic:
         wrapped = np.mod(x, 1.)
         wrapped[wrapped == 1.] = 0.  # tiny negative inputs can round up
@@ -49,7 +87,26 @@ def _representatives(x, periodic=False):
 
 
 def _boundary(points, faces, pairs, master, shifts):
-    """Build junction incidence on the quotient while retaining local edge lengths."""
+    """Build junction incidence on the quotient while retaining local edge lengths.
+
+    Parameters
+    ----------
+    points : array_like
+        Point coordinates with xyz in the final dimension.
+    faces : iterable
+        Polygon vertex loops.
+    pairs : array_like
+        Grain identifiers on the two sides of each face.
+    master : array_like
+        Representative node index for each periodic copy.
+    shifts : ndarray
+        Integer lattice translations relative to the master nodes.
+
+    Returns
+    -------
+    APDBoundaryComplex
+        Periodic face and junction topology.
+    """
     vertices = defaultdict(set)
     edges = {}
     shells = defaultdict(list)
@@ -82,6 +139,22 @@ def periodic_voronoi(seeds, box, dimensions, *, metric=None):
 
     Seeds are fractional in a cubic lattice. Every second incidence is
     translated back to its own central shell, including the polygon centre.
+
+    Parameters
+    ----------
+    seeds : ndarray
+        Fractional site coordinates in the central cell.
+    box : array_like
+        Physical box lengths along x, y and z.
+    dimensions : array_like
+        BCC repeat counts in each direction.
+    metric : ndarray, optional
+        Common symmetric positive definite quadratic distance metric.
+
+    Returns
+    -------
+    VoronoiSurfaceMesh
+        Whole grain shells with paired periodic faces and nodes.
     """
     count = len(seeds)
     lattice = np.array([(0, 0, 0)] + [t for t in product((-1, 0, 1), repeat=3) if any(t)])
@@ -153,7 +226,18 @@ def periodic_voronoi(seeds, box, dimensions, *, metric=None):
 
 
 def display_faces(mesh):
-    """Expose both skin partners, keeping the physical neighbour across each seam."""
+    """Expose both skin partners, keeping the physical neighbour across each seam.
+
+    Parameters
+    ----------
+    mesh : VoronoiSurfaceMesh
+        Triangulated grain boundaries and junction topology.
+
+    Returns
+    -------
+    tuple
+        Display triangles, adjacent grains, source face indices and seam mask.
+    """
     s, p = mesh.surface, mesh.periodic
     pairs = np.asarray(s.face_grains)
     seam = np.any(p.face_shifts[s.source_faces], axis=1)

@@ -17,6 +17,26 @@ def build_particle_geometry(particles, box_size, resolution=10, *, periodic=Fals
     original grain ID. Volumes and moments describe the clipped polyhedra.
     The matrix is implicit, with phase 0 and grain 0 reserved for it. Particles
     are meshed independently: overlapping particles are not Boolean-unioned.
+
+    Parameters
+    ----------
+    particles : list
+        Ellipsoid objects representing the particles.
+    box_size : array_like
+        Physical box lengths along x, y and z.
+    resolution : int or tuple, optional
+        Number of subdivisions along each box direction.
+    periodic : bool, optional
+        Apply periodic boundary conditions along all three axes.
+    origin : array_like, optional
+        Coordinates of the lower box corner.
+    tolerance : float, optional
+        Geometric tolerance for resolving coincident features.
+
+    Returns
+    -------
+    dict
+        Particle surfaces, grain geometry and boundary connectivity.
     """
     if any(getattr(p, 'inner', None) is not None for p in particles):
         raise ValueError('Particle surface meshing does not support particles with inner structure.')

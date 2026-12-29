@@ -30,6 +30,18 @@ __all__ = ["plot_ori", "plot_snapshots_voxel", "compare_two_snapshots_voxel"]
 
 
 def __getattr__(name):
+    """Load optional visualization tools on first access.
+
+    Parameters
+    ----------
+    name : str
+        Requested visualization symbol.
+
+    Returns
+    -------
+    object
+        Attribute loaded from the visualization tools module.
+    """
     if name not in __all__:
         raise AttributeError(name)
     return getattr(import_module(".vis_tools", __name__), name)

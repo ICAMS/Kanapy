@@ -10,6 +10,18 @@ def sample_labels(model, points):
 
     Translate the query into the local frame of each relevant whole tetrahedron.
     On a common face, edge or vertex the smallest incident grain ID wins.
+
+    Parameters
+    ----------
+    model : TetRVE
+        Tetrahedral model to query.
+    points : array_like
+        Point coordinates with xyz in the final dimension.
+
+    Returns
+    -------
+    ndarray
+        Grain labels with the leading shape of the query points.
     """
     shape = np.shape(points)
     if not shape or shape[-1] != 3:

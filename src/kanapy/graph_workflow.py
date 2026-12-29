@@ -68,6 +68,11 @@ class EBSDGraphConfig:
         Convex hull construction needs at least three points in two
         dimensions.
 
+        Returns
+        -------
+        None
+            Successful validation leaves the inputs unchanged.
+
         Raises
         ------
         ValueError
@@ -213,6 +218,11 @@ class EBSDGraphResult:
     def __post_init__(self) -> None:
         """
         Keep the full overview when callers construct a result directly.
+
+        Returns
+        -------
+        None
+            Initializes phase records, the overview graph and the overview RGB image.
         """
         if (self.ebsd is None or len(self.ebsd.ms_data) < 2
                 or getattr(self.ebsd, "graph", None) is None):
@@ -560,6 +570,11 @@ def write_graph_result_outputs(
     -------
     dict
         Mapping from output kind to written path.
+
+    Notes
+    -----
+    Updates ``result.written_files`` for each output. Enabling ``clear_output_dir`` removes
+    the existing directory contents before writing.
     """
     if not output_options.any_file_output_enabled:
         return {}
@@ -669,6 +684,11 @@ def _format_image_axes(ax: Any, image_shape: tuple[int, ...]) -> None:
         Axis containing an EBSD image.
     image_shape : tuple of int
         Image shape as ``(rows, columns)`` or ``(rows, columns, channels)``.
+
+    Returns
+    -------
+    None
+        Adjusts the supplied image axes in place.
     """
     rows, cols = image_shape[:2]
     ax.set_xlim(-0.5, cols - 0.5)
@@ -685,6 +705,11 @@ def _save_tight_figure(fig: Any, output_path: Path) -> None:
         Figure to save.
     output_path : pathlib.Path
         Output image path.
+
+    Returns
+    -------
+    None
+        Saves the supplied figure to disk.
     """
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, dpi=150, bbox_inches="tight", pad_inches=0.03)
@@ -702,6 +727,11 @@ def _write_ipf_map(result: EBSDGraphResult, output_path: Path) -> None:
         Graph result containing the IPF RGB image.
     output_path : pathlib.Path
         PNG output path.
+
+    Returns
+    -------
+    None
+        Writes the rendered map to the requested image file.
     """
     rgb_image = result.rgb_image
     if result.overview_rgb_image is not None:
@@ -728,6 +758,11 @@ def _write_graph_overlay(result: EBSDGraphResult, output_path: Path) -> None:
         Graph result containing the final graph and IPF RGB image.
     output_path : pathlib.Path
         PNG output path.
+
+    Returns
+    -------
+    None
+        Writes the rendered map to the requested image file.
     """
     if result.overview_graph is not None:
         if result.overview_rgb_image is None:

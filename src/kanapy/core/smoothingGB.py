@@ -46,6 +46,25 @@ class Node(object):
 
 
     def __init__(self, iden: int, px: float, py: float, pz: float) -> None:
+        """Initialize a grain-boundary smoothing node.
+
+        Parameters
+        ----------
+        iden : int
+            Node identifier.
+        px : float
+            Initial x coordinate.
+        py : float
+            Initial y coordinate.
+        pz : float
+            Initial z coordinate.
+
+        Returns
+        -------
+        None
+            Initializes the node ID, reference and current positions, velocities,
+            accelerations and anchors.
+        """
         self.id = iden
         self.px = px
         self.py = py
@@ -110,6 +129,11 @@ class Node(object):
         ----------
         dt : float
             Time step for the update
+
+        Returns
+        -------
+        None
+            Updates the node coordinates ``px``, ``py`` and ``pz``.
         """
         self.px += self.vx * dt
         self.py += self.vy * dt
@@ -123,6 +147,11 @@ class Node(object):
         ----------
         dt : float
             Time step for the update
+
+        Returns
+        -------
+        None
+            Updates the node velocities ``vx``, ``vy`` and ``vz``.
         """
         self.vx += self.ax * dt
         self.vy += self.ay * dt
@@ -142,6 +171,11 @@ class Node(object):
             Force component along z
         mass : float
             Mass of the node
+
+        Returns
+        -------
+        None
+            Stores the acceleration components in ``ax``, ``ay`` and ``az``.
         """
         self.ax = fx/mass
         self.ay = fy/mass
@@ -349,6 +383,10 @@ def relaxSystem(
     -------
     allNodes : list of Node
         Updated list of Node objects after relaxation
+
+    Notes
+    -----
+    Updates the positions, velocities and accelerations of the smoothing nodes.
     """
 
     print('    Relaxing the system for equilibrium')                 

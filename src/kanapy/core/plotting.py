@@ -86,6 +86,12 @@ def capture_figures(output_dir, stage, paths, show=False):
         ----------
         *args, **kwargs : object
             Display arguments from plotting routines.
+
+        Returns
+        -------
+        None
+            Saves and closes the figures, advances the image counter and appends the output
+            paths.
         """
         nonlocal counter
         figures = [plt.figure(number) for number in plt.get_fignums() if number not in existing]
@@ -147,16 +153,21 @@ def plot_voxels_3D(
     alpha : float, optional
         Adjust transparency of voxels in alpha channel of color map.
         The default is 1.0.
-    show : bool
-        Indicate whether to show the plot or to return the axis for further use
     clist : (Ngr, 3)-ndarray
         List of RGB colors for each grain
+    silent : bool, optional
+        Suppress interactive display and return the figure.
+    asp_arr : array_like, optional
+        Display aspect ratios along the three axes.
+    phases : bool, optional
+        Interpret voxel labels as phase IDs.
+    cols : list, optional
+        Colours used for the material phases.
 
     Returns
     -------
-    ax : matplotlib.axes
-        Axes handle for 3D subplot
-
+    Figure or None
+        Figure when silent is true. Otherwise the plot is shown.
     """
     if dual_phase is not None:
         print('Use of "dual_phase" is depracted. Use parameter "phases" instead.')
@@ -851,6 +862,11 @@ def plot_init_stats(stats_dict,
             Scale parameter (exp(mean of log of the variable)).
         axis : matplotlib.axes.Axes
             Matplotlib axis to plot the PDF on.
+
+        Returns
+        -------
+        None
+            Adds plot elements to the supplied axes.
         """
         y = lognorm.pdf(x, sig, loc=loc, scale=scale)
         """area = np.trapz(y, xv)
@@ -1092,6 +1108,11 @@ def plot_stats_dict(sdict, title=None, save_files=False):
         Title for the plot
     save_files : bool, optional
         Whether to save the plot as PNG in the current working directory
+
+    Returns
+    -------
+    None
+        Draws the plot without returning a figure handle.
     """
     shared_bins = np.histogram_bin_edges(sdict['eqd'], bins='fd')
     binNum = len(shared_bins)
@@ -1202,6 +1223,8 @@ def plot_stats(
         Number of x samples for semi-axes PDFs.
     n_points_other
         Number of x samples for aspect/eqd PDFs.
+    show : bool, optional
+        Display the completed plot interactively.
 
     Returns
     -------
@@ -1646,9 +1669,49 @@ def plot_mean_ellipsoids_from_stats(
       stats_data["semi_axes"]["regridded"]["a"|"b"|"c"] : list/array
     Returns:
       matplotlib.figure.Figure
+
+    Parameters
+    ----------
+    stats_data : dict
+        Fitted statistics for initial and regridded states.
+    out_png : str or pathlib.Path, optional
+        Optional PNG destination.
+    show : bool, optional
+        Display the completed plot interactively.
+    nu : int, optional
+        Number of azimuth samples.
+    nv : int, optional
+        Number of polar samples.
+    wire_rstride : int, optional
+        Wireframe row stride.
+    wire_cstride : int, optional
+        Wireframe column stride.
+    axis_scale : float, optional
+        Display scale for the principal axes.
+
+    Returns
+    -------
+    Figure
+        Mean ellipsoids in the initial and regridded states.
     """
 
     def _ellipsoid_surface(a, b, c):
+        """Sample the surface of an axis-aligned ellipsoid.
+
+        Parameters
+        ----------
+        a : float
+            First semi-axis length.
+        b : float
+            Second semi-axis length.
+        c : float
+            Third semi-axis length.
+
+        Returns
+        -------
+        tuple
+            Meshgrid arrays of x, y and z coordinates.
+        """
         u = np.linspace(0.0, 2.0*np.pi, nu)
         v = np.linspace(0.0, np.pi, nv)
         uu, vv = np.meshgrid(u, v)
@@ -1659,6 +1722,24 @@ def plot_mean_ellipsoids_from_stats(
 
     def _draw_semi_axes(ax, a, b, c):
         # a=blue, b=orange, c=green
+        """Draw the three principal semi-axes.
+
+        Parameters
+        ----------
+        ax : Axes
+            Matplotlib axes to draw on.
+        a : float
+            First semi-axis length.
+        b : float
+            Second semi-axis length.
+        c : float
+            Third semi-axis length.
+
+        Returns
+        -------
+        None
+            Adds plot elements to the supplied axes.
+        """
         col_a = "#2962FF"
         col_b = "#FB8C00"
         col_c = "#00C853"

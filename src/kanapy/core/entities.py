@@ -10,10 +10,15 @@ def cub_oct_split(cub: Any) -> list[Any]:
     """
     Splits cuboid object of the class :class:`~Cuboid` into eight smaller cuboid objects
 
-    :param cub: Branch cuboid object containing ellipsoids
-    :type cub: object of the class :class:`~Cuboid`
-    :returns: Eight new sub-branch cuboid objects in a list
-    :rtype: List
+    Parameters
+    ----------
+    cub : Cuboid
+        Parent spatial cell.
+
+    Returns
+    -------
+    list
+        Eight octants of the parent cuboid.
     """
     w = cub.width / 2.0
     h = cub.height / 2.0
@@ -74,6 +79,18 @@ class Simulation_Box(object):
     """
 
     def __init__(self, size: Sequence[float]) -> None:
+        """Set up the rectangular packing domain.
+
+        Parameters
+        ----------
+        size : array_like
+            Simulation box widths in x, y and z.
+
+        Returns
+        -------
+        None
+            Sets the box dimensions and wall positions and initializes ``sim_ts``.
+        """
         self.w = size[0]  # Width
         self.h = size[1]  # Height
         self.d = size[2]  # Depth
@@ -174,6 +191,39 @@ class Ellipsoid(object):
             phasenum: int = 0,
             dup: Any = None,
             points: Optional[Any] = None) -> None:
+        """Create an oriented ellipsoid and initialize its dynamic state.
+
+        Parameters
+        ----------
+        iden : int
+            Particle identifier.
+        x : float
+            Centre coordinate along x.
+        y : float
+            Centre coordinate along y.
+        z : float
+            Centre coordinate along z.
+        a : float
+            First semi-axis length.
+        b : float
+            Second semi-axis length.
+        c : float
+            Third semi-axis length.
+        quat : array_like
+            Scalar-first orientation quaternion.
+        phasenum : int, optional
+            Material phase ID.
+        dup : object, optional
+            Original particle identifier for a periodic copy.
+        points : array_like, optional
+            Optional points defining the embedded particle geometry.
+
+        Returns
+        -------
+        None
+            Initializes position and previous coordinates, semi-axes and reference lengths,
+            orientation, surface points, velocity, forces, contact data and voxel membership.
+        """
         self.id = iden
         self.x = x
         self.y = y
@@ -312,6 +362,12 @@ class Ellipsoid(object):
         ----------
         fac : float
             Scaling factor applied to the original axes lengths.
+
+        Returns
+        -------
+        None
+            Scales ``a``, ``b`` and ``c`` from their reference lengths and refreshes the
+            bounding cuboid.
         """
         self.a = self.oria * fac
         self.b = self.orib * fac
@@ -326,6 +382,12 @@ class Ellipsoid(object):
         - bbox_xmin, bbox_xmax
         - bbox_ymin, bbox_ymax
         - bbox_zmin, bbox_zmax
+
+        Returns
+        -------
+        None
+            Refreshes ``surface_points`` and the minimum and maximum bounding coordinates
+            along each axis.
         """
         # Add position vector
         self.surface_points = self.surfacePointsGen()
@@ -355,6 +417,11 @@ class Ellipsoid(object):
 
         This method calls the Bbox method to obtain the bounding box limits and then
         creates a Cuboid object using these limits
+
+        Returns
+        -------
+        None
+            Refreshes the surface points and bounding coordinates and replaces ``cub``.
         """
         self.Bbox()
         self.cub = Cuboid(self.bbox_xmin, self.bbox_ymin, self.bbox_xmax,
@@ -390,6 +457,11 @@ class Ellipsoid(object):
         ----------
         scale : float, optional
             Scaling factor to apply to the polygon. If None, the default poly_scale from kanapy is used.
+
+        Returns
+        -------
+        None
+            Updates the particle's internal polyhedron ``inner``.
 
         Notes
         -----
@@ -434,6 +506,12 @@ class Ellipsoid(object):
         dt : float
             Time step used in the Verlet integration
 
+        Returns
+        -------
+        None
+            Updates previous and current coordinates, velocity components and the particle
+            bounds.
+
         Notes
         -----
         The Cuboid object of the ellipsoid must be updated every time the ellipsoid moves
@@ -460,6 +538,11 @@ class Ellipsoid(object):
         ----------
         value : float
             User defined value for downward movement
+
+        Returns
+        -------
+        None
+            Decreases ``y`` by the specified displacement and updates the particle bounds.
 
         Notes
         -----
@@ -493,6 +576,9 @@ class Ellipsoid(object):
         Notes
         -----
         The Cuboid object of the ellipsoid must be updated every time the ellipsoid moves
+
+        Updates current and previous particle coordinates and refreshes the bounding cuboid
+        after a wall interaction.
         """
         duplicates = []
         # for periodic boundaries
@@ -932,6 +1018,28 @@ class Cuboid(object):
             bottom: float,
             front: float,
             back: float) -> None:
+        """Define a cuboid from six face positions.
+
+        Parameters
+        ----------
+        left : float
+            Left face coordinate.
+        top : float
+            Top face coordinate.
+        right : float
+            Right face coordinate.
+        bottom : float
+            Bottom face coordinate.
+        front : float
+            Front face coordinate.
+        back : float
+            Back face coordinate.
+
+        Returns
+        -------
+        None
+            Sets the six face coordinates and the derived width, height and depth.
+        """
         self.left = left
         self.top = top
         self.right = right
@@ -991,6 +1099,23 @@ class Octree(object):
 
     def __init__(self, level: int, cub: Any, particles: list[Any] = []) -> None:
 
+        """Initialize an octree node for particle neighbour searches.
+
+        Parameters
+        ----------
+        level : int
+            Depth of this node in the spatial tree.
+        cub : Cuboid
+            Spatial extent of the node.
+        particles : list, optional
+            Ellipsoid objects representing the particles.
+
+        Returns
+        -------
+        None
+            Initializes the cell, tree level, subdivision limits, particles and child
+            branches.
+        """
         self.maxlevel = 3  # max number of subdivisions
         self.level = level  # current level of subdivision
         self.maxparticles = 10  # max number of particles without subdivision
@@ -1013,6 +1138,11 @@ class Octree(object):
         """
         Divide the Octree sub-branch into eight further sub-branches and initialize each as an Octree object
 
+        Returns
+        -------
+        None
+            Populates ``branches`` with child cells.
+
         Notes
         -----
         Each newly created sub-branch is appended to the branches list of the current Octree
@@ -1029,12 +1159,22 @@ class Octree(object):
         ----------
         particle: object
             Particle object to be added to the sub-branch
+
+        Returns
+        -------
+        None
+            Adds the particle to the cell's ``particles`` list.
         """
         self.particles.append(particle)
 
     def subdivide_particles(self) -> None:
         """
         Evaluate which ellipsoids belong to each Octree sub-branch by checking intersections
+
+        Returns
+        -------
+        None
+            Populates the particle lists of overlapping child cells.
 
         Notes
         -----
@@ -1048,6 +1188,11 @@ class Octree(object):
     def make_neighborlist(self) -> None:
         """
         Find the neighbor list for each particle in the Octree sub-branch
+
+        Returns
+        -------
+        None
+            Updates the particles' ``neighborlist`` entries.
 
         Notes
         -----
@@ -1073,6 +1218,9 @@ class Octree(object):
         Uses bounding sphere check as a preliminary filter and then calls the
         collision_routine to determine actual overlaps. Updates the collision count
         for each ellipsoid
+
+        Rebuilds neighbor lists and updates ``ncollision`` and force components on colliding
+        particles.
         """
         self.make_neighborlist()
         ncoll = 0
@@ -1110,6 +1258,11 @@ class Octree(object):
     def update(self) -> None:
         """
         Update the Octree and begin recursive subdivision or particle assignment
+
+        Returns
+        -------
+        None
+            Updates child branches and particle membership during tree traversal.
 
         Notes
         -----

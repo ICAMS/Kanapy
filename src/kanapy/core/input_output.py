@@ -24,6 +24,7 @@ def write_dump(Ellipsoids: list[Any], sim_box: Any) -> None:
     Returns
     -------
     None
+        Writes a particle dump indexed by the simulation time step under dump_files.
 
     Notes
     -----
@@ -150,7 +151,22 @@ def read_dump(file: Union[str, os.PathLike[str]]) -> tuple[Any, list[Any]]:
 
 
 def _abaqus_phase_options(props_file, crystal_plasticity, nphases):
-    """Validate explicit phase options; None retains legacy material selection."""
+    """Validate explicit phase options; None retains legacy material selection.
+
+    Parameters
+    ----------
+    props_file : object
+        Material property file selection by phase.
+    crystal_plasticity : object
+        Crystal plasticity selection by phase.
+    nphases : int
+        Number of material phases.
+
+    Returns
+    -------
+    tuple
+        Validated file and crystal plasticity selections, or two None values.
+    """
     if props_file is None and not isinstance(crystal_plasticity, list):
         return None, None
     if nphases > 1:
@@ -222,6 +238,11 @@ def export2abaqus(
     boundary_conditions : dict, optional
         Dictionary defining boundary conditions, keys may include type, loading_direction, value, etc.
 
+    Returns
+    -------
+    None
+        Writes the Abaqus geometry and associated model definitions to disk.
+
     Notes
     -----
     If dual_phase is False, a "_mat.inp" file with the same name is expected to define alloy number
@@ -262,6 +283,11 @@ def export2abaqus(
         nset : list of int
             List of node indices belonging to the node set
 
+        Returns
+        -------
+        None
+            Appends the formatted Abaqus records to the open output stream.
+
         Notes
         -----
         Nodes are written in rows of 16 entries. Node indices are incremented by 1
@@ -278,6 +304,11 @@ def export2abaqus(
     def write_grain_sets():
         """
         Write element sets for grains and assign materials in an ABAQUS input file
+
+        Returns
+        -------
+        None
+            Appends the formatted Abaqus records to the open output stream.
 
         Notes
         -----
@@ -314,6 +345,11 @@ def export2abaqus(
         """
         Write element sets for phases and assign phase materials in an ABAQUS input file
 
+        Returns
+        -------
+        None
+            Appends the formatted Abaqus records to the open output stream.
+
         Notes
         -----
         For each phase in grain_dict, an element set named "PHASE{phase_id}_SET" is written.
@@ -344,6 +380,11 @@ def export2abaqus(
     def write_surface_sets():
         """
         Write surface element sets for the simulation domain in an ABAQUS input file
+
+        Returns
+        -------
+        None
+            Appends the formatted Abaqus records to the open output stream.
 
         Notes
         -----
@@ -393,6 +434,11 @@ def export2abaqus(
             label : str
                 Label indicating the surface direction or type
 
+            Returns
+            -------
+            None
+                Appends the formatted Abaqus records to the open output stream.
+
             Notes
             -----
             Element IDs are sorted and written in rows of 16 entries per line.
@@ -418,6 +464,11 @@ def export2abaqus(
     def write_boundary_conditions():
         """
         Write boundary conditions for the ABAQUS input file based on the loading direction
+
+        Returns
+        -------
+        None
+            Appends the formatted Abaqus records to the open output stream.
 
         Notes
         -----
@@ -476,6 +527,11 @@ def export2abaqus(
     def write_load():
         """
         Write loading conditions to the ABAQUS input file based on load type and direction
+
+        Returns
+        -------
+        None
+            Appends the formatted Abaqus records to the open output stream.
 
         Notes
         -----
@@ -537,6 +593,11 @@ def export2abaqus(
     def write_periodic_load():
         """
         Write periodic loading conditions for stress or strain to the ABAQUS input file
+
+        Returns
+        -------
+        None
+            Appends the formatted Abaqus records to the open output stream.
 
         Raises
         ------
@@ -616,10 +677,7 @@ def export2abaqus(
         """
         Parse and validate the boundary_conditions dictionary
 
-        Parameters
-        ----------
-        None
-            Uses the `boundary_conditions` variable from the outer scope
+        Uses the `boundary_conditions` variable from the outer scope.
 
         Returns
         -------
@@ -1533,8 +1591,8 @@ def writeAbaqusMat(
     the corresponding ialloy from a list. If the list ialloy is shorter than the number of phases in
     grain_phase_dict, no angles for phases with no corresponding ialloy will be written.
 
-    Parameters:
-    -----------
+    Parameters
+    ----------
     ialloy : int or list
         Identifier, alloy number in ICAMS CP-UMAT: mod_alloys.f
     angles : dict or (N, 3)-ndarray
@@ -1560,6 +1618,11 @@ def writeAbaqusMat(
         Omit both options to retain the legacy alloy-based selection.
     nsdv : int
         Number of state dependant variables, optional (default: 360)
+
+    Returns
+    -------
+    None
+        Writes the material definitions and grain orientations to the input deck.
     """
     validate_matrix_mapping(grain_phase_dict)
     if props_file is not None and ialloy is None:
@@ -1933,6 +1996,11 @@ def write_stats(
         Directory path where the JSON file will be written (default: './').
     indent : int, optional
         Spaces per level of JSON indentation. The default keeps compact output.
+
+    Returns
+    -------
+    None
+        Writes the statistics file.
 
     Raises
     ------

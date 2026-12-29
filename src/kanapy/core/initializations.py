@@ -19,7 +19,18 @@ from typing import Any, Mapping, Optional, Sequence, Union
 
 
 def validate_matrix_mapping(mapping):
-    """Reject obsolete or conflicting GRAIN0 mappings without renumbering data."""
+    """Reject obsolete or conflicting GRAIN0 mappings without renumbering data.
+
+    Parameters
+    ----------
+    mapping : dict
+        Grain ID to phase index mapping.
+
+    Returns
+    -------
+    None
+        Successful validation leaves the inputs unchanged.
+    """
     if mapping and 0 in mapping:
         if mapping[0] != 0:
             raise ValueError('GRAIN0 must belong to matrix PHASE0; migrate legacy phase IDs and material lists.')
@@ -34,6 +45,18 @@ def normalize_phase_descriptors(descriptors, *, validate=False):
     to index 0. Other phases retain their relative order. A single grain phase
     with fraction below one retains the legacy implicit matrix convention.
     Phase numbers are the resulting zero-based list indices.
+
+    Parameters
+    ----------
+    descriptors : iterable
+        Phase descriptors in the requested phase order.
+    validate : bool, optional
+        Check phase fractions and matrix constraints.
+
+    Returns
+    -------
+    list
+        Copied descriptors in canonical phase order with phase numbers.
     """
     stats = deepcopy([descriptors] if isinstance(descriptors, Mapping) else list(descriptors))
     if not stats:
@@ -181,6 +204,25 @@ class RVE_creator(object):
             from_voxels: bool = False,
             poly: Optional[Any] = None) -> None:
 
+        """Configure the simulation volume and phase populations.
+
+        Parameters
+        ----------
+        stats_dicts : list
+            Phase descriptors including grid and simulation settings.
+        nsteps : int, optional
+            Packing time step budget.
+        from_voxels : bool, optional
+            Initialize geometry without sampling particles.
+        poly : object, optional
+            Optional particle polygon data.
+
+        Returns
+        -------
+        None
+            Sets RVE dimensions, units, periodicity, phase properties, packing settings and
+            particle data.
+        """
         def init_particles(ip):
             """
             Initialize particle data for a given phase using statistical descriptors
@@ -214,13 +256,13 @@ class RVE_creator(object):
 
                 Parameters
                 ----------
-                  pdict : dict
+                pdict : dict
                     Dictionary containing phase index ('Phase') and grain type information ('Type')
                     for which particles are being generated.
 
                 Returns
                 -------
-                  pdict : dict
+                pdict : dict
                     Updated dictionary including:
                       Number : int
                         Total number of particles generated for the phase
@@ -229,10 +271,12 @@ class RVE_creator(object):
 
                 Notes
                 -----
-                  - Ensures voxel sizes are cubic and sufficient to voxelate the smallest grain.
+                - Ensures voxel sizes are cubic and sufficient to voxelate the smallest grain.
                   - Raises ValueError if RVE volume is too small or voxel size is larger than the minimum grain size.
                   - Issues warnings if voxelation may be poor or if large grains appear in a periodic RVE.
                   - Uses rounding to keep total particle volume consistent with volume fraction.
+
+                Updates particle counts and equivalent diameters in the particle dictionary.
                 """
                 # Compute the Log-normal CDF according to parameters for equiv. diameter distrib.
                 xaxis = np.linspace(0.1, 200, 1000)
@@ -275,11 +319,32 @@ class RVE_creator(object):
                 """print(f'Volume after rounding: {np.sum(np.multiply(num, volume_array))}')
                 print(f'Particle numbers: {num}')
                 print(f'Phase volume fraction: {phase_vf[ip]}')"""
-                totalEllipsoids = int(np.sum(num))
 
                 # Duplicate the diameter values
                 eq_Dia = np.repeat(eq_Dia, num)
 
+                return finish_sizes(pdict, eq_Dia)
+
+            def finish_sizes(pdict, eq_Dia):
+                """Apply the same physical resolution checks to supplied particle sizes.
+
+                Parameters
+                ----------
+                pdict : dict
+                    Particle record for the current phase.
+                eq_Dia : array_like
+                    Sampled equivalent diameters in physical length units.
+
+                Returns
+                -------
+                dict
+                    Same record with the particle count and equivalent diameters.
+
+                Notes
+                -----
+                Updates particle counts and equivalent diameters in the particle dictionary.
+                """
+                totalEllipsoids = len(eq_Dia)
                 # Raise value error in case the RVE side length is too small to fit grains inside.
                 if len(eq_Dia) == 0:
                     raise ValueError(
@@ -332,6 +397,10 @@ class RVE_creator(object):
                 pdict : dict
                     Updated dictionary including 'Major_diameter', 'Minor_diameter1', 'Minor_diameter2',
                     and 'Tilt angle' for each particle.
+
+                Notes
+                -----
+                Adds major and minor dimensions and tilt angles to the particle dictionary.
                 """
                 # Tilt angle statistics
                 # Sample from Normal distribution: It takes mean and std of normal distribution
@@ -379,6 +448,15 @@ class RVE_creator(object):
                 pdict['Minor_diameter2'] = list(minDia2)
                 pdict['Tilt angle'] = list(tilt_angle)
                 return pdict
+
+            if 'Principal diameters' in stats:
+                major, minor, depth = np.asarray(stats['Principal diameters'], float).T
+                diameters = np.cbrt(major*minor*depth)
+                return finish_sizes({'Type': 'Elongated', 'Phase': ip,
+                                     'Major_diameter': major.tolist(),
+                                     'Minor_diameter1': minor.tolist(),
+                                     'Minor_diameter2': depth.tolist(),
+                                     'Tilt angle': stats['Sampled tilts']}, diameters)
 
             # start of particle initialization
             # analyze information on grains in "stats" dictionary from outer scope
@@ -593,6 +671,19 @@ class mesh_creator(object):
     """
     def __init__(self, dim: Sequence[int]) -> None:
 
+        """Initialize storage for a structured hexahedral mesh.
+
+        Parameters
+        ----------
+        dim : array_like
+            Voxel counts in x, y and z.
+
+        Returns
+        -------
+        None
+            Sets the grid dimensions and initializes node, voxel, grain, phase and orientation
+            storage.
+        """
         if not (type(dim) is tuple and len(dim) == 3):
             raise ValueError(f"Dimension dim must be a 3-tuple, not {type(dim)}, {dim}")
         self.dim = dim  # dimension tuple: number of voxels in each Cartesian direction
@@ -887,6 +978,18 @@ class NodeSets(object):
     - surfSet includes all nodes belonging to any face
     """
     def __init__(self, nodes):
+        """Identify face, edge and corner nodes of a rectangular mesh.
+
+        Parameters
+        ----------
+        nodes : ndarray
+            Mesh node coordinates ordered by node number.
+
+        Returns
+        -------
+        None
+            Builds and stores face, edge and corner node sets on the boundary object.
+        """
         self.F0yz = []  # left nodes
         self.F0yz_full = [] # left nodes copy
 
@@ -1182,6 +1285,10 @@ class NodeSets(object):
         -------
         NodeList : list of int
             Updated list after removing the specified nodes
+
+        Notes
+        -----
+        Removes the selected entries from ``NodeList`` in place.
         """
         for item in ReplaceNodeList:
             try:

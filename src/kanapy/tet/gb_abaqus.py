@@ -1,13 +1,24 @@
-"""Small-strain Abaqus/Standard decks for conforming GB star tetrahedra."""
+"""Small-strain Abaqus/Standard decks for conforming linear tetrahedra."""
 from pathlib import Path
 
 import numpy as np
 
-from .gb_morphing import star_tets
+from .model import TetRVE
 
 
 def _periodic_pairs(mesh):
-    """Check that the node map gives direct, nonzero lattice translations."""
+    """Check that the node map gives direct, nonzero lattice translations.
+
+    Parameters
+    ----------
+    mesh : VoronoiSurfaceMesh
+        Triangulated grain boundaries and junction topology.
+
+    Returns
+    -------
+    tuple
+        Copy indices, master node indices and integer cell translations.
+    """
     x = mesh.surface.points
     master = np.asarray(mesh.periodic.master)
     shifts = np.asarray(mesh.periodic.shifts)
@@ -28,6 +39,22 @@ def _periodic_pairs(mesh):
 def _write_equations(stream, pairs, controls):
     # Abaqus/Standard eliminates the first DOF. No copy may appear on the
     # right hand side of another equation, even where several seams meet.
+    """Write displacement coupling equations for periodic node copies.
+
+    Parameters
+    ----------
+    stream : object
+        Open text stream for the Abaqus deck.
+    pairs : tuple
+        Copy indices, master mapping and lattice shifts.
+    controls : array_like
+        Abaqus control node numbers for the three cell translations.
+
+    Returns
+    -------
+    None
+        Writes periodic coupling equations to the supplied stream.
+    """
     copies, master, shifts = pairs
     for copy in copies:
         jump = [(node, -int(n)) for node, n in zip(controls, shifts[copy]) if n]
@@ -43,7 +70,9 @@ def write_abaqus(mesh, path, *, anchors=None, macro_gradient=None,
                  young=210000., poisson=.3):
     """Write a C3D4 Abaqus/Standard .inp file and return its Path.
 
-    Supply result.anchors for a morphed mesh. Coordinates retain input units.
+    Pass a TetRVE to preserve its tetrahedra and any grain orientations.
+    Supply result.anchors only for a morphed surface mesh. Coordinates
+    retain input units.
     The homogeneous isotropic material is an example, with Young's modulus
     specified in the desired stress units. GRAIN<id>_SET labels each grain.
 
@@ -51,9 +80,29 @@ def write_abaqus(mesh, path, *, anchors=None, macro_gradient=None,
     of 0.001 with all other entries zero, i.e. constrained transverse strain).
     For periodic meshes the three control nodes JUMP_X, JUMP_Y, JUMP_Z carry
     the columns of H times the respective periods. Each translated copy has
-    u_copy - u_master = H @ (x_copy - x_master). Fixing the first grain anchor
+    u_copy - u_master = H @ (x_copy - x_master). Fixing one independent node
     removes the remaining translation. For a nonperiodic mesh the step applies
     u = H @ x directly to the outer surface instead.
+
+    Parameters
+    ----------
+    mesh : TetRVE or VoronoiSurfaceMesh
+        Native tetrahedra or a grain surface to fill with star tetrahedra.
+    path : str or pathlib.Path
+        Destination file path.
+    anchors : ndarray, optional
+        Interior star points in grain order.
+    macro_gradient : array_like, optional
+        Prescribed three by three macroscopic displacement gradient.
+    young : float, optional
+        Young's modulus in the chosen stress units.
+    poisson : float, optional
+        Poisson ratio of the reference material.
+
+    Returns
+    -------
+    Path
+        Written Abaqus input deck.
     """
     path = Path(path)
     if path.suffix.lower() != '.inp':
@@ -63,16 +112,48 @@ def write_abaqus(mesh, path, *, anchors=None, macro_gradient=None,
         raise ValueError('macro_gradient must be a finite 3x3 displacement gradient')
     if not np.isfinite(young) or young <= 0 or not -1 < poisson < .5:
         raise ValueError('Expected young > 0 and -1 < poisson < 0.5')
-    periodic = mesh.periodic is not None
-    if periodic:
-        pairs = _periodic_pairs(mesh)
-    points, tets, labels = star_tets(mesh, anchors)
+    axes = None
+    if isinstance(mesh, TetRVE):
+        if anchors is not None:
+            raise ValueError('TetRVE already has volume connectivity, omit anchors')
+        points, tets, labels = mesh.points, mesh.tets, mesh.grain_ids
+        periodic = mesh.domain.periodic
+        box_size = mesh.domain.size
+        if mesh.orientations is not None:
+            from scipy.spatial.transform import Rotation
+            table = mesh.grain_table()
+            angles = mesh.orientations.aligned(table)
+            # Columns are the crystal axes expressed in specimen coordinates.
+            rotations = Rotation.from_euler('ZXZ', angles,
+                                            degrees=mesh.orientations.unit == 'deg')
+            axes = dict(zip(table.ids, rotations.as_matrix().transpose(0, 2, 1)))
+        if periodic:
+            mesh.contacts()
+            copies = np.flatnonzero(mesh.master != np.arange(len(points)))
+            if np.linalg.matrix_rank(mesh.shifts.astype(float)) != 3:
+                raise ValueError('Expected periodic translations spanning three axes')
+            pairs = copies, mesh.master, mesh.shifts
+            pin = np.flatnonzero(mesh.master == np.arange(len(points)))[0] + 1
+        else:
+            triangles, _ = mesh._faces()
+            _, first, counts = np.unique(np.sort(triangles, axis=1), axis=0,
+                                         return_index=True, return_counts=True)
+            outer = np.unique(triangles[first[counts == 1]])
+    else:
+        from .gb_morphing import star_tets
+        periodic = mesh.periodic is not None
+        box_size = mesh.box_size
+        if periodic:
+            pairs = _periodic_pairs(mesh)
+            pin = len(mesh.surface.points) + 1
+        else:
+            surface = mesh.surface
+            outer = np.unique(surface.triangles[surface.boundary_ids > 0])
+        points, tets, labels = star_tets(mesh, anchors)
     if periodic:
         controls = len(points) + np.arange(1, 4)
-        prescribed = np.diag(mesh.box_size) @ H.T
+        prescribed = np.diag(box_size) @ H.T
     else:
-        surface = mesh.surface
-        outer = np.unique(surface.triangles[surface.boundary_ids > 0])
         controls = outer + 1
         prescribed = points[outer] @ H.T
 
@@ -84,8 +165,8 @@ def write_abaqus(mesh, path, *, anchors=None, macro_gradient=None,
             stream.write(f'{node}, {x:.17G}, {y:.17G}, {z:.17G}\n')
         if periodic:
             stream.write('*Nset, nset=PIN\n'
-                         f'{len(mesh.surface.points) + 1}\n')
-            for axis, node, xyz in zip('XYZ', controls, np.diag(mesh.box_size)):
+                         f'{pin}\n')
+            for axis, node, xyz in zip('XYZ', controls, np.diag(box_size)):
                 stream.write(f'*Node, nset=JUMP_{axis}\n{node}, '
                              + ', '.join(f'{v:.17G}' for v in xyz) + '\n')
         stream.write('*Element, type=C3D4, elset=RVE\n')
@@ -96,9 +177,18 @@ def write_abaqus(mesh, path, *, anchors=None, macro_gradient=None,
             stream.write(f'*Elset, elset=GRAIN{labels[group[0]]}_SET\n')
             for i in range(0, len(group), 16):
                 stream.write(', '.join(map(str, group[i:i+16] + 1)) + '\n')
+        if axes is not None:
+            for grain, basis in axes.items():
+                stream.write(f'*Orientation, name=ORI_{grain}, system=RECTANGULAR\n')
+                stream.write(', '.join(f'{v:.16G}' for v in basis[:2].ravel()) + '\n')
         stream.write('*Material, name=EXAMPLE\n*Elastic\n'
-                     f'{young:.15G}, {poisson:.15G}\n'
-                     '*Solid Section, elset=RVE, material=EXAMPLE\n,\n')
+                     f'{young:.15G}, {poisson:.15G}\n')
+        if axes is None:
+            stream.write('*Solid Section, elset=RVE, material=EXAMPLE\n,\n')
+        else:
+            for grain in axes:
+                stream.write(f'*Solid Section, elset=GRAIN{grain}_SET, material=EXAMPLE, '
+                             f'orientation=ORI_{grain}\n,\n')
         if periodic:
             stream.write('** u(copy) - u(master) = sum(n_j * u(JUMP_j))\n')
             _write_equations(stream, pairs, controls)

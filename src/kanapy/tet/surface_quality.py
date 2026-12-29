@@ -22,7 +22,26 @@ class SurfaceQuality:
     apd_dominance_residuals: np.ndarray | None = None
 
     def summary(self):
+        """Summarize junction, face and triangle quality.
+
+        Returns
+        -------
+        dict
+            Threshold violations and distribution summaries for surface features.
+        """
         def percentiles(values):
+            """Compute robust lower-tail statistics.
+
+            Parameters
+            ----------
+            values : array_like
+                Feature measurements in physical or normalized units.
+
+            Returns
+            -------
+            dict
+                Minimum, fifth percentile and median, or None for an empty sample.
+            """
             if not len(values):
                 return dict(min=None,p05=None,median=None)
             minimum,p05,median = np.percentile(values,[0,5,50])
@@ -54,6 +73,24 @@ def diagnose_surface(mesh, *, min_junction=.1, min_face_area=.02, min_angle=15.,
     and internal triangle centroids. Equality is incident cost spread; dominance
     is positive maximum incident cost minus the global minimum. These sampled
     geometric diagnostics are independent of the optimizer penalty coefficients.
+
+    Parameters
+    ----------
+    mesh : VoronoiSurfaceMesh
+        Triangulated grain boundaries and junction topology.
+    min_junction : float, optional
+        Minimum junction length relative to mean grain spacing.
+    min_face_area : float, optional
+        Minimum face area relative to squared grain spacing.
+    min_angle : float, optional
+        Minimum accepted triangle angle in degrees.
+    diagram : AnisotropicPowerDiagram, optional
+        Grain metrics, positions and additive weights.
+
+    Returns
+    -------
+    SurfaceQuality
+        Per-feature measures and masks for short, small or acute features.
     """
     if (not np.isfinite([min_junction, min_face_area, min_angle]).all()
             or min_junction < 0 or min_face_area < 0 or not 0 <= min_angle <= 60):
@@ -108,6 +145,16 @@ def junction_statistics(mesh):
 
     Segment counts depend on subdivision. Use length fractions for comparing
     meshes. A four-grain vertex alone does not count as a four-grain line.
+
+    Parameters
+    ----------
+    mesh : VoronoiSurfaceMesh
+        Triangulated grain boundaries and junction topology.
+
+    Returns
+    -------
+    dict
+        Counts and length fractions grouped by grain incidence order.
     """
     b = mesh.boundary
     order = np.array([len(g) for g in b.junction_edge_grains], dtype=int)
@@ -127,6 +174,20 @@ def section_neighborhoods(mesh, height, axis=2):
     grains touching the cut frame as focal grains from the interior summary.
     Use generic heights away from vertices. Disconnected pieces of the same
     grain share an ID. Different cuts through one RVE are correlated.
+
+    Parameters
+    ----------
+    mesh : VoronoiSurfaceMesh
+        Triangulated grain boundaries and junction topology.
+    height : float
+        Plane coordinate in physical units.
+    axis : int, optional
+        Index of the section normal, 0, 1 or 2.
+
+    Returns
+    -------
+    dict
+        Planar neighbour sets, boundary exclusions and interior degrees.
     """
     if getattr(mesh, "periodic", None) is not None:
         raise ValueError("Periodic sections require tiled measurement windows")
@@ -152,7 +213,18 @@ def section_neighborhoods(mesh, height, axis=2):
 
 
 def periodic_neighborhoods(mesh):
-    """Count unique IDs and contacts including distinct images, in grain ID order."""
+    """Count unique IDs and contacts including distinct images, in grain ID order.
+
+    Parameters
+    ----------
+    mesh : VoronoiSurfaceMesh
+        Triangulated grain boundaries and junction topology.
+
+    Returns
+    -------
+    dict
+        Periodic grain degrees and contact counts including image multiplicity.
+    """
     if mesh.periodic is None:
         raise ValueError('Expected a periodic mesh')
     neighbors = {g: set() for g in mesh.grain_ids}

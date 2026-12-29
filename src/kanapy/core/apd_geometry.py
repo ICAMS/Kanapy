@@ -16,6 +16,28 @@ def build_grain_geometry(diagram, phase_by_grain, resolution=10, *, batch_size=8
     Surface/Grains already use original IDs and whole-cell coordinates.
     Reference Surface, moments and point labeling remain consistent and unchanged.
     No volume FE mesh is generated. Image geometry retains periodic face pairing.
+
+    Parameters
+    ----------
+    diagram : AnisotropicPowerDiagram
+        Grain metrics, positions and additive weights.
+    phase_by_grain : dict
+        Phase ID indexed by grain ID.
+    resolution : int or tuple, optional
+        Number of subdivisions along each box direction.
+    batch_size : int, optional
+        Maximum number of points evaluated together.
+    optimize : bool, optional
+        Prune inactive competitors during local partitioning.
+    tolerance : float, optional
+        Geometric tolerance for resolving coincident features.
+    periodic_images : bool, optional
+        Construct explicit periodic image competitors when enabled.
+
+    Returns
+    -------
+    dict
+        Partition, boundary mesh, grain moments and shared areas.
     """
     missing = set(diagram.grain_ids) - set(phase_by_grain)
     if missing:
@@ -85,6 +107,18 @@ def label_geometry_points(geometry, points):
     Locate each point in the regular Freudenthal background using fractional
     cell coordinates. This avoids convexifying nonconvex or disconnected grains.
     Points must be inside the closed APD box. Exact ties follow diagram order.
+
+    Parameters
+    ----------
+    geometry : dict
+        Grain geometry with surface and partition data.
+    points : array_like
+        Point coordinates with xyz in the final dimension.
+
+    Returns
+    -------
+    ndarray
+        Owning parent grain ID at each query position.
     """
     background = geometry['Background']
     points = np.asarray(points, dtype=float)

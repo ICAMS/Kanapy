@@ -16,6 +16,11 @@ def _prepare_shared_boundaries(graph):
     ----------
     graph : networkx.Graph
         Grain graph containing a rectangular label map and physical spacing.
+
+    Returns
+    -------
+    None
+        Updates the graph's shared boundary data.
     """
     for first, second, data in graph.edges(data=True):
         same_phase = graph.nodes[first]["phase_id"] == graph.nodes[second]["phase_id"]
@@ -239,6 +244,11 @@ def _absorb_region(graph, source_id, target_id, connectivity):
         Region receiving the pixels and boundary contacts.
     connectivity : int
         Phase specific connectivity used to restore same phase corner edges.
+
+    Returns
+    -------
+    None
+        Updates graph nodes, edges, region assignments and graph metadata in place.
     """
     source = graph.nodes[source_id]
     target = graph.nodes[target_id]
@@ -328,6 +338,10 @@ def cleanup_isolated_nodes(
     -------
     list of dict
         Provenance records for the merges and exclusions.
+
+    Notes
+    -----
+    Updates graph nodes, edges, region assignments and graph metadata in place.
     """
     records = []
     graph.graph["isolated_cleanup_records"] = records

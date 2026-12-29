@@ -25,6 +25,11 @@ def main(ctx: Any) -> None:
     ----------
     ctx : click.Context
         Command context supplied by Click.
+
+    Returns
+    -------
+    None
+        Dispatches the selected Kanapy command.
     """
     pass
 
@@ -42,6 +47,11 @@ def gui(ctx: Any) -> None:
     ----------
     ctx : object
         Execution context (reserved for CLI or application integration)
+
+    Returns
+    -------
+    None
+        Sets Matplotlib's default figure resolution and runs the Tk event loop.
 
     Notes
     -----
@@ -92,6 +102,12 @@ def tests(ctx: Any) -> None:
     ----------
     ctx : object
         Execution context (reserved for CLI or internal use)
+
+    Returns
+    -------
+    None
+        Runs pytest and removes the dump_files directory in the working directory.
+
     Notes
     -----
     - Must be executed from the root directory of the Kanapy installation
@@ -120,6 +136,11 @@ def docs(ctx: Any) -> None:
     ----------
     ctx : object
         Execution context (reserved for CLI or internal use)
+
+    Returns
+    -------
+    None
+        Opens the documentation in the default browser.
     """
     webbrowser.open("https://icams.github.io/Kanapy/")
 
@@ -138,6 +159,11 @@ def download_subdir(ctx: Any) -> None:
     ----------
     ctx : object
         Execution context (reserved for CLI or internal use)
+
+    Returns
+    -------
+    None
+        Downloads files into the requested local directory.
 
     Notes
     -----
@@ -185,6 +211,11 @@ def setup_mtex(ctx: Any) -> None:
     ctx : object
         Execution context (reserved for CLI or internal use)
 
+    Returns
+    -------
+    None
+        Configures the local MTEX installation.
+
     Notes
     -----
     - Requires MATLAB and the MTEX toolbox to be installed
@@ -229,6 +260,12 @@ def setPaths() -> None:
     Checks if the MATLAB engine for Python is installed and installs it if missing.
     Then initializes the MATLAB engine and MTEX toolbox for use with Kanapy.
 
+    Returns
+    -------
+    None
+        Changes the working directory to the MTEX package root and runs the engine
+        initialization script.
+
     Raises
     ------
     ModuleNotFoundError
@@ -266,6 +303,13 @@ def setPaths() -> None:
     click.echo('Kanapy is now configured for texture analysis!\n')
 
 def start() -> None:
+    """Start the Kanapy command-line interface.
+
+    Returns
+    -------
+    None
+        Invokes the Click command group with an empty context dictionary.
+    """
     main(obj={})
 
     

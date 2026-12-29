@@ -29,7 +29,13 @@ class PeriodicGrainGeometry:
     grain_orientations: dict = field(default_factory=dict)
 
     def as_geometry(self):
-        """Plotting/statistics view; moments describe these lifted whole grains."""
+        """Plotting/statistics view; moments describe these lifted whole grains.
+
+        Returns
+        -------
+        dict
+            Geometry representation of the translated whole grains.
+        """
         surface = self.surface
         grains = {}
         areas = surface.areas
@@ -67,6 +73,20 @@ class PeriodicGrainGeometry:
 
 class WindingGrainError(ValueError):
     def __init__(self, grain_ids, axes=(0, 1, 2)):
+        """Record the grains and axes that obstruct unwrapping.
+
+        Parameters
+        ----------
+        grain_ids : array_like
+            Grain identifiers in the order of the associated data.
+        axes : object, optional
+            Directions in which the grains wind around the box.
+
+        Returns
+        -------
+        None
+            Stores the affected grain IDs and winding axes on the exception.
+        """
         self.grain_ids = tuple(sorted(map(int, grain_ids)))
         self.axes = set(map(int, axes))
         super().__init__(f'Periodic grain(s) {self.grain_ids} wind around the box; a finite uncut compact hull does not exist')
@@ -78,6 +98,18 @@ def _split_entities(geometry, winding):
     Only labels of existing convex fragments change. New cut faces are already
     shared partition faces, so no gaps, overlap, or volume changes are introduced.
     Cuts are internal grid planes, never the prescribed RVE box planes.
+
+    Parameters
+    ----------
+    geometry : dict
+        Grain geometry with surface and partition data.
+    winding : dict
+        Winding grain identifiers and affected directions.
+
+    Returns
+    -------
+    dict
+        Geometry with split region labels and parent identities.
     """
     partition, background = geometry.get('Partition'), geometry.get('Background')
     if partition is None or background is None:
@@ -123,6 +155,20 @@ def unwrap_periodic_grains(geometry, *, tolerance=1e-10, split_winding=True):
 
     Splits preserve total parent volume and phase and record parent identity for
     orientation inheritance. Set split_winding=False to reject winding parents.
+
+    Parameters
+    ----------
+    geometry : dict
+        Grain geometry with surface and partition data.
+    tolerance : float, optional
+        Geometric tolerance for resolving coincident features.
+    split_winding : bool, optional
+        Allow winding parents to be divided into finite entities.
+
+    Returns
+    -------
+    PeriodicGrainGeometry
+        Whole-grain shells with translations and parent information.
     """
     if not isinstance(split_winding, (bool, np.bool_)):
         raise ValueError('split_winding must be a boolean')
@@ -175,6 +221,18 @@ def _unwrap_periodic_grains(geometry, *, tolerance=1e-10):
     stored once. Source geometry remains unchanged. No independent hull fitting
     is used. Disconnected components/cavities are retained. Noncontractible
     (winding) grain components and incompatible seam triangulations raise.
+
+    Parameters
+    ----------
+    geometry : dict
+        Grain geometry with surface and partition data.
+    tolerance : float, optional
+        Geometric tolerance for resolving coincident features.
+
+    Returns
+    -------
+    PeriodicGrainGeometry
+        Whole-grain shells with translations and parent information.
     """
     from .surface_validation import validate_surface
     diagram = geometry.get('APD')
@@ -192,6 +250,22 @@ def _unwrap_periodic_grains(geometry, *, tolerance=1e-10):
     wrapped[np.abs(wrapped) < tol] = 0
     parent = np.arange(len(used))
     def root(i):
+        """Find the representative of an equivalence class.
+
+        Parameters
+        ----------
+        i : int
+            Index in the local disjoint-set forest.
+
+        Returns
+        -------
+        int
+            Representative index of the connected component.
+
+        Notes
+        -----
+        Compresses the visited paths in the parent array.
+        """
         while parent[i] != i:
             parent[i] = parent[parent[i]]; i = parent[i]
         return int(i)

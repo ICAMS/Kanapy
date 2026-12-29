@@ -34,26 +34,52 @@ def _mesh(blocks):
     return points[:, 1:], tets[:, 1:]-1
 
 
-@pytest.mark.parametrize('steps', [0, 3])
+@pytest.mark.parametrize('steps', [0, 3, 'refined'])
 def test_periodic_deck_affine_patch(tmp_path, steps):
     mesh = bcc_mesh(16, 3., periodic=True, seed=None if steps == 0 else 42)
     anchors = None
-    if steps:
+    if steps == 3:
         target = native_target([.2, 0, 1.4], [.2, 0, 1.4], [1., .3])
         result = morph(mesh, target, max_steps=steps)
         assert len(result.history) > 1
         mesh, anchors = result.mesh, result.anchors
 
     H = np.array([[1., 2., 3.], [-4., 5., 6.], [7., -8., 9.]]) * 1e-4
+    if steps == 'refined':
+        import kanapy as kn
+        pytest.importorskip('gmsh')
+        target = native_target([.2, 0, 1.4], [.2, 0, 1.4], [1., .3])
+        source = kn.tet.generate(target, domain=kn.Domain.cube(3., periodic=True),
+                                 options=kn.tet.Options(n_grains=16, max_steps=3), seed=42)
+        table = source.grain_table()
+        angles = np.zeros((len(table.ids), 3))
+        angles[0, 0] = 90.
+        source.orientations = kn.OrientationAssignment(table.ids[::-1], table.phase_ids[::-1],
+                                                      angles[::-1], unit='deg')
+        mesh = kn.tet.refine(source)
+        assert len(mesh.tets) > len(source.tets)
+        np.testing.assert_array_equal(mesh.orientations.aligned(mesh.grain_table()), angles)
     path = write_abaqus(mesh, tmp_path/'rve.inp', anchors=anchors, macro_gradient=H)
     blocks = _read(path)
     points, tets = _mesh(blocks)
+    if steps == 'refined':
+        np.testing.assert_array_equal(tets, mesh.tets)
+        np.testing.assert_allclose(points, mesh.points)
+        for grain in (1, 2):
+            rows, = blocks[f'*ORIENTATION, NAME=ORI_{grain}, SYSTEM=RECTANGULAR']
+            expected = [0, 1, 0, -1, 0, 0] if grain == 1 else [1, 0, 0, 0, 1, 0]
+            np.testing.assert_allclose(np.asarray(rows[0], float), expected, atol=1e-14)
+            assert (f'*SOLID SECTION, ELSET=GRAIN{grain}_SET, MATERIAL=EXAMPLE, '
+                    f'ORIENTATION=ORI_{grain}') in blocks
     volumes = np.linalg.det(points[tets[:, 1:]] - points[tets[:, :1]])/6.
     assert volumes.min() > 0 and volumes.sum() == pytest.approx(27.)
     all_elements = []
     for gid in range(1, 17):
         lines, = blocks[f'*ELSET, ELSET=GRAIN{gid}_SET']
         assert all(1 <= len(line) <= 16 for line in lines)
+        if steps == 'refined':
+            ids = [int(el)-1 for line in lines for el in line]
+            np.testing.assert_array_equal(ids, np.flatnonzero(mesh.grain_ids == gid))
         all_elements.extend(int(el) for line in lines for el in line)
     assert sorted(all_elements) == list(range(1, len(tets)+1))
 

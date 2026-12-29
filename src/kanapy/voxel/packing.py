@@ -151,6 +151,9 @@ def particle_grow(
     The function calls :func:`kanapy.input_output.write_dump` at each time step
     to write `.dump` files. Periodic images are written by default but can be
     disabled inside that function.
+
+    Updates particle dimensions, positions, forces and neighbors during packing and records
+    simulation progress on the box.
     """
 
     def t_step(N: int) -> float:
@@ -201,6 +204,8 @@ def particle_grow(
         -----
         This function is used during the particle growth simulation to prevent
         fast-moving or unstable ellipsoids from causing numerical issues.
+
+        Resets particle motion and forces and updates the stored coordinates.
         """
         ell.speedx = 0.
         ell.speedy = 0.
@@ -352,6 +357,11 @@ def calculateForce(
         Repulsion factor for particles of the same phase (default is 0.0)
     k_att : float, optional, default=0.0
         Attraction factor for particles of different phases (default is 0.0)
+
+    Returns
+    -------
+    None
+        Updates the force components of the interacting particles.
     """
 
     w_half = sim_box.w / 2
@@ -459,6 +469,9 @@ def packingRoutine(
     * Ellipsoid attributes such as Major, Minor, Equivalent diameters, and tilt angles
     * RVE attributes such as simulation domain size, number of voxels, and voxel resolution
     * Simulation attributes such as total number of timesteps and periodicity
+
+    Updates particle dimensions, positions, forces and neighbors during packing and records
+    simulation progress on the box.
     """
     validate_relaxation_steps(relaxation_steps)
     print('Starting particle simulation')

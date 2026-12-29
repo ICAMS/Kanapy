@@ -1025,7 +1025,20 @@ def update_grid(
 
 
     def round_to_sigfig(x: float, sigfig: int) -> float:
-        """Round a scalar to a given number of significant figures using NumPy."""
+        """Round a scalar to a given number of significant figures using NumPy.
+
+        Parameters
+        ----------
+        x : float
+            Value to round.
+        sigfig : int
+            Number of significant digits to retain.
+
+        Returns
+        -------
+        float
+            Number rounded to the selected precision.
+        """
         if x == 0.0:
             return 0.0
         exp = np.floor(np.log10(np.abs(x)))
@@ -1033,9 +1046,37 @@ def update_grid(
         return np.round(x * scale) / scale
 
     def fmt(x, sigfig=3):
+        """Format a scalar using significant digits.
+
+        Parameters
+        ----------
+        x : float
+            Number to format.
+        sigfig : int, optional
+            Number of significant digits to retain.
+
+        Returns
+        -------
+        str
+            Compact decimal representation.
+        """
         return f"{x:.{sigfig}g}"
 
     def fmt_list(arr, sigfig=3):
+        """Format a numeric sequence for reporting.
+
+        Parameters
+        ----------
+        arr : array_like
+            Values to format in order.
+        sigfig : int, optional
+            Number of significant digits to retain.
+
+        Returns
+        -------
+        str
+            Bracketed list of formatted values.
+        """
         return "[" + ", ".join(fmt(x, sigfig) for x in arr) + "]"
 
     # --------------------------------------------------
@@ -1194,6 +1235,18 @@ def regrid(
     # local helpers
     # --------------------------
     def _p(*args) -> None:
+        """Send a progress message to the configured output.
+
+        Parameters
+        ----------
+        *args : object
+            Items to include in the progress message.
+
+        Returns
+        -------
+        None
+            Emits progress information when enabled.
+        """
         if verbose:
             print(*args)
 
@@ -1390,6 +1443,20 @@ def regrid(
     # --------------------------
     if verbose:
         def fvec(x, sig=3):
+            """Format a vector for the statistics report.
+
+            Parameters
+            ----------
+            x : array_like
+                Numeric vector to display.
+            sig : int, optional
+                Number of significant digits to retain.
+
+            Returns
+            -------
+            str
+                Formatted vector at the requested precision.
+            """
             x = np.asarray(x, dtype=float)
             return np.array2string(
                 x, separator=", ", formatter={"float_kind": lambda v: f"{v:.{sig}g}"}
@@ -1500,6 +1567,18 @@ def append_regridded_snapshot(
     """
 
     def _p(*args) -> None:
+        """Send a progress message to the configured output.
+
+        Parameters
+        ----------
+        *args : object
+            Items to include in the progress message.
+
+        Returns
+        -------
+        None
+            Emits progress information when enabled.
+        """
         if verbose:
             print(*args)
 
@@ -1705,6 +1784,18 @@ def build_and_save_stats_data(
 
     # --- Save STATS_DATA next to json_updated ---
     def _json_default(o):
+        """Encode numerical values for a JSON writer.
+
+        Parameters
+        ----------
+        o : object
+            Value to inspect or convert.
+
+        Returns
+        -------
+        object
+            JSON-compatible list, scalar or textual fallback.
+        """
         if hasattr(o, "tolist"):
             return o.tolist()
         if isinstance(o, (np.floating, np.integer)):
@@ -1744,6 +1835,16 @@ class VoxelMesh:
           snap["grid"]["status"]        : "undeformed" (required)
           snap["grid"]["grid_size"]     : [Lx, Ly, Lz]
           snap["grid"]["grid_spacing"]  : [dx, dy, dz]
+
+        Parameters
+        ----------
+        snap : dict
+            Microstructure snapshot containing grid and state data.
+
+        Returns
+        -------
+        tuple
+            Voxel spacing and grid counts along x, y and z.
         """
         grid = snap.get("grid", None)
         if not isinstance(grid, Mapping):
@@ -1788,6 +1889,16 @@ class VoxelMesh:
     def _length_unit_to_scale_to_um(length_unit: Any) -> float:
         """
         Return scale factor to convert coordinates to micrometers (µm).
+
+        Parameters
+        ----------
+        length_unit : str
+            Unit symbol in the snapshot metadata.
+
+        Returns
+        -------
+        float
+            Multiplier converting stored lengths to micrometres.
         """
         if length_unit is None:
             raise KeyError("Missing data['units']['Length'] in JSON; cannot decide unit conversion.")
@@ -1816,6 +1927,24 @@ class VoxelMesh:
             convert_to_um: bool = True,
     ) -> "VoxelMesh":
 
+        """Read mesh and grain membership from a stored data object.
+
+        Parameters
+        ----------
+        json_path : str or pathlib.Path
+            Path to the microstructure JSON file.
+        snapshot_index : int, optional
+            Snapshot position in the file.
+        origin_mode : str, optional
+            Convention for locating the grid origin.
+        convert_to_um : bool, optional
+            Convert physical coordinates to micrometres.
+
+        Returns
+        -------
+        object
+            Mesh reconstructed from the chosen snapshot.
+        """
         json_path = Path(json_path)
         data = json.loads(json_path.read_text())
 
@@ -2026,6 +2155,18 @@ def build_stats_data(
 
     # --- Save STATS_DATA next to json_updated ---
     def _json_default(o):
+        """Encode numerical values for a JSON writer.
+
+        Parameters
+        ----------
+        o : object
+            Value to inspect or convert.
+
+        Returns
+        -------
+        object
+            JSON-compatible list, scalar or textual fallback.
+        """
         if hasattr(o, "tolist"):
             return o.tolist()
         if isinstance(o, (np.floating, np.integer)):

@@ -90,12 +90,17 @@ def get_distinct_colormap(N: int, cmap: str = 'prism') -> Any:
     """
     Generate N visually distinct colors as an RGB colormap.
 
-    Parameters:
-    - N: int, number of colors
-    - seed: optional int, random seed for reproducibility
+    Parameters
+    ----------
+    N : int
+        Number of colours to sample.
+    cmap : str, optional
+        Matplotlib colour map name.
 
-    Returns:
-    - cmap: list of N RGB tuples in [0, 1]
+    Returns
+    -------
+    list
+        RGB triples with components in the unit interval.
     """
     colors = plt.get_cmap(cmap, N)
     col_ = [colors(i)[:3] for i in range(N)]
@@ -354,6 +359,11 @@ def _compute_all_edge_misorientations(G, sym_ops):
         Microstructure graph with average orientations on nodes.
     sym_ops : numpy.ndarray or dict
         Proper symmetry operators, optionally keyed by phase ID.
+
+    Returns
+    -------
+    None
+        Sets misorientation data on the graph edges.
     """
     edges = []
     for node_a, node_b in G.edges():
@@ -396,6 +406,11 @@ def _refresh_node_misorientation_cache(G, node, sym_ops=None):
     sym_ops : numpy.ndarray or dict, optional
         Proper symmetry operators, optionally keyed by phase ID. If omitted,
         they are built from graph symmetry metadata.
+
+    Returns
+    -------
+    None
+        Refreshes the misorientation cache on the graph nodes.
     """
     neighbors_sorted = []
     for neighbor in sorted(G.adj[node]):
@@ -453,6 +468,12 @@ def merge_nodes(
         Keep the retained node orientation unchanged. Cleanup passes use this
         when an absorbed small region should not affect the crystallographic
         representative orientation of the larger node.
+
+    Returns
+    -------
+    None
+        Changes graph membership, contacts and label mappings in place and updates
+        misorientation data.
 
     Raises
     ------
@@ -747,6 +768,11 @@ def merge_boundary_artifact_nodes(
     -------
     list of dict
         Records for all merges performed in this pass.
+
+    Notes
+    -----
+    Changes graph membership, contacts and label mappings in place and updates misorientation
+    data.
     """
     debug_records = []
     npix_limit = max(int(npix_factor * gs_min), 40)
@@ -1091,6 +1117,11 @@ def visualize_graph(G: nx.Graph, node_size: int = 100, fs: int = 12) -> Any:
     fs : int, optional
         Font size for node labels. Default is 12.
 
+    Returns
+    -------
+    None
+        Draws the plot without returning a figure handle.
+
     Notes
     -----
     - Uses NetworkX's `spring_layout` for node positioning
@@ -1118,6 +1149,11 @@ def export_graph(G: nx.Graph, filename: Union[str, Path], format: str = "graphml
         Path to the output file.
     format : str, optional
         File format for export. Supported options are 'graphml' and 'gexf'. Default is 'graphml'.
+
+    Returns
+    -------
+    None
+        Writes the graph to disk.
 
     Notes
     -----
@@ -1482,6 +1518,11 @@ def plot_pole_figure(orientations, phase, vector=None,
     alpha : float, optional
         Marker transparency for scatter plot. Automatically scaled if None.
 
+    Returns
+    -------
+    None
+        Draws the plot without returning a figure handle.
+
     Notes
     -----
     - Uses Matplotlib for plotting with stereographic projection.
@@ -1545,6 +1586,11 @@ def plot_pole_figure_proj(orientations, phase, vector=None,
         Marker transparency for scatter plot. Automatically scaled if None.
     size : float, optional
         Marker size for scatter plot. Automatically scaled if None.
+
+    Returns
+    -------
+    None
+        Draws the plot without returning a figure handle.
 
     Notes
     -----
@@ -1671,6 +1717,8 @@ def texture_reconstruction(ns, ebsd=None, ebsdfile=None, orientations=None,
         Maximum number of consecutive worsening errors before stopping. Default 5.
     verbose : bool, optional
         If True, print progress and error information. Default False.
+    hw_init : float, optional
+        Initial angular kernel half-width in radians.
 
     Returns
     -------
@@ -1846,6 +1894,18 @@ class Kernel(ABC):
         Flattened array of kernel parameters. Initialized to empty array if not provided.
     """
     def __init__(self, A=None):
+        """Initialize the kernel coefficient vector.
+
+        Parameters
+        ----------
+        A : array_like, optional
+            Fourier coefficients in increasing degree order.
+
+        Returns
+        -------
+        None
+            Initializes the kernel coefficient array ``A``.
+        """
         self.A = np.array(A).flatten() if A is not None else np.array([])
 
     @property
@@ -1873,6 +1933,11 @@ class Kernel(ABC):
         ----------
         L : int
             Desired bandwidth.
+
+        Returns
+        -------
+        None
+            Truncates the kernel coefficients in ``A``.
         """
         self.A = self.A[:min(L + 1, len(self.A))]
 
@@ -1973,6 +2038,11 @@ class Kernel(ABC):
         ----------
         fft_accuracy : float, optional
             Desired FFT accuracy (default is 1e-2).
+
+        Returns
+        -------
+        None
+            Truncates the kernel coefficients in ``A``.
 
         Notes
         -----
@@ -2170,6 +2240,18 @@ class Kernel(ABC):
         small = 0
         for l in range(L + 1):
             def integrand(omega):
+                """Evaluate the Fourier coefficient integrand.
+
+                Parameters
+                ----------
+                omega : float
+                    Integration angle in radians.
+
+                Returns
+                -------
+                float
+                    Weighted angular kernel for the current harmonic degree.
+                """
                 return self.K(np.cos(omega / 2)) * np.sin((2 * l + 1) * omega / 2) * np.sin(omega / 2)
 
             coeff, _ = quad(integrand, 0, max_angle, limit=2000)
@@ -2191,6 +2273,11 @@ class Kernel(ABC):
         ----------
         n_points : int, optional
             Number of points used for plotting the kernel function (default is 200).
+
+        Returns
+        -------
+        None
+            Draws the plot without returning a figure handle.
         """
         omega = np.linspace(0, np.pi, n_points)
         co2 = np.cos(omega / 2)
@@ -2227,6 +2314,22 @@ class DeLaValleePoussinKernel(Kernel):
         Normalization constant
     """
     def __init__(self, kappa=None, halfwidth=None, bandwidth=None):
+        """Construct the de la Vallée Poussin kernel.
+
+        Parameters
+        ----------
+        kappa : float, optional
+            Concentration parameter of the angular kernel.
+        halfwidth : float, optional
+            Angular half-width in radians.
+        bandwidth : int, optional
+            Requested Fourier bandwidth.
+
+        Returns
+        -------
+        None
+            Sets the kernel concentration, normalization and coefficient data.
+        """
         if halfwidth is not None:
             kappa = 0.5 * np.log(0.5) / np.log(np.cos(0.5*halfwidth))
         elif kappa is None:
@@ -2360,6 +2463,26 @@ class ODF(object):
     """
     def __init__(self, orientations, halfwidth=np.radians(10), weights=None, kernel=None, exact=False):
 
+        """Set up a kernel density estimate of the orientation distribution.
+
+        Parameters
+        ----------
+        orientations : Orientation
+            Crystal orientations forming the kernel centres.
+        halfwidth : float, optional
+            Angular smoothing half-width in radians.
+        weights : array_like, optional
+            Relative weights of the input orientations.
+        kernel : Kernel, optional
+            Optional smoothing kernel.
+        exact : bool, optional
+            Request exact evaluation mode.
+
+        Returns
+        -------
+        None
+            Stores orientations, half-width, weights and the kernel on the distribution.
+        """
         if orientations.size == 0:
             raise ValueError("Orientation set is empty.")
 
@@ -2535,6 +2658,12 @@ class EBSDmap:
             preserve the rectangular shape reported by orix.
         ebsd_data : LoadedEBSDData, optional
             Already loaded measurements and grid metadata.
+
+        Returns
+        -------
+        None
+            Initializes the EBSD map, analysis grid, segmentation settings, phase records,
+            graph and grain counters.
 
         Raises
         ------
@@ -2769,6 +2898,12 @@ class EBSDmap:
         ----------
         data : dict
             Phase metadata receiving graph snapshots and preprocessing provenance.
+
+        Returns
+        -------
+        None
+            Stores the reconstructed graph in the phase record and advances
+            ``_next_grain_id``.
         """
         rotations = np.full((self.npx, 4), np.nan)
         rotations[data["idx"]] = data["ori"].data
@@ -2816,6 +2951,11 @@ class EBSDmap:
         Cross phase absorption can create a new same phase contact. Those
         contacts return to the existing Steps 3, 4 and 6 before the next shared
         pass. Every action reduces the node count; Step 5 is not repeated.
+
+        Returns
+        -------
+        None
+            Updates the phase graphs and records removals in ``isolated_cleanup_records``.
         """
         all_records = []
         cleanup_round = 0
@@ -2875,6 +3015,10 @@ class EBSDmap:
         -------
         set of int
             Phases that gained same phase contacts and need local cleanup.
+
+        Notes
+        -----
+        Updates the analysis phase IDs and quaternions after cleanup.
         """
         affected = set()
         absorbed = np.zeros(self.npx, dtype=bool)
@@ -2958,6 +3102,11 @@ class EBSDmap:
         ----------
         graph : networkx.Graph
             Phase graph that gained a same phase edge during shared cleanup.
+
+        Returns
+        -------
+        None
+            Updates the graph contacts and records cleanup details in the graph metadata.
         """
         records = merge_boundary_artifact_nodes(
             graph,
@@ -2990,6 +3139,11 @@ class EBSDmap:
         ----------
         ebsd_data : LoadedEBSDData
             Measurements with their original and rectangular grid metadata.
+
+        Returns
+        -------
+        None
+            Sets the map, source grid and spacing, pixel counts and grid dimensions.
         """
         self.emap = ebsd_data.emap
         self.sh_x = ebsd_data.sh_x
@@ -3012,6 +3166,12 @@ class EBSDmap:
         position. Equal distance donors vote by phase when filling omitted
         phases. Unindexed regions retain their separate identity, and source
         indices preserve the provenance of replaced minority phase pixels.
+
+        Returns
+        -------
+        None
+            Populates the analysis arrays, source indices, phase fractions and grid geometry
+            on the map.
         """
         phase_ids = np.asarray(self.emap.phase_id).reshape(-1)
         self._phase_fractions = {}
@@ -3138,6 +3298,11 @@ class EBSDmap:
             Phase data dictionary being filled.
         phase_id : int
             Phase ID to extract from the shared map.
+
+        Returns
+        -------
+        None
+            Populates the phase record with grid data.
         """
         phase_flat = self._analysis_phase_ids
         quaternions = self._analysis_quaternions
@@ -3167,6 +3332,11 @@ class EBSDmap:
         ----------
         data : dict
             Phase record with current pixel membership and orientations.
+
+        Returns
+        -------
+        None
+            Stores the misorientation and IPF data in the phase record.
         """
         data["mo_map"] = np.zeros(self.npx)
         data["mo_map"][data["idx"]] = data["ori"].angle
@@ -3189,6 +3359,11 @@ class EBSDmap:
         ----------
         data : dict
             Phase orientations and full map confidence and phase arrays.
+
+        Returns
+        -------
+        None
+            Updates the confidence map and phase data for reassigned pixels.
         """
 
         def _reassign(pixel, ori, phase_id, bads):
@@ -3207,6 +3382,12 @@ class EBSDmap:
                 Full map phase identifiers.
             bads : set of int
                 Measurements still awaiting repair.
+
+            Returns
+            -------
+            None
+                Copies a neighbor's orientation into ``ori`` or adds the pixel to the ``bads``
+                set.
             """
 
             phase = phase_id[pixel]
@@ -3293,6 +3474,11 @@ class EBSDmap:
         ----------
         graph : networkx.Graph
             Microstructure graph prepared from the rectangular label map.
+
+        Returns
+        -------
+        None
+            Stores grid geometry in the graph metadata.
         """
         graph.graph.update(
             {
@@ -3413,6 +3599,10 @@ class EBSDmap:
         -------
         bool
             True when the node has a valid convex hull.
+
+        Notes
+        -----
+        Stores convex hull data on the grain node.
         """
         pts = self._node_points(ms_graph, node)
         if pts.shape[0] < self.convex_hull_min_points:
@@ -3436,6 +3626,12 @@ class EBSDmap:
         ----------
         ms_graph : networkx.Graph
             Microstructure graph to modify in place.
+
+        Returns
+        -------
+        None
+            Updates grain nodes, edges, pixel membership and merge diagnostics in the phase
+            graph.
         """
         records = []
         ms_graph.graph["invalid_hull_merge_records"] = records
@@ -3482,6 +3678,12 @@ class EBSDmap:
         ----------
         ms_graph : networkx.Graph
             Microstructure graph to modify in place.
+
+        Returns
+        -------
+        None
+            Modifies grain nodes, contact edges, pixel membership and merge diagnostics in the
+            phase graph and updates ``ngrains``.
         """
         records = []
         ms_graph.graph["similar_orientation_merge_records"] = records
@@ -3539,6 +3741,12 @@ class EBSDmap:
         ----------
         ms_graph : networkx.Graph
             Microstructure graph to modify in place.
+
+        Returns
+        -------
+        None
+            Modifies grain nodes, contact edges, pixel membership and merge diagnostics in the
+            phase graph and updates ``ngrains``.
         """
         records = []
         ms_graph.graph["small_node_merge_records"] = records
@@ -3598,6 +3806,11 @@ class EBSDmap:
         ms_graph : networkx.Graph
             Cleaned microstructure graph.
 
+        Returns
+        -------
+        None
+            Stores missing hulls in the remaining graph nodes.
+
         Raises
         ------
         ValueError
@@ -3635,6 +3848,12 @@ class EBSDmap:
             Phase metadata receiving compatibility snapshots and merge records.
         defer_isolates : bool, optional
             Delay final hull validation until all phases can supply neighbors.
+
+        Returns
+        -------
+        None
+            Updates grain nodes, edges, pixel membership and merge diagnostics in the phase
+            graph.
         """
         boundary_records = merge_boundary_artifact_nodes(
             ms_graph, self.gs_min, connectivity=self.connectivity,
@@ -3667,6 +3886,11 @@ class EBSDmap:
         ----------
         data : dict
             Retained phase row containing raw distributions and fitted parameters.
+
+        Returns
+        -------
+        None
+            Draws the plot without returning a figure handle.
         """
         if data.get("statistics_available") is False:
             return
@@ -3704,6 +3928,16 @@ class EBSDmap:
         phase by list position and masks all other phases. Only shared pixel
         sides count towards degree, even for eight-connected segmentation.
         See kanapy.ebsd_topology.grain_neighborhoods for fields and limitations.
+
+        Parameters
+        ----------
+        iphase : int, optional
+            Position in the list of retained phases.
+
+        Returns
+        -------
+        dict
+            Planar adjacency, contact lengths, degrees and junction counts.
         """
         if iphase is not None and not 0 <= iphase < len(self.ms_data):
             raise ValueError('iphase must index a retained phase')
@@ -3711,7 +3945,18 @@ class EBSDmap:
         return grain_neighborhoods(graph.graph['label_map'], self.dx, self.dy)
 
     def plot_grain_neighborhoods(self, iphase=None):
-        """Return a Matplotlib figure of neighbour counts and GB corner candidates."""
+        """Return a Matplotlib figure of neighbour counts and GB corner candidates.
+
+        Parameters
+        ----------
+        iphase : int, optional
+            Position in the list of retained phases.
+
+        Returns
+        -------
+        Figure
+            Neighbourhood statistics for the selected phase.
+        """
         stats = self.grain_neighborhoods(iphase)
         graph = self.graph if iphase is None else self.ms_data[iphase]['graph']
         labels = graph.graph['label_map']
@@ -3747,6 +3992,11 @@ class EBSDmap:
         iphase : int, optional
             Position in ``ms_data`` to plot. If None, plot all retained phases.
 
+        Returns
+        -------
+        None
+            Draws the plot without returning a figure handle.
+
         Raises
         ------
         IndexError
@@ -3768,19 +4018,33 @@ class EBSDmap:
         Parameters
         ----------
         Ng : int
-            Numbr of grains for which orientation is requested.
+            Number of grains for which orientation is requested.
         iphase : int, optional
             Phase for which data is requested. The default is 0.
         shared_area : array, optional
             Grain boundary data. The default is None.
         nbins : int, optional
             number of bins for GB texture. The default is 12.
+        res_low : float, optional
+            Lower resolution for the orientation search in degrees.
+        res_high : float, optional
+            Upper resolution in degrees.
+        res_step : float, optional
+            Increment of the resolution search in degrees.
+        lim : int, optional
+            Stopping limit for the resolution search.
+        hw_init : float, optional
+            Initial angular kernel half-width in radians.
+        verbose : bool, optional
+            Emit diagnostic messages during processing.
+        full_output : bool, optional
+            Include the reduced ODF, fit error and resolution alongside orientations.
 
         Returns
         -------
-        ori : (Ng, 3)-array
-            Array with Ng Euler angles.
-
+        ndarray or tuple
+            Reduced Euler angles with three columns. With full_output enabled, returns the
+            angles, reduced ODF, fit error and resolution.
         """
         ms = self.ms_data[iphase]
         if ms['ori'].size == 0:
@@ -3806,6 +4070,11 @@ class EBSDmap:
     def showIPF(self):
         """
         Plot the inverse pole figure (IPF) color key for all phases in the EBSD map
+
+        Returns
+        -------
+        None
+            Draws the plot without returning a figure handle.
         """
         for i in self.emap.phases.ids:
             pg = self.emap.phases[i].point_group.laue
@@ -3818,6 +4087,11 @@ class EBSDmap:
     def plot_ci_map(self):
         """
         Plot the confidence index (CI) map of the EBSD data if available
+
+        Returns
+        -------
+        None
+            Draws the plot without returning a figure handle.
         """
         if 'ci' in self.emap.prop.keys():
             plt.imshow(self.ci_map.reshape((self.sh_x, self.sh_y)))
@@ -3835,6 +4109,11 @@ class EBSDmap:
         ----------
         vector : array-like, optional
             Sample reference vector for the pole figure. Default is [0, 0, 1].
+
+        Returns
+        -------
+        None
+            Draws the plot without returning a figure handle.
 
         Notes
         -----
@@ -3869,6 +4148,11 @@ class EBSDmap:
         vector : array-like, optional
             Sample reference vector for the projected pole figure. Default is [0, 0, 1].
 
+        Returns
+        -------
+        None
+            Draws the plot without returning a figure handle.
+
         Notes
         -----
         Uses a projection method to visualize <111> poles in the sample reference frame.
@@ -3889,6 +4173,11 @@ class EBSDmap:
 
         Multiphase maps use compact display indices for colors while retaining
         the original global grain IDs in annotations and the colorbar.
+
+        Returns
+        -------
+        None
+            Draws the plot without returning a figure handle.
 
         Notes
         -----
@@ -4107,6 +4396,11 @@ class EBSDmap:
         """
         Plot the misorientation map for all phases
 
+        Returns
+        -------
+        None
+            Draws the plot without returning a figure handle.
+
         Notes
         -----
         Shows the misorientation angle of each pixel with respect to a reference orientation.
@@ -4128,6 +4422,11 @@ class EBSDmap:
         show_ipf : bool, optional
             If True, overlay grain boundaries on the IPF map. Default is True.
 
+        Returns
+        -------
+        None
+            Draws the plot without returning a figure handle.
+
         Notes
         -----
         Uses similarity-based segmentation to highlight grain boundaries on the maps.
@@ -4148,6 +4447,11 @@ class EBSDmap:
         """
         Apply Felzenszwalb segmentation to the misorientation map and plot the results
 
+        Returns
+        -------
+        None
+            Draws the plot without returning a figure handle.
+
         Notes
         -----
         Segments the misorientation map using the Felzenszwalb algorithm and overlays
@@ -4164,6 +4468,11 @@ class EBSDmap:
     def plot_graph(self):
         """
         Visualize the microstructure graph for all phases
+
+        Returns
+        -------
+        None
+            Draws the plot without returning a figure handle.
 
         Notes
         -----
@@ -4203,6 +4512,11 @@ class EBSDmap:
         ----------
         N : int, optional
             Number of largest grains to plot for each phase. Default is 5.
+
+        Returns
+        -------
+        None
+            Draws the plot without returning a figure handle.
 
         Notes
         -----
@@ -4321,11 +4635,14 @@ def createOriset(
         If True, prints progress messages.
     full_output : bool, optional, default=False
         If True, returns additional reconstruction outputs.
+    hw_init : float, optional
+        Initial angular kernel half-width in radians.
 
     Returns
     -------
-    ori : (num, 3) ndarray
-        Reduced set of Euler angles
+    ndarray or tuple
+        Reduced Euler angles with three columns. With full_output enabled, returns the angles,
+        reduced ODF, fit error and resolution.
 
     Notes
     -----
@@ -4487,6 +4804,10 @@ def segment_microstructure(
         Diagnostics: count segments with <= tiny_cutoff voxels after Step 2.
     verbose : bool
         Print progress and diagnostics.
+    log_path : str or pathlib.Path, optional
+        Destination for progress messages.
+    progress : bool, optional
+        Display progress while processing snapshots.
 
     Returns
     -------
@@ -4515,6 +4836,18 @@ def segment_microstructure(
         log_fh = open(log_path, "a", encoding="utf-8")
 
     def _p(*args):
+        """Send a progress message to the configured output.
+
+        Parameters
+        ----------
+        *args : object
+            Items to include in the progress message.
+
+        Returns
+        -------
+        None
+            Emits progress information when enabled.
+        """
         if not verbose:
             return
         if log_fh is not None:
@@ -4527,12 +4860,52 @@ def segment_microstructure(
         # helpers: union-find
         # -----------------------------
         def _uf_find(parent: np.ndarray, x: int) -> int:
+            """Resolve a segment representative by path compression.
+
+            Parameters
+            ----------
+            parent : ndarray
+                Disjoint-set parent indices.
+            x : int
+                Starting component index.
+
+            Returns
+            -------
+            int
+                Root of the component.
+
+            Notes
+            -----
+            Compresses the visited paths in the parent array.
+            """
             while parent[x] != x:
                 parent[x] = parent[parent[x]]
                 x = parent[x]
             return x
 
         def _uf_union(parent: np.ndarray, rank: np.ndarray, a: int, b: int) -> bool:
+            """Merge two components using their tree ranks.
+
+            Parameters
+            ----------
+            parent : ndarray
+                Disjoint-set parent indices.
+            rank : ndarray
+                Rank of each disjoint-set tree.
+            a : int
+                First component index.
+            b : int
+                Second component index.
+
+            Returns
+            -------
+            bool
+                True when two distinct sets were joined.
+
+            Notes
+            -----
+            Updates the parent and rank arrays in place.
+            """
             ra, rb = _uf_find(parent, a), _uf_find(parent, b)
             if ra == rb:
                 return False
@@ -4931,6 +5304,8 @@ def step1_extract_gid_arrays(
         Snapshot index (tracks from t -> t+1).
     verbose : bool
         If True, prints alignment summary.
+    log_fh : object, optional
+        Open text stream for progress messages.
 
     Returns
     -------
@@ -4942,6 +5317,18 @@ def step1_extract_gid_arrays(
         The ordered voxel_index list that defines the alignment.
     """
     def _p(msg: str):
+        """Report tracking progress to the configured output.
+
+        Parameters
+        ----------
+        msg : str
+            Progress message for the current tracking stage.
+
+        Returns
+        -------
+        None
+            Emits progress information when enabled.
+        """
         if not verbose:
             return
         if log_fh is not None:
@@ -4998,6 +5385,8 @@ def step2_overlap_counts(gid_t: np.ndarray, gid_tp1: np.ndarray, verbose: bool =
         Aligned grain-id arrays for snapshots t and t+1.
     verbose : bool
         If True, prints overlap statistics and match summaries.
+    log_fh : object, optional
+        Open text stream for progress messages.
 
     Returns
     -------
@@ -5012,6 +5401,18 @@ def step2_overlap_counts(gid_t: np.ndarray, gid_tp1: np.ndarray, verbose: bool =
     """
 
     def _p(msg: str):
+        """Report tracking progress to the configured output.
+
+        Parameters
+        ----------
+        msg : str
+            Progress message for the current tracking stage.
+
+        Returns
+        -------
+        None
+            Emits progress information when enabled.
+        """
         if not verbose:
             return
         if log_fh is not None:
@@ -5081,6 +5482,25 @@ def step3_track_from_overlap(C, row_sum, col_sum, *,
     """
     Build tracking relations from overlap matrix.
 
+    Parameters
+    ----------
+    C : ndarray
+        Overlap counts by previous grain row and current grain column.
+    row_sum : array_like
+        Total voxel counts of parent grains.
+    col_sum : array_like
+        Total voxel counts of child grains.
+    tau_parent : float, optional
+        Minimum overlap fraction relative to the parent.
+    tau_child : float, optional
+        Minimum overlap fraction relative to the child.
+    allow_multi_parent : bool, optional
+        Retain multiple qualifying parents for a child.
+    verbose : bool, optional
+        Emit diagnostic messages during processing.
+    log_fh : object, optional
+        Open text stream for progress messages.
+
     Returns
     -------
     parents_of_child : dict[int, list[tuple[int, float, float, int]]]
@@ -5093,6 +5513,18 @@ def step3_track_from_overlap(C, row_sum, col_sum, *,
         merge/split/birth/death/continue records
     """
     def _p(msg: str):
+        """Report tracking progress to the configured output.
+
+        Parameters
+        ----------
+        msg : str
+            Progress message for the current tracking stage.
+
+        Returns
+        -------
+        None
+            Emits progress information when enabled.
+        """
         if not verbose:
             return
         if log_fh is not None:
@@ -5208,6 +5640,8 @@ def step4_assign_tracked_ids(
         Mapping from child grain ID at t+1 to list of parent grain contributions from t.
     verbose : bool, optional
         Whether to print detailed summary and logs (default: True).
+    log_fh : object, optional
+        Open text stream for progress messages.
 
     Returns
     -------
@@ -5215,6 +5649,18 @@ def step4_assign_tracked_ids(
         Mapping of grain_id at t+1 → tracked global grain ID.
     """
     def _p(msg: str):
+        """Report tracking progress to the configured output.
+
+        Parameters
+        ----------
+        msg : str
+            Progress message for the current tracking stage.
+
+        Returns
+        -------
+        None
+            Emits progress information when enabled.
+        """
         if not verbose:
             return
         if log_fh is not None:
@@ -5349,8 +5795,29 @@ def step5_update_tracked_ids_in_json(
         Mapping of grain_id at t+1 to globally tracked IDs.
     parents_of_child : dict[int, list[tuple]]
         Mapping from child grain ID to parent grain info (from t).
+    verbose : bool, optional
+        Emit diagnostic messages during processing.
+    log_fh : object, optional
+        Open text stream for progress messages.
+
+    Returns
+    -------
+    None
+        Writes tracked grain identifiers into the snapshot JSON file.
     """
     def _p(msg: str):
+        """Report tracking progress to the configured output.
+
+        Parameters
+        ----------
+        msg : str
+            Progress message for the current tracking stage.
+
+        Returns
+        -------
+        None
+            Emits progress information when enabled.
+        """
         if not verbose:
             return
         if log_fh is not None:
@@ -5411,6 +5878,17 @@ def track_all_grains_across_snapshots(
     ----------
     json_path : str
         Path to the input JSON file containing microstructure data.
+    log_path : str or pathlib.Path, optional
+        Destination for progress messages.
+    progress : bool, optional
+        Display progress while processing snapshots.
+    verbose : bool, optional
+        Emit diagnostic messages during processing.
+
+    Returns
+    -------
+    None
+        Writes tracked grain identifiers into the snapshot JSON file.
     """
     if progress:
         try:
@@ -5425,6 +5903,18 @@ def track_all_grains_across_snapshots(
         log_fh = open(log_path, "a", encoding="utf-8")
 
     def _p(*args):
+        """Send a progress message to the configured output.
+
+        Parameters
+        ----------
+        *args : object
+            Items to include in the progress message.
+
+        Returns
+        -------
+        None
+            Emits progress information when enabled.
+        """
         if not verbose:
             return
         if log_fh is not None:
@@ -5501,6 +5991,20 @@ def add_ipf_color(
     Assumptions:
     - Single phase (data["phases"] has exactly one element).
     - Voxel orientation stored as Euler angles [phi1, Phi, phi2] in radians.
+
+    Parameters
+    ----------
+    json_path : str or pathlib.Path
+        Path to the microstructure JSON file.
+    l : array_like, optional
+        Nonzero specimen direction for inverse pole figure colouring.
+    out_path : str or pathlib.Path, optional
+        Destination JSON file, defaulting to the source file.
+
+    Returns
+    -------
+    Path
+        File containing voxel IPF colours.
     """
     from orix import plot
     from orix.quaternion import Orientation, symmetry
@@ -5570,6 +6074,19 @@ def extract_initial_texture_dict(
 ) -> Dict[str, Any]:
     """
     Build the texture payload for the initial microstructure snapshot.
+
+    Parameters
+    ----------
+    json_path : str or pathlib.Path
+        Path to the microstructure JSON file.
+    ebsd : EBSDmap, optional
+        Reference phase and orientation data.
+    snap_idx_initial : int, optional
+        Position of the initial snapshot.
+    pole_vector : array_like, optional
+        Crystal pole indices to project.
+    initial_orientation_source : str, optional
+        Orientation source, ebsd or json.
 
     Returns
     -------
@@ -5646,6 +6163,19 @@ def extract_regridded_texture_dict(
     """
     Build the texture payload for a regridded (undeformed grid) snapshot.
 
+    Parameters
+    ----------
+    json_path : str or pathlib.Path
+        Path to the microstructure JSON file.
+    ebsd : EBSDmap
+        Reference phase and symmetry data.
+    pole_vector : array_like, optional
+        Crystal pole indices to project.
+    snap_idx_regridded : int, optional
+        Index of the regridded snapshot.
+    target_time : float, optional
+        Requested physical time for snapshot selection.
+
     Returns
     -------
     dict
@@ -5665,6 +6195,18 @@ def extract_regridded_texture_dict(
         raise ValueError("Could not resolve `phase` from EBSD (`ebsd.emap.phases[...]`).") from exc
 
     def _is_undeformed(snap: dict) -> bool:
+        """Check whether a snapshot uses an undeformed grid.
+
+        Parameters
+        ----------
+        snap : dict
+            Microstructure snapshot containing grid and state data.
+
+        Returns
+        -------
+        bool
+            True when the snapshot is marked undeformed.
+        """
         grid = snap.get("grid", {})
         status = str(grid.get("status", "")).strip().lower()
         return status == "undeformed"

@@ -9,6 +9,24 @@ def shape_gradient(mesh, moments, dV, dC, *, points=None):
     the barycentric third moment. For vertices y_j relative to the centroid,
     integral N_i yy^T / area = ((s+y_i)(s+y_i)^T + sum y_j y_j^T
     + y_i y_i^T)/60, where s = sum y_j.
+
+    Parameters
+    ----------
+    mesh : VoronoiSurfaceMesh
+        Triangulated grain boundaries and junction topology.
+    moments : GrainMoments
+        Oriented face incidences and current grain moments.
+    dV : ndarray
+        Energy derivatives with respect to grain volumes.
+    dC : ndarray
+        Energy derivatives with respect to grain covariance tensors.
+    points : ndarray, optional
+        Cartesian node coordinates with shape (n, 3).
+
+    Returns
+    -------
+    ndarray
+        Spatial energy gradient at each mesh node.
     """
     points = mesh.surface.points if points is None else points
     rows, tri = moments.rows, moments.oriented
@@ -21,6 +39,18 @@ def shape_gradient(mesh, moments, dV, dC, *, points=None):
     matrix = B[rows]
 
     def quadratic(z):
+        """Evaluate the covariance contribution to boundary pressure.
+
+        Parameters
+        ----------
+        z : ndarray
+            Vertex offsets from the grain centroids.
+
+        Returns
+        -------
+        ndarray
+            Quadratic form of the covariance derivative for each offset.
+        """
         return np.einsum('nki,nij,nkj->nk', z, matrix, z)
 
     q = quadratic(y)
@@ -36,6 +66,26 @@ def mesh_penalties(mesh, points, shape, junction, quality_target=.55, length_tar
     """Half mean squared relative deficits on all triangles and junction edges.
 
     length_target is expressed as a fraction of mean cell spacing h.
+
+    Parameters
+    ----------
+    mesh : VoronoiSurfaceMesh
+        Triangulated grain boundaries and junction topology.
+    points : ndarray
+        Cartesian node coordinates with shape (n, 3).
+    shape : float
+        Strength of the triangle quality penalty.
+    junction : float
+        Strength of the short junction penalty.
+    quality_target : float, optional
+        Target dimensionless triangle quality.
+    length_target : float, optional
+        Minimum target junction length relative to mean grain spacing.
+
+    Returns
+    -------
+    tuple
+        Penalty components and accumulated nodal gradient.
     """
     tri = mesh.surface.triangles
     xyz = points[tri]
@@ -77,6 +127,18 @@ def edge_groups(mesh, ids):
 
     The latter are grouped by the free axis parallel to the box edge.
     Exclude corner and spanning grains.
+
+    Parameters
+    ----------
+    mesh : VoronoiSurfaceMesh
+        Triangulated grain boundaries and junction topology.
+    ids : array_like
+        Grain identifiers in the order of the associated data.
+
+    Returns
+    -------
+    tuple
+        Interior grain rows and groups of rows sharing box edges.
     """
     lookup = {gid: i for i, gid in enumerate(ids)}
     walls = np.zeros((len(ids), 6), bool)
@@ -106,6 +168,20 @@ def edge_shape_energy(covariances, groups, weight):
     Each represented edge direction contributes equally. The directional
     statistic C_aa / trace(C) remains smooth even for equiaxed grains.
     Derivatives include the change of the interior reference population.
+
+    Parameters
+    ----------
+    covariances : ndarray
+        Spatial covariance matrices with shape (n, 3, 3).
+    groups : tuple
+        Interior and edge groups from edge_groups.
+    weight : float
+        Strength of the shape balancing term.
+
+    Returns
+    -------
+    tuple
+        Shape mismatch energy and covariance derivatives.
     """
     interior, edges = groups
     grad = np.zeros_like(covariances, dtype=float)

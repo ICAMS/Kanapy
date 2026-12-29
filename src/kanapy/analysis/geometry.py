@@ -50,9 +50,30 @@ class Plan2D:
 
     @classmethod
     def from_map(cls, image, **kwargs):
+        """Create a measurement plan from a reference map.
+
+        Parameters
+        ----------
+        image : LabelMap2D
+            Calibrated planar labels and validity mask.
+        **kwargs : object
+            Plan options including censoring, minimum pixels and correlation lags.
+
+        Returns
+        -------
+        Plan2D
+            Plan using the map geometry and validity mask.
+        """
         return cls(image, **kwargs)
 
     def __post_init__(self):
+        """Validate profile selection and prepare the requested correlation lags.
+
+        Returns
+        -------
+        None
+            Sets ``lags`` to zero and axial pixel offsets if no lags were supplied.
+        """
         if not isinstance(self.min_pixels, (int, np.integer)) or self.min_pixels < 1:
             raise ValueError('min_pixels must be a positive integer')
         if self.censor not in ('frame_or_mask', 'none'):
@@ -70,6 +91,16 @@ class Plan2D:
         Use measure(fitted.window, plan=fitted) for the corresponding reference.
         Preserve the original spacing, mask, phase data, lags and selection rules.
         The section itself starts at the lower domain corner as usual.
+
+        Parameters
+        ----------
+        domain : Domain
+            Simulation box with size, origin, length unit and periodicity.
+
+        Returns
+        -------
+        Plan2D
+            New plan with the centred crop and original pixel pitch.
         """
         w = self.window
         if w.unit != domain.unit:
@@ -93,6 +124,18 @@ class Plan2D:
         return replace(self, window=window)
 
     def check(self, image):
+        """Check the unit, grid geometry and mask against this plan.
+
+        Parameters
+        ----------
+        image : LabelMap2D
+            Calibrated planar labels and validity mask.
+
+        Returns
+        -------
+        None
+            Successful validation leaves the inputs unchanged.
+        """
         w = self.window
         if (image.unit != w.unit or image.labels.shape != w.labels.shape
                 or not np.allclose(image.basis, w.basis)
@@ -102,6 +145,18 @@ class Plan2D:
 
 
 def _shape(cov):
+    """Extract aspect ratio and projected tilt from second moments.
+
+    Parameters
+    ----------
+    cov : ndarray
+        Positive definite spatial covariance tensors.
+
+    Returns
+    -------
+    tuple
+        Major/minor ratios and axial xy tilts in radians, with NaN for unresolved axes.
+    """
     eigenvalues, vectors = np.linalg.eigh(cov)
     if (eigenvalues[:, 0] <= 0).any():
         raise ValueError('Expected positive definite spatial moments')
@@ -113,6 +168,18 @@ def _shape(cov):
 
 
 def _profiles(image):
+    """Split disconnected regions into side-connected profiles.
+
+    Parameters
+    ----------
+    image : LabelMap2D
+        Calibrated planar labels and validity mask.
+
+    Returns
+    -------
+    tuple
+        Relabelled profiles with parent mapping, profile IDs and phase IDs.
+    """
     from skimage.measure import label
 
     # Split by side connectivity. Preserve parent identity across the mask.
@@ -132,6 +199,20 @@ def _profiles(image):
 
 
 def _planar(image, plan):
+    """Measure profiles under one window and selection policy.
+
+    Parameters
+    ----------
+    image : LabelMap2D
+        Calibrated planar labels and validity mask.
+    plan : Plan2D
+        Window, censoring, minimum profile size and pair statistics.
+
+    Returns
+    -------
+    Report
+        Profile areas, moments, neighbourhoods and requested pair statistics.
+    """
     plan.check(image)
     if not np.any(image.valid):
         raise ValueError('No valid pixels')
@@ -170,7 +251,20 @@ def _planar(image, plan):
 
 
 def measure(source, *, plan=None):
-    """Measure a calibrated label map or a native provider of grain moments."""
+    """Measure a calibrated label map or a native provider of grain moments.
+
+    Parameters
+    ----------
+    source : object
+        Calibrated label map or RVE providing grain moments and contacts.
+    plan : Plan2D, optional
+        Window, censoring, minimum profile size and pair statistics.
+
+    Returns
+    -------
+    Report
+        Physical grain or profile measurements and selection mask.
+    """
     if isinstance(source, LabelMap2D):
         return _planar(source, plan or Plan2D.from_map(source))
     if plan is not None:
@@ -203,6 +297,24 @@ def sections(rve, *, plan, offsets_um, origin=None, tile=False):
     coordinates to position an oblique plane. Positive offsets in micrometres
     follow the cross product of row and column directions. Larger windows
     require explicit periodic tiling. Profile contacts always use finite windows.
+
+    Parameters
+    ----------
+    rve : RVE
+        Native voxel or tetrahedral model.
+    plan : Plan2D
+        Window, censoring, minimum profile size and pair statistics.
+    offsets_um : array_like
+        Signed plane offsets in micrometres from the reference corner.
+    origin : array_like, optional
+        Reference xyz corner in domain units.
+    tile : bool, optional
+        Repeat a periodic RVE to cover the observation window.
+
+    Returns
+    -------
+    tuple
+        One planar report per offset, in input order.
     """
     domain = rve.domain
     w = plan.window

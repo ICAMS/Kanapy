@@ -165,6 +165,11 @@ def _apply_declared_ang_property_names(
     property_names : list[str]
         Validated property names in file order.
 
+    Returns
+    -------
+    None
+        Updates property names in the imported crystal map.
+
     Raises
     ------
     ValueError
@@ -319,6 +324,11 @@ class EBSDDataLoader:
     def __init__(self):
         """
         Initialize the logger used for map import diagnostics.
+
+        Returns
+        -------
+        None
+            Stores the diagnostic logger on the analysis object.
         """
         self.logger = logging.getLogger(__name__)
 

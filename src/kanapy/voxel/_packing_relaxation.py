@@ -10,6 +10,18 @@ from .collisions import collide_detect
 
 
 def validate_relaxation_steps(steps):
+    """Reject negative or nonintegral iteration budgets.
+
+    Parameters
+    ----------
+    steps : int
+        Proposed budget for positional relaxation.
+
+    Returns
+    -------
+    None
+        Successful validation leaves the inputs unchanged.
+    """
     if isinstance(steps, (bool, np.bool_)) or not isinstance(steps, (int, np.integer)) or steps < 0:
         raise ValueError('relaxation_steps must be a nonnegative integer')
 
@@ -25,6 +37,28 @@ def relax_particles(particles, box, periodic, *, max_steps=2000, verbose=False):
 
     Returns refreshed particles/images and a convergence report. An infeasible
     or unconverged packing is returned with an explicit warning, never shrunk.
+
+    Parameters
+    ----------
+    particles : list
+        Ellipsoid objects representing the particles.
+    box : Simulation_Box
+        Container defining the wall positions and box dimensions.
+    periodic : bool
+        Apply periodic boundary conditions along all three axes.
+    max_steps : int, optional
+        Maximum simultaneous correction steps, zero to disable.
+    verbose : bool, optional
+        Emit diagnostic messages during processing.
+
+    Returns
+    -------
+    tuple
+        Particles with refreshed images and convergence diagnostics.
+
+    Notes
+    -----
+    When enabled, adjusts particle positions, refreshes images and updates the box time step.
     """
     validate_relaxation_steps(max_steps)
     if max_steps == 0:
@@ -45,6 +79,13 @@ def relax_particles(particles, box, periodic, *, max_steps=2000, verbose=False):
         centers = np.clip(centers, origin+extent, origin+lengths-extent)
 
     def contacts():
+        """Find contacts at the current particle positions.
+
+        Returns
+        -------
+        list
+            Overlapping particle index pairs with their relative image displacement.
+        """
         if not len(originals):
             return []
         local = (centers-origin) % lengths if periodic else centers-origin
@@ -91,6 +132,18 @@ def relax_particles(particles, box, periodic, *, max_steps=2000, verbose=False):
             # The maximum is the contact value for unit centre separation.
             # For fixed shapes it scales with separation squared.
             def objective(t):
+                """Evaluate the separation criterion for one ellipsoid pair.
+
+                Parameters
+                ----------
+                t : float
+                    Mixing fraction between the two particle shape tensors.
+
+                Returns
+                -------
+                float
+                    Negative contact function for scalar minimization.
+                """
                 return -t*(1-t)*direction @ np.linalg.solve(
                     (1-t)*shapes[i]+t*shapes[j], direction)
             optimum = minimize_scalar(objective, bounds=(0., 1.), method='bounded',

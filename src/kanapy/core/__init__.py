@@ -41,6 +41,22 @@ __all__ = [*_exports, "triple_surf"]
 
 
 def __getattr__(name):
+    """Resolve and cache a public package attribute.
+
+    Parameters
+    ----------
+    name : str
+        Public symbol to resolve lazily.
+
+    Returns
+    -------
+    object
+        Imported module or exported symbol.
+
+    Notes
+    -----
+    Caches the imported object in the module namespace.
+    """
     if name not in _exports:
         raise AttributeError(name)
     value = getattr(import_module(_exports[name], __package__), name)
@@ -49,4 +65,11 @@ def __getattr__(name):
 
 
 def __dir__():
+    """List the names available for interactive discovery.
+
+    Returns
+    -------
+    list
+        Sorted names of module globals and public exports.
+    """
     return sorted(set(globals()).union(__all__))

@@ -4,8 +4,12 @@ from dataclasses import asdict, dataclass
 import numpy as np
 
 from .model import TetRVE, load
+from .gmsh import refine, write_gmsh
+from .gmsh_import import read_gmsh
+from .gb_abaqus import write_abaqus
 
-__all__ = ['TetRVE', 'load', 'generate', 'Options', 'from_morph']
+__all__ = ['TetRVE', 'load', 'generate', 'refine', 'Options', 'from_morph', 'write_gmsh',
+           'read_gmsh', 'write_abaqus']
 
 
 @dataclass(frozen=True)
@@ -29,7 +33,28 @@ class Options:
 
 
 def from_morph(result, domain, phases, orientations=None, *, time=None, metadata=None):
-    """Adapt a legacy MorphResult, retaining fixed anchors as physical nodes."""
+    """Adapt a legacy MorphResult, retaining fixed anchors as physical nodes.
+
+    Parameters
+    ----------
+    result : MorphResult
+        Grain-boundary mesh, fixed anchors and optimization history.
+    domain : Domain
+        Simulation box with size, origin, length unit and periodicity.
+    phases : dict
+        Phase ID indexed by grain ID.
+    orientations : OrientationAssignment, optional
+        Grain orientations indexed by grain and phase ID.
+    time : float, optional
+        Physical time associated with the model.
+    metadata : dict, optional
+        Additional model provenance.
+
+    Returns
+    -------
+    TetRVE
+        Native finite element model retaining the morph result.
+    """
     from .gb_morphing import star_tets
 
     mesh = result.mesh
@@ -49,7 +74,27 @@ def from_morph(result, domain, phases, orientations=None, *, time=None, metadata
 
 
 def generate(target, *, domain, options=None, seed=0):
-    """Generate a cubic single-phase RVE using the statistical GB solver."""
+    """Generate a cubic single-phase RVE using the statistical GB solver.
+
+    Parameters
+    ----------
+    target : dict or MicrostructureParameters
+        Native target dictionary or validated grain statistics.
+    domain : Domain
+        Simulation box with size, origin, length unit and periodicity.
+    options : Options, optional
+        Tetrahedral initialization and optimization controls.
+    seed : int, optional
+        Seed controlling the random sequence.
+
+    Returns
+    -------
+    TetRVE
+        Conforming mesh with grain ownership, generation metadata and solver history.
+    """
+    from ..analysis.parameters import MicrostructureParameters
+    if isinstance(target, MicrostructureParameters):
+        target = target.to_target()
     from .gb_morphing import bcc_mesh, morph
     from ..analysis.grain_statistics import estimate_count
 
@@ -73,7 +118,8 @@ def generate(target, *, domain, options=None, seed=0):
     # A nonzero depth exponent explicitly requests unequal transverse axes.
     prolate = options.prolate_weight
     if prolate is None:
-        prolate = .3 if target['provenance'].get('depth_power', 0.) == 0 else 0.
+        prolate = .3 if ('axis_lengths' not in target and
+                         target['provenance'].get('depth_power', 0.) == 0) else 0.
     result = morph(initial, target, weights=(1., 1., .05), bending=.2,
                    max_steps=options.max_steps, shape=options.shape,
                    min_det_ratio=options.min_det_ratio, tet_quality_weight=options.tet_quality_weight,

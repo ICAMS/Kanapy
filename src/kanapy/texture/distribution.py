@@ -23,6 +23,16 @@ class PhaseODF:
         For a uniform unit quaternion the squared scalar part has law
         Beta(1/2, 3/2). Its k-th moment normalizes the angular kernel
         cos(theta/2)**(2*k). Opposite quaternion signs are equivalent.
+
+        Parameters
+        ----------
+        quaternions : array_like
+            Scalar-first unit quaternions with final dimension four.
+
+        Returns
+        -------
+        ndarray
+            Orientation density with the leading dimensions of the query array.
         """
         query = np.asarray(quaternions, float)
         if query.shape[-1:] != (4,) or not np.allclose(
@@ -38,6 +48,20 @@ class PhaseODF:
         return result.reshape(np.shape(quaternions)[:-1])
 
     def _kernel(self, query, support):
+        """Evaluate the angular kernel against all symmetry equivalents.
+
+        Parameters
+        ----------
+        query : ndarray
+            Scalar-first query quaternions.
+        support : ndarray
+            Kernel centre quaternions.
+
+        Returns
+        -------
+        ndarray
+            Symmetry-averaged kernel value for each query and support pair.
+        """
         k = np.log(.5)/(2*np.log(np.cos(np.deg2rad(self.halfwidth_deg)/2)))
         scale = np.exp(betaln(.5, 1.5)-betaln(k+.5, 1.5))
         images = np.vstack([left_multiply(query, op) for op in self.operators])
@@ -61,6 +85,24 @@ def fit(orientations: OrientationField, *, weighting='pixel_area', grain_ids=Non
 
     For weighting='grain', give each grain equal total weight divided
     over its measured pixels. Zero and masked IDs are excluded in this mode.
+
+    Parameters
+    ----------
+    orientations : OrientationField
+        Valid measured rotations with per-phase crystal symmetry.
+    weighting : str, optional
+        Weight by pixel_area or grain.
+    grain_ids : array_like, optional
+        Grain ID of each measurement for grain weighting.
+    halfwidth_deg : float, optional
+        Kernel half-width in degrees.
+    backend : str or CrystalBackend, optional
+        Crystallographic service instance or the orix backend name.
+
+    Returns
+    -------
+    dict
+        Phase IDs mapped to fitted orientation distributions.
     """
     if not np.isfinite(halfwidth_deg) or not .001 <= halfwidth_deg < 180.:
         raise ValueError('Expected a halfwidth in degrees between 0.001 and 180')
@@ -90,7 +132,24 @@ def fit(orientations: OrientationField, *, weighting='pixel_area', grain_ids=Non
 
 
 def _probe_error(reference, fitted, weights, rows):
-    """Relative L2 difference at sampled probes, not a global ODF distance."""
+    """Relative L2 difference at sampled probes, not a global ODF distance.
+
+    Parameters
+    ----------
+    reference : array_like
+        Reference density at probe orientations.
+    fitted : ndarray
+        Kernel responses on the same probes.
+    weights : array_like
+        Weights assigned to the reduced support.
+    rows : array_like
+        Selected support indices.
+
+    Returns
+    -------
+    float
+        Relative Euclidean norm of the density discrepancy.
+    """
     prediction = fitted[rows].T @ weights
     return float(np.linalg.norm(prediction-reference) / np.linalg.norm(reference))
 
@@ -100,6 +159,24 @@ def reduce(odf, *, grains: GrainTable, weighting='volume', seed=0, backend='orix
 
     Select among eight seeded candidate draws using density error at up to
     sixteen reference orientations. This diagnostic is local to these probes.
+
+    Parameters
+    ----------
+    odf : dict
+        Fitted phase orientation distributions.
+    grains : GrainTable
+        Grain identities, phases and volumes for the RVE.
+    weighting : str, optional
+        Weight by grain volume or equally by grain.
+    seed : int, optional
+        Seed controlling the random sequence.
+    backend : str or CrystalBackend, optional
+        Crystallographic service instance or the orix backend name.
+
+    Returns
+    -------
+    ReducedTexture
+        Phase-matched orientation support, grain weights and error measures.
     """
     if weighting not in ('volume', 'grain'):
         raise ValueError("Expected weighting='volume' or 'grain'")
@@ -140,7 +217,22 @@ def reduce(odf, *, grains: GrainTable, weighting='volume', seed=0, backend='orix
 
 
 def assign(reduced: ReducedTexture, *, grains: GrainTable, seed=0):
-    """Randomize only equal-mass, same-phase slots to preserve the achieved fit."""
+    """Randomize only equal-mass, same-phase slots to preserve the achieved fit.
+
+    Parameters
+    ----------
+    reduced : ReducedTexture
+        Reduced orientations and their phase membership.
+    grains : GrainTable
+        Grain identities, phases and volumes for the RVE.
+    seed : int, optional
+        Seed controlling the random sequence.
+
+    Returns
+    -------
+    OrientationAssignment
+        Euler triplets aligned to the destination grain and phase IDs.
+    """
     source = reduced.assignment
     angles = source.aligned(grains)
     groups = {}
@@ -158,7 +250,24 @@ def assign(reduced: ReducedTexture, *, grains: GrainTable, seed=0):
 
 
 def ipf_colors(assignment, *, symmetries, direction=(0., 0., 1.), backend='orix'):
-    """RGB per assignment row for a common specimen direction and phase groups."""
+    """RGB per assignment row for a common specimen direction and phase groups.
+
+    Parameters
+    ----------
+    assignment : OrientationAssignment
+        Grain rotations and phase identifiers.
+    symmetries : dict
+        Point group name for each phase.
+    direction : array_like, optional
+        Nonzero specimen direction for inverse pole figure colouring.
+    backend : str or CrystalBackend, optional
+        Crystallographic service instance or the orix backend name.
+
+    Returns
+    -------
+    ndarray
+        RGB triplets in assignment order.
+    """
     service = get_backend(backend)
     colors = np.empty_like(assignment.euler)
     for phase in np.unique(assignment.phase_ids):

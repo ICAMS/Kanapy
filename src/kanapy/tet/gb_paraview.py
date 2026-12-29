@@ -18,6 +18,22 @@ def write_vtu(mesh, path, *, anchors=None, surface=False):
     Exterior NeighborID repeats GrainID. Coordinates retain the input units.
     Periodic output includes both translated skin partners (DisplaySkin),
     zero-based MasterNodeID and the integer ImageShift from that node.
+
+    Parameters
+    ----------
+    mesh : VoronoiSurfaceMesh
+        Triangulated grain boundaries and junction topology.
+    path : str or pathlib.Path
+        Destination file path.
+    anchors : ndarray, optional
+        Interior star points in grain order.
+    surface : bool, optional
+        Export boundary triangles instead of volume tetrahedra.
+
+    Returns
+    -------
+    Path
+        Written ParaView unstructured grid.
     """
     path = Path(path)
     if path.suffix.lower() != '.vtu':
@@ -52,6 +68,24 @@ def write_vtu(mesh, path, *, anchors=None, surface=False):
                       TetQuality=12*(3*volume)**(2/3)/edges)
     with path.open('w', encoding='ascii') as stream:
         def array(name, values, components=1, dtype=None):
+            """Append a data array to the current VTU section.
+
+            Parameters
+            ----------
+            name : str
+                VTK array name.
+            values : array_like
+                Numeric values to serialize.
+            components : int, optional
+                Number of components in each tuple.
+            dtype : str, optional
+                VTK numeric type name.
+
+            Returns
+            -------
+            None
+                Writes the array to the open VTK output stream.
+            """
             data = np.asarray(values)
             floating = data.dtype.kind == 'f'
             dtype = dtype or ('Float64' if floating else 'Int64')

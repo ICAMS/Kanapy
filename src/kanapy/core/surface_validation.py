@@ -5,6 +5,18 @@ import numpy as np
 
 
 def _quality(xyz):
+    """Measure triangular shape and orientation.
+
+    Parameters
+    ----------
+    xyz : ndarray
+        Triangle corners with shape (n, 3, 3).
+
+    Returns
+    -------
+    tuple
+        Normalized triangle quality and oriented cross products.
+    """
     cross = np.cross(xyz[:, 1] - xyz[:, 0], xyz[:, 2] - xyz[:, 0])
     area2 = np.linalg.norm(cross, axis=1)
     lengths2 = np.sum((xyz - np.roll(xyz, -1, axis=1)) ** 2, axis=2)
@@ -12,6 +24,22 @@ def _quality(xyz):
 
 
 def _diagnostics(points, triangles, pairs):
+    """Compute diagnostics for a labelled triangle mesh.
+
+    Parameters
+    ----------
+    points : array_like
+        Point coordinates with xyz in the final dimension.
+    triangles : ndarray
+        Triangle connectivity with three point indices per row.
+    pairs : array_like
+        Grain identifiers on the two sides of each face.
+
+    Returns
+    -------
+    dict
+        Surface counts and geometric quality diagnostics.
+    """
     xyz = points[triangles]
     quality, _ = _quality(xyz)
     angles = []
@@ -42,6 +70,20 @@ def validate_surface(points, triangles, pairs):
     inward to the second (None denotes the exterior). Shared interfaces are
     stored once. This checks degeneracy, duplicates, oriented edge incidence,
     and positive grain volumes; it does not test geometric self-intersection.
+
+    Parameters
+    ----------
+    points : array_like
+        Point coordinates with xyz in the final dimension.
+    triangles : ndarray
+        Triangle connectivity with three point indices per row.
+    pairs : array_like
+        Grain identifiers on the two sides of each face.
+
+    Returns
+    -------
+    dict
+        Surface counts and geometric quality diagnostics.
     """
     if not len(triangles) or not np.isfinite(points).all():
         raise ValueError('Expected a finite, nonempty closed surface complex')

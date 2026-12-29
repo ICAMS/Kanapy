@@ -3,6 +3,36 @@ import numpy as np
 
 
 def plot_rve(rve, *, color_by, cutaway, ax, camera, alpha, edge_alpha, colors):
+    """Render the exposed faces of a labelled RVE.
+
+    Parameters
+    ----------
+    rve : RVE
+        Native voxel or tetrahedral model.
+    color_by : str
+        Colour by grain or phase ID.
+    cutaway : bool
+        Hide grains with centroids in the upper xyz octant.
+    ax : Axes
+        Matplotlib axes to draw on.
+    camera : tuple
+        Matplotlib view angles in degrees.
+    alpha : float
+        Face opacity from zero to one.
+    edge_alpha : float
+        Edge opacity from zero to one.
+    colors : dict
+        Colour keyed by grain or phase ID.
+
+    Returns
+    -------
+    tuple
+        Matplotlib figure and axes containing the plot.
+
+    Notes
+    -----
+    Adds the plotted geometry to the supplied axes and adjusts the view.
+    """
     import matplotlib.pyplot as plt
     from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 

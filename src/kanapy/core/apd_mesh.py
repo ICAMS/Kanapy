@@ -29,22 +29,72 @@ class APDBackgroundMesh:
 
     @property
     def labels(self):
+        """Label vertices by the lowest nodal cost.
+
+        Returns
+        -------
+        ndarray
+            Minimum-cost grain ID at each background vertex.
+        """
         if not self.costs.shape[1]:
             raise ValueError('Background labels require nodal APD costs')
         return self.grain_ids[np.argmin(self.costs, axis=1)]
 
     @property
     def signed_volumes(self):
+        """Measure oriented tetrahedral volumes.
+
+        Returns
+        -------
+        ndarray
+            Signed volume of each tetrahedron in cubic length units.
+        """
         corners = self.points[self.tetrahedra]
         return np.linalg.det(corners[:, 1:] - corners[:, :1]) / 6
 
     def assemble(self, *, tolerance=1e-10, tetrahedron_order=None, optimize=True):
-        """Return the globally shared, verified local-polyhedron partition."""
+        """Return the globally shared, verified local-polyhedron partition.
+
+        Parameters
+        ----------
+        tolerance : float, optional
+            Geometric tolerance for resolving coincident features.
+        tetrahedron_order : array_like, optional
+            Permutation defining the traversal of background tetrahedra.
+        optimize : bool, optional
+            Prune inactive competitors during local partitioning.
+
+        Returns
+        -------
+        APDPolyhedralMesh
+            Conforming polyhedral partition of the background grid.
+        """
         return assemble_polyhedral_mesh(self, tolerance=tolerance,
                                         tetrahedron_order=tetrahedron_order, optimize=optimize)
 
     def partition_tetrahedron(self, index, *, tolerance=1e-10, optimize=True, diagnostics=None):
-        """Inspect local grain polyhedra without modifying the background mesh."""
+        """Inspect local grain polyhedra without modifying the background mesh.
+
+        Parameters
+        ----------
+        index : int
+            Zero-based tetrahedron index.
+        tolerance : float, optional
+            Geometric tolerance for resolving coincident features.
+        optimize : bool, optional
+            Prune inactive competitors during local partitioning.
+        diagnostics : dict, optional
+            Mutable counters for partitioning diagnostics.
+
+        Returns
+        -------
+        list
+            Convex grain fragments within the selected tetrahedron.
+
+        Notes
+        -----
+        Populates the optional diagnostics mapping with partition statistics.
+        """
         if (isinstance(index, (bool, np.bool_))
                 or not isinstance(index, (int, np.integer))
                 or not 0 <= index < len(self.tetrahedra)):
@@ -55,7 +105,13 @@ class APDBackgroundMesh:
                                      optimize=optimize, diagnostics=diagnostics)
 
     def summary(self):
-        """Return basic counts and geometric checks for intermediate inspection."""
+        """Return basic counts and geometric checks for intermediate inspection.
+
+        Returns
+        -------
+        dict
+            Mesh size and tetrahedron connectivity diagnostics.
+        """
         volumes = self.signed_volumes
         return dict(vertices=len(self.points), tetrahedra=len(self.tetrahedra),
                     interior_faces=int(np.count_nonzero(self.boundary_ids == 0)),
@@ -74,6 +130,20 @@ def build_background_mesh(diagram, resolution=10, *, batch_size=8192):
     or mutation of the diagram occurs. All grains are evaluated at every vertex.
     The mesh represents geometry sampling only, not APD interfaces or grain
     volumes. Its arrays can be inspected independently before later clipping.
+
+    Parameters
+    ----------
+    diagram : AnisotropicPowerDiagram
+        Grain metrics, positions and additive weights.
+    resolution : int or tuple, optional
+        Number of subdivisions along each box direction.
+    batch_size : int, optional
+        Maximum number of points evaluated together.
+
+    Returns
+    -------
+    APDBackgroundMesh
+        Tetrahedra and nodal costs on the regular grid.
     """
     raw = np.asarray(resolution)
     if raw.ndim == 0:
@@ -165,6 +235,30 @@ def partition_tetrahedron(points, costs, grain_ids=None, *, tolerance=1e-10,
     ``tolerance`` controls normalized halfspace feasibility, vertex merging and
     numerical rank. Features at this tolerance may be unresolved. Returned
     geometry approximates interpolated costs, not the continuous curved APD.
+
+    Parameters
+    ----------
+    points : ndarray
+        Four vertex coordinates of the tetrahedron.
+    costs : ndarray
+        Cost per vertex and competing grain.
+    grain_ids : array_like, optional
+        Grain identifiers in the order of the associated data.
+    tolerance : float, optional
+        Geometric tolerance for resolving coincident features.
+    optimize : bool, optional
+        Prune inactive competitors during local partitioning.
+    diagnostics : dict, optional
+        Mutable counters for partitioning diagnostics.
+
+    Returns
+    -------
+    list
+        Convex regions of positive volume inside the tetrahedron.
+
+    Notes
+    -----
+    Populates the optional diagnostics mapping with partition statistics.
     """
     from itertools import combinations
     from scipy.spatial import ConvexHull
@@ -328,12 +422,25 @@ class APDPolyhedralMesh:
     candidate_statistics: dict = field(default_factory=dict)
 
     def boundary_complex(self):
-        """Extract shared interface patches, grain shells and junction curves."""
+        """Extract shared interface patches, grain shells and junction curves.
+
+        Returns
+        -------
+        APDBoundaryComplex
+            Shared interfaces and junctions with grain ownership.
+        """
         from .apd_boundary import extract_boundary_complex
         return extract_boundary_complex(self)
 
     @property
     def interface_faces(self):
+        """Identify intergranular partition faces.
+
+        Returns
+        -------
+        ndarray
+            Indices of interior faces separating distinct grain IDs.
+        """
         interior = np.flatnonzero(self.face_regions[:, 1] >= 0)
         adjacent = self.face_regions[interior]
         return interior[self.region_grain_ids[adjacent[:, 0]] !=
@@ -341,10 +448,24 @@ class APDPolyhedralMesh:
 
     @property
     def grain_volumes(self):
+        """Sum fragment volumes for each grain.
+
+        Returns
+        -------
+        dict
+            Total volume of fragments grouped by grain ID.
+        """
         return {gid: float(self.region_volumes[self.region_grain_ids == gid].sum())
                 for gid in np.unique(self.region_grain_ids)}
 
     def summary(self):
+        """Summarize the polyhedral mesh.
+
+        Returns
+        -------
+        dict
+            Counts and volume diagnostics for the assembled partition.
+        """
         return dict(vertices=len(self.points), faces=len(self.faces),
                     regions=len(self.region_volumes),
                     interface_faces=len(self.interface_faces),
@@ -367,6 +488,22 @@ def assemble_polyhedral_mesh(background, *, tolerance=1e-10, tetrahedron_order=N
     Conservative pruning and uncut shortcuts are enabled by default; optimize=False
     retains the exhaustive reference. Timings (seconds) and candidate statistics
     are returned on the mesh, without printing. Validation is never skipped.
+
+    Parameters
+    ----------
+    background : APDBackgroundMesh
+        Grid and per-vertex cost fields.
+    tolerance : float, optional
+        Geometric tolerance for resolving coincident features.
+    tetrahedron_order : array_like, optional
+        Permutation defining the traversal of background tetrahedra.
+    optimize : bool, optional
+        Prune inactive competitors during local partitioning.
+
+    Returns
+    -------
+    APDPolyhedralMesh
+        Conforming regions, shared faces and vertex coordinates.
     """
     total_started = perf_counter()
     timings = dict(local_partition=0., topology_collection=0., pruning=0.)

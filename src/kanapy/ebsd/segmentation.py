@@ -20,54 +20,170 @@ class Reconstruction:
 
     @property
     def graph(self):
-        """Cleaned NetworkX graph across all retained phases, or None for local."""
+        """Cleaned NetworkX graph across all retained phases, or None for local.
+
+        Returns
+        -------
+        networkx.Graph or None
+            All retained grains and their contacts, or None for local segmentation.
+        """
         return None if self.graph_result is None else self.graph_result.full_graph
 
     def _analysis(self):
+        """Require a graph-backed reconstruction for legacy plotting.
+
+        Returns
+        -------
+        EBSDmap
+            Analysis attached to the graph result.
+        """
         if self.graph_result is None:
             raise ValueError('Plotting requires graph reconstruction from ebsd.read()')
         return self.graph_result.ebsd
 
     def plot_histograms(self, iphase=None):
-        """Plot legacy hull-based diameter, aspect and tilt fits by retained phase index."""
+        """Plot legacy hull-based diameter, aspect and tilt fits by retained phase index.
+
+        Parameters
+        ----------
+        iphase : int, optional
+            Position in the list of retained phases.
+
+        Returns
+        -------
+        None
+            Draws the plot without returning a figure handle.
+        """
         return self._analysis().plot_histograms(iphase=iphase)
 
     def plot_mo_map(self):
-        """Plot the orientation angle relative to the reference for each phase."""
+        """Plot the orientation angle relative to the reference for each phase.
+
+        Returns
+        -------
+        None
+            Draws the plot without returning a figure handle.
+        """
         return self._analysis().plot_mo_map()
 
     def plot_ipf_map(self, iphase=None):
-        """Plot IPF colours of all retained phases or one phase by position."""
+        """Plot IPF colours of all retained phases or one phase by position.
+
+        Parameters
+        ----------
+        iphase : int, optional
+            Position in the list of retained phases.
+
+        Returns
+        -------
+        tuple
+            Matplotlib figure and axes containing the plot.
+        """
         return self._analysis().plot_ipf_map(iphase=iphase)
 
     def plot_segmentation(self, show_mo=True, show_ipf=True):
-        """Overlay the cleaned grain boundaries on the selected maps."""
+        """Overlay the cleaned grain boundaries on the selected maps.
+
+        Parameters
+        ----------
+        show_mo : bool, optional
+            Draw boundaries over the orientation angle map.
+        show_ipf : bool, optional
+            Draw boundaries over the IPF colour map.
+
+        Returns
+        -------
+        None
+            Draws the plot without returning a figure handle.
+        """
         return self._analysis().plot_segmentation(show_mo=show_mo, show_ipf=show_ipf)
 
     def plot_pf(self, vector=None):
-        """Plot pole figures for the retained phases."""
+        """Plot pole figures for the retained phases.
+
+        Parameters
+        ----------
+        vector : array_like, optional
+            Three components of the pole direction.
+
+        Returns
+        -------
+        None
+            Draws the plot without returning a figure handle.
+        """
         return self._analysis().plot_pf(vector=vector)
 
     def plot_ipf_key(self):
-        """Show the crystallographic IPF colour keys."""
+        """Show the crystallographic IPF colour keys.
+
+        Returns
+        -------
+        None
+            Draws the plot without returning a figure handle.
+        """
         return self._analysis().showIPF()
 
     showIPF = plot_ipf_key
 
     def plot_graph(self):
-        """Plot the NetworkX graph for each phase."""
+        """Plot the NetworkX graph for each phase.
+
+        Returns
+        -------
+        None
+            Draws the plot without returning a figure handle.
+        """
         return self._analysis().plot_graph()
 
     def plot_graph_overlay(self, iphase=None, **kwargs):
-        """Overlay grain adjacency on the IPF map."""
+        """Overlay grain adjacency on the IPF map.
+
+        Parameters
+        ----------
+        iphase : int, optional
+            Position in the list of retained phases.
+        **kwargs : object
+            Overlay settings including marker_size, show_ids, save_path and show.
+
+        Returns
+        -------
+        tuple
+            Matplotlib figure and axes containing the plot.
+        """
         return self._analysis().plot_graph_overlay(iphase=iphase, **kwargs)
 
     def measure(self, *, plan=None):
+        """Measure reconstructed profiles under the specified sampling plan.
+
+        Parameters
+        ----------
+        plan : Plan2D, optional
+            Window, censoring, minimum profile size and pair statistics.
+
+        Returns
+        -------
+        Report
+            Profile geometry, contacts and selection for the reconstructed map.
+        """
         from ..analysis import measure
         return measure(self.labels, plan=plan)
 
 
 def _donors(scan, min_phase_fraction):
+    """Find retained donor measurements for omitted phase pixels.
+
+    Parameters
+    ----------
+    scan : Scan
+        Calibrated measurements returned by the EBSD reader.
+    min_phase_fraction : float
+        Minimum measured pixel fraction required to retain a phase.
+
+    Returns
+    -------
+    ndarray
+        Measurement index for each raster position after phase reassignment.
+    """
     from .phase_assignment import nearest_phase_sources
 
     field = scan.orientations
@@ -97,6 +213,26 @@ def segment(scan, *, misorientation_deg=None, backend='orix', min_phase_fraction
     method='local' retains the local connected components algorithm with
     a default minimum phase fraction of zero. It is selected automatically
     for from_samples or a custom crystal backend. It has no graph plots.
+
+    Parameters
+    ----------
+    scan : Scan
+        Calibrated measurements returned by the EBSD reader.
+    misorientation_deg : float, optional
+        Maximum neighbour misorientation in degrees for local segmentation.
+    backend : str or CrystalBackend, optional
+        Crystallographic service instance or the orix backend name.
+    min_phase_fraction : float, optional
+        Minimum measured pixel fraction required to retain a phase.
+    method : str, optional
+        Reconstruction strategy, auto, graph or local.
+    config : EBSDGraphConfig, optional
+        Phase selection, segmentation and grain cleanup settings.
+
+    Returns
+    -------
+    Reconstruction
+        Calibrated labels, source indices and graph result when available.
     """
     if method not in ('auto', 'graph', 'local'):
         raise ValueError("Expected method='auto', 'graph' or 'local'")
@@ -124,7 +260,20 @@ def segment(scan, *, misorientation_deg=None, backend='orix', min_phase_fraction
 
 
 def _from_graph(scan, result):
-    """Map the final legacy pixel ownership to increasing specimen x and y."""
+    """Map the final legacy pixel ownership to increasing specimen x and y.
+
+    Parameters
+    ----------
+    scan : Scan
+        Calibrated measurements returned by the EBSD reader.
+    result : EBSDGraphResult
+        Completed graph analysis including all retained phases.
+
+    Returns
+    -------
+    Reconstruction
+        Labels in specimen coordinates with the original graph attached.
+    """
     graph = result.full_graph
     ebsd = result.ebsd
     source = graph.graph['label_map']
@@ -149,6 +298,24 @@ def _from_graph(scan, result):
 
 
 def _local(scan, misorientation_deg, backend, min_phase_fraction):
+    """Join adjacent pixels by phase and local misorientation.
+
+    Parameters
+    ----------
+    scan : Scan
+        Calibrated measurements returned by the EBSD reader.
+    misorientation_deg : float
+        Maximum neighbour misorientation in degrees for local segmentation.
+    backend : str or CrystalBackend
+        Crystallographic service instance or the orix backend name.
+    min_phase_fraction : float
+        Minimum measured pixel fraction required to retain a phase.
+
+    Returns
+    -------
+    Reconstruction
+        Side-connected labels and donor indices without graph cleanup.
+    """
     if not 0 <= misorientation_deg <= 180 or not 0 <= min_phase_fraction <= 1:
         raise ValueError('Expected an angle in [0,180] and a phase fraction in [0,1]')
     service = get_backend(backend)

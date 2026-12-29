@@ -111,6 +111,23 @@ class Microstructure(object):
             descriptor: Optional[Union[Mapping[str, Any], List[Mapping[str, Any]], str]] = None,
             file: Optional[Union[str, os.PathLike[str]]] = None,
             name: str = 'Microstructure') -> None:
+        """Initialize a microstructure from phase descriptors or a JSON file.
+
+        Parameters
+        ----------
+        descriptor : dict or list, optional
+            Phase descriptors defining grain statistics and RVE dimensions.
+        file : str or pathlib.Path, optional
+            JSON descriptor file used when no descriptor is supplied.
+        name : str, optional
+            Microstructure name used for output files.
+
+        Returns
+        -------
+        None
+            Sets the descriptor and name and initializes the RVE, particle, mesh, geometry and
+            statistics attributes.
+        """
         self.name = name
         self.nphases = None
         self.ngrains = None
@@ -266,6 +283,8 @@ class Microstructure(object):
         -----
         If self.precipit > 0.65, particle overlaps may occur.
         Requires self.rve and self.simbox to be initialized before calling.
+
+        Packing can update the simulation time step and relaxation report on ``simbox``.
         """
         if particle_data is None:
             particle_data = self.rve.particle_data
@@ -291,7 +310,21 @@ class Microstructure(object):
                            relaxation_steps=relaxation_steps)
 
     def voxelize_legacy(self, particles=None, dim=None):
-        """Voxelize using the historical growth/polygon implementation."""
+        """Voxelize using the historical growth/polygon implementation.
+
+        Parameters
+        ----------
+        particles : list, optional
+            Ellipsoid objects representing the particles.
+        dim : array_like, optional
+            Voxel counts along the three box directions.
+
+        Returns
+        -------
+        None
+            Updates the mesh, RVE grid dimensions, grain counts and voxel volume fractions.
+            Previously derived geometry is invalidated.
+        """
         return self.voxelize(particles, dim, method="legacy")
 
     def voxelize(
@@ -337,6 +370,9 @@ class Microstructure(object):
         - Updates `self.mesh`, `self.ngrains`, `self.Ngr`, and `self.vf_vox`.
         - Logs warnings if phase volume fractions do not sum to 1.
         - Removes polyhedral grain geometries (`self.geometry`) after re-meshing to avoid inconsistencies.
+
+        Also updates ``rve.dim``, ``ngrains`` and ``Ngr`` and discards obsolete geometry.
+        Legacy assignment can change the particles' voxel lists.
         """
         if particles is None:
             particles = self.particles
@@ -473,7 +509,6 @@ class Microstructure(object):
             APDs. False retains the legacy box-clipped reconstruction. Image
             geometry requires at least two background cells per direction.
 
-
         Returns
         -------
         None
@@ -483,6 +518,13 @@ class Microstructure(object):
             moment-equivalent SemiAxes, volume-equivalent eqDia and Phase.
             Matrix RVEs store particle Grains and a triangulated Boundary/Surface
             without APD, Background or Partition; matrix volume is in PhaseVolumes.
+
+        Raises
+        ------
+        ValueError
+            If neither an APD nor original ellipsoids are available (run pack
+            first), particles have inner structure, phase metadata is missing,
+            or geometry verification fails.
 
         Notes
         -----
@@ -504,12 +546,7 @@ class Microstructure(object):
         Geometry replaces the prior result only after
         successful construction. Statistics cached for prior geometry are cleared.
 
-        Raises
-        ------
-        ValueError
-            If neither an APD nor original ellipsoids are available (run pack
-            first), particles have inner structure, phase metadata is missing,
-            or geometry verification fails.
+        Updates ``geometry``, ``rve_stats`` and ``rve_stats_labels``.
         """
         particles = getattr(self, 'particles', None) or []
         if any(getattr(p, 'inner', None) is not None for p in particles):
@@ -577,6 +614,18 @@ class Microstructure(object):
         Winding grains are split into compact entities by default; parent IDs,
         phases and existing orientations are retained. split_winding=False raises
         on such grains instead. Splitting requires at least 3 cells per axis.
+
+        Parameters
+        ----------
+        tolerance : float, optional
+            Geometric tolerance for resolving coincident features.
+        split_winding : bool, optional
+            Allow winding parents to be divided into finite entities.
+
+        Returns
+        -------
+        PeriodicGrainGeometry
+            Whole-grain shells with translations and parent information.
         """
         from .periodic_grains import unwrap_periodic_grains
         if self.geometry is None:
@@ -633,8 +682,8 @@ class Microstructure(object):
             all grain-bearing phases are processed. Matrix GRAIN0 is always excluded.
         verbose : bool, default=False
             If True, prints additional information during orientation generation.
-        ebsd_phase_map : dict, optional
-            Passed through kwargs; maps canonical Kanapy phase IDs to EBSD phase
+        **kwargs : object
+            ``ebsd_phase_map`` maps canonical Kanapy phase IDs to EBSD phase
             indices. By default, a matrix occupies phase 0 and grain phase i
             uses EBSD phase i-1; without a matrix, indices are unchanged.
 
@@ -1135,6 +1184,9 @@ class Microstructure(object):
         - For multiphase structures, statistics are calculated per phase.
         - `dual_phase` is deprecated; prefer using `phases`.
 
+        Stores the computed statistics and their labels in ``rve_stats`` and
+        ``rve_stats_labels``.
+
         Examples
         --------
         >>> # Plot all statistics with default settings
@@ -1465,6 +1517,7 @@ class Microstructure(object):
         Returns
         -------
         None
+            Plots the selected section and optionally saves its image.
 
         Examples
         --------
@@ -1793,6 +1846,11 @@ class Microstructure(object):
 
         The files are written in the current working directory. Each particle in
         `self.particles` is included in the output.
+
+        Returns
+        -------
+        None
+            Writes sphere_positions.txt and sphere_weights.txt in the working directory.
 
         Raises
         ------
@@ -2134,14 +2192,7 @@ class Microstructure(object):
         Returns
         -------
         None
-
-        Notes
-        -----
-        Each shared interface triangle is written once, with its normal pointing
-        out of the first grain in its grain pair. Particle–matrix interfaces use
-        outward particle normals. STL discards grain IDs and adjacency; the internal
-        interface network is not generally a closed manifold solid. Coordinates
-        remain in the supplied APD mesh frame and units.
+            Writes the selected interfaces to the STL file.
 
         Raises
         ------
@@ -2150,6 +2201,14 @@ class Microstructure(object):
         ValueError
             If no APD boundary is available, or triangles are degenerate,
             nonfinite or duplicated.
+
+        Notes
+        -----
+        Each shared interface triangle is written once, with its normal pointing
+        out of the first grain in its grain pair. Particle–matrix interfaces use
+        outward particle normals. STL discards grain IDs and adjacency; the internal
+        interface network is not generally a closed manifold solid. Coordinates
+        remain in the supplied APD mesh frame and units.
 
         Examples
         --------
@@ -2198,6 +2257,7 @@ class Microstructure(object):
         Returns
         -------
         None
+            Writes grain center coordinates to the CSV file.
 
         Notes
         -----
@@ -2485,15 +2545,49 @@ class Microstructure(object):
             raise ValueError("hash_length must be a positive integer.")
 
         def _is_numpy_array(value: Any) -> bool:
+            """Recognize array-like data for JSON conversion.
+
+            Parameters
+            ----------
+            value : object
+                Value to inspect or convert.
+
+            Returns
+            -------
+            bool
+                Whether the value exposes shape and list conversion.
+            """
             return hasattr(value, "shape") and hasattr(value, "tolist")
 
         def _is_numpy_scalar(value: Any) -> bool:
+            """Recognize scalar data for JSON conversion.
+
+            Parameters
+            ----------
+            value : object
+                Value to inspect or convert.
+
+            Returns
+            -------
+            bool
+                Whether a non-array value exposes scalar conversion.
+            """
             return hasattr(value, "item") and not _is_numpy_array(value)
 
         def _is_empty(value: Any) -> bool:
             """
             NumPy-safe emptiness check.
             Do not compare arrays using value == [] or value == ''.
+
+            Parameters
+            ----------
+            value : object
+                Value to inspect or convert.
+
+            Returns
+            -------
+            bool
+                True for absent or empty metadata.
             """
             if value is None:
                 return True
@@ -2513,7 +2607,20 @@ class Microstructure(object):
             return False
 
         def _round_sig(value: float, sig: int) -> float:
-            """Round to `sig` significant figures, magnitude-independent."""
+            """Round to `sig` significant figures, magnitude-independent.
+
+            Parameters
+            ----------
+            value : float
+                Number to round.
+            sig : int
+                Number of significant digits to retain.
+
+            Returns
+            -------
+            float
+                Rounded value with the requested precision.
+            """
             if value == 0.0:
                 return 0.0
             return float(f"{value:.{sig}g}")
@@ -2521,6 +2628,16 @@ class Microstructure(object):
         def _make_json_safe(value: Any) -> Any:
             """
             Convert NumPy/Python objects into deterministic JSON-safe values.
+
+            Parameters
+            ----------
+            value : object
+                Value to inspect or convert.
+
+            Returns
+            -------
+            object
+                Nested representation with arrays and scalars converted for JSON.
             """
 
             # NumPy arrays first
@@ -2574,6 +2691,18 @@ class Microstructure(object):
             return value
 
         def _safe_int(value: Any) -> int:
+            """Convert a metadata value to an integer with a zero fallback.
+
+            Parameters
+            ----------
+            value : object
+                Value to inspect or convert.
+
+            Returns
+            -------
+            int
+                Converted integer or zero if conversion fails.
+            """
             try:
                 return int(value)
             except (TypeError, ValueError):
@@ -3102,6 +3231,7 @@ class Microstructure(object):
         Returns
         -------
         None
+            Serializes the microstructure to the pickle file.
         """
         import pickle
 

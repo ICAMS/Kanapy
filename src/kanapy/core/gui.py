@@ -234,6 +234,21 @@ class particle_rve(object):
 
     def __init__(self, app, notebook):
         # define standard parameters
+        """Initialize the tab controls and plotting area.
+
+        Parameters
+        ----------
+        app : object
+            Parent Tk application.
+        notebook : object
+            Tab container hosting the controls.
+
+        Returns
+        -------
+        None
+            Stores application and notebook references and initializes widgets, control
+            variables and microstructure state.
+        """
         self.app = app
         self.ms = None
         self.ms_stats = None
@@ -400,6 +415,11 @@ class particle_rve(object):
         """
         Quit and destroy the particle_rve GUI main window
 
+        Returns
+        -------
+        None
+            Closes the application window.
+
         Notes
         -----
         This method quits the Tkinter application and destroys the main window
@@ -416,6 +436,11 @@ class particle_rve(object):
         *args : tuple
             Optional arguments passed by the tkinter trace callback, not used directly
 
+        Returns
+        -------
+        None
+            Updates the kernel control variable.
+
         Notes
         -----
         If `self.texture_var1` is 'unimodal', `self.kernel_var1` is set to "7.5"
@@ -431,6 +456,11 @@ class particle_rve(object):
         ----------
         *args : tuple
             Optional arguments passed by the tkinter trace callback, not used directly
+
+        Returns
+        -------
+        None
+            Updates the Euler angle control variable.
 
         Notes
         -----
@@ -449,6 +479,11 @@ class particle_rve(object):
             The figure object to be displayed
         plot_type : str
             Type of plot to display, either 'stats' for statistics graph or 'rve' for RVE plot
+
+        Returns
+        -------
+        None
+            Replaces the statistics or RVE canvas with the new plot.
 
         Notes
         -----
@@ -480,6 +515,11 @@ class particle_rve(object):
         """
         Import an EBSD map and extract microstructure parameters
 
+        Returns
+        -------
+        None
+            Stores the imported EBSD data in ``ebsd`` and updates the form.
+
         Notes
         -----
         Opens a file dialog to select an EBSD map with extensions '.ctf' or '.ang'
@@ -501,6 +541,11 @@ class particle_rve(object):
         """
         Save the current microstructure statistics to a file
 
+        Returns
+        -------
+        None
+            Writes the selected statistical parameters to disk.
+
         Notes
         -----
         If `self.ms_stats` is None, a message is shown indicating no stats are available
@@ -518,6 +563,11 @@ class particle_rve(object):
     def reset_act(self):
         """
         Reset all activity-related variables to zero
+
+        Returns
+        -------
+        None
+            Resets volume fraction and fitted diameter and aspect ratio fields.
 
         Notes
         -----
@@ -576,6 +626,11 @@ class particle_rve(object):
         """
         Import statistical data from a JSON file and update GUI variables
 
+        Returns
+        -------
+        None
+            Updates the EBSD and statistics state and fills the input fields.
+
         Notes
         -----
         Opens a file dialog to select a statistics file with '.json' extension
@@ -627,6 +682,11 @@ class particle_rve(object):
         """
         Extract microstructure parameters from the EBSD data and update GUI variables
 
+        Returns
+        -------
+        None
+            Populates grain descriptor and texture controls from the EBSD analysis.
+
         Notes
         -----
         If `self.ebsd` is None, the method does nothing
@@ -670,6 +730,11 @@ class particle_rve(object):
         """
         Plot statistics of the current microstructure descriptors and initialize a new Microstructure object
 
+        Returns
+        -------
+        None
+            Updates ``ms`` and ``ms_stats`` and refreshes the plot canvas.
+
         Notes
         -----
         Will erase the global microstructure object `self.ms` if it exists
@@ -697,6 +762,11 @@ class particle_rve(object):
     def create_and_plot_rve(self):
         """
         Create the RVE from current statistics and plot it along with associated statistics
+
+        Returns
+        -------
+        None
+            Updates ``ms`` and ``ms_stats`` and refreshes the plot canvas.
 
         Notes
         -----
@@ -733,6 +803,12 @@ class particle_rve(object):
     def create_orientation(self):
         """
         Generate grain orientations based on the selected texture and assign them to the RVE
+
+        Returns
+        -------
+        None
+            Creates the model if needed, assigns grain orientations on its mesh and refreshes
+            the display.
 
         Notes
         -----
@@ -771,6 +847,11 @@ class particle_rve(object):
     def export_abq(self):
         """
         Export the RVE mesh to an Abaqus input file
+
+        Returns
+        -------
+        None
+            Creates the model if needed and writes its Abaqus input files.
 
         Notes
         -----
@@ -831,6 +912,21 @@ class cuboid_rve(object):
 
     def __init__(self, app, notebook):
         # define standard parameters
+        """Initialize the tab controls and plotting area.
+
+        Parameters
+        ----------
+        app : object
+            Parent Tk application.
+        notebook : object
+            Tab container hosting the controls.
+
+        Returns
+        -------
+        None
+            Stores application and notebook references and initializes widgets, control
+            variables and microstructure state.
+        """
         self.app = app
         self.ms = None
         self.canvas = None
@@ -901,6 +997,11 @@ class cuboid_rve(object):
         """
         Quit and destroy the cuboid_rve GUI main window
 
+        Returns
+        -------
+        None
+            Closes the application window.
+
         Notes
         -----
         This method terminates the Tkinter application and closes the main window
@@ -917,6 +1018,11 @@ class cuboid_rve(object):
         *args : tuple
           Optional arguments passed by the tkinter trace callback, not used directly
 
+        Returns
+        -------
+        None
+            Updates the kernel control variable.
+
         Notes
         -----
         Sets `kernel_var2` to "7.5" if `texture_var2` is 'unimodal', otherwise sets it to "-"
@@ -932,6 +1038,11 @@ class cuboid_rve(object):
         *args : tuple
           Optional arguments passed by the tkinter trace callback, not used directly
 
+        Returns
+        -------
+        None
+            Updates the Euler angle control variable.
+
         Notes
         -----
         Sets `euler_var2` to "0.0, 45.0, 0.0" if `texture_var2` is 'unimodal', otherwise sets it to "-"
@@ -946,6 +1057,11 @@ class cuboid_rve(object):
         ----------
         fig : matplotlib.figure.Figure
           The figure object representing the cuboid RVE to display
+
+        Returns
+        -------
+        None
+            Replaces the displayed cuboid canvas.
 
         Notes
         -----
@@ -967,6 +1083,12 @@ class cuboid_rve(object):
     def create_cubes_and_plot(self):
         """
         Create a microstructure object with cuboid grains and plot the RVE
+
+        Returns
+        -------
+        None
+            Sets ``ms`` and its descriptor, box, mesh, grain counts and grain and phase
+            assignments.
 
         Notes
         -----
@@ -1030,6 +1152,12 @@ class cuboid_rve(object):
         """
         Create grain orientations for the cuboid RVE based on texture descriptors
 
+        Returns
+        -------
+        None
+            Creates the model if needed, assigns grain orientations on its mesh and refreshes
+            the display.
+
         Notes
         -----
         Supports 'unimodal' textures with user-specified kernel and Euler angles
@@ -1063,6 +1191,11 @@ class cuboid_rve(object):
     def export_abq(self):
         """
         Export the cuboid RVE mesh to an Abaqus input file
+
+        Returns
+        -------
+        None
+            Creates the model if needed and writes its Abaqus input files.
 
         Notes
         -----

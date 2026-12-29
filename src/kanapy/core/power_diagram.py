@@ -50,6 +50,29 @@ class AnisotropicPowerDiagram:
 
     def __init__(self, centers, matrices, box_size, target_volumes=None,
                  grain_ids=None, periodic=False):
+        """Initialize the anisotropic power diagram and its grain weights.
+
+        Parameters
+        ----------
+        centers : ndarray
+            Grain centre coordinates with three columns.
+        matrices : ndarray
+            One positive definite quadratic form per grain.
+        box_size : array_like
+            Physical box lengths along x, y and z.
+        target_volumes : array_like, optional
+            Requested physical grain volumes.
+        grain_ids : array_like, optional
+            Grain identifiers in the order of the associated data.
+        periodic : bool, optional
+            Apply periodic boundary conditions along all three axes.
+
+        Returns
+        -------
+        None
+            Stores grain IDs, centers, metric matrices, target volumes, weights and box
+            settings and initializes the periodic image cache.
+        """
         self.centers = np.array(centers, dtype=float, copy=True)
         self.matrices = np.array(matrices, dtype=float, copy=True)
         self.box_size = np.array(box_size, dtype=float, copy=True)
@@ -107,6 +130,20 @@ class AnisotropicPowerDiagram:
         Kanapy surface points use ROW vectors ``local @ rotation_matrix``;
         consequently the matching metric is R.T @ diag(axes**-2) @ R.
         This is morphological orientation, not crystallographic orientation.
+
+        Parameters
+        ----------
+        particles : list
+            Ellipsoid objects representing the particles.
+        box_size : array_like
+            Physical box lengths along x, y and z.
+        periodic : bool, optional
+            Apply periodic boundary conditions along all three axes.
+
+        Returns
+        -------
+        AnisotropicPowerDiagram
+            Diagram with metrics and volume targets derived from the particles.
         """
         real = [p for p in particles if p.duplicate is None]
         if not real:
@@ -128,7 +165,20 @@ class AnisotropicPowerDiagram:
         return diagram
 
     def costs(self, points, weighted=True):
-        """Evaluate continuous costs; output shape is (number of points, grains)."""
+        """Evaluate continuous costs; output shape is (number of points, grains).
+
+        Parameters
+        ----------
+        points : array_like
+            Point coordinates with xyz in the final dimension.
+        weighted : bool, optional
+            Subtract the current grain weights from the quadratic costs.
+
+        Returns
+        -------
+        ndarray
+            Cost matrix indexed by query point and grain.
+        """
         points = np.asarray(points, dtype=float)
         if points.ndim != 2 or points.shape[1] != 3 or not np.all(np.isfinite(points)):
             raise ValueError("points must be a finite array of shape (m, 3)")
@@ -146,7 +196,18 @@ class AnisotropicPowerDiagram:
         return values
 
     def labels(self, points):
-        """Return original grain IDs; exact ties use the first grain."""
+        """Return original grain IDs; exact ties use the first grain.
+
+        Parameters
+        ----------
+        points : array_like
+            Point coordinates with xyz in the final dimension.
+
+        Returns
+        -------
+        ndarray
+            Winning grain ID for each query point.
+        """
         return self.grain_ids[np.argmin(self.costs(points), axis=1)]
 
     def background_mesh(self, resolution=10, *, batch_size=8192):
@@ -154,6 +215,18 @@ class AnisotropicPowerDiagram:
 
         Resolution counts Cartesian cells per direction (integer or 3-tuple).
         This is an intermediate reconstruction mesh, not a grain-conforming mesh.
+
+        Parameters
+        ----------
+        resolution : int or tuple, optional
+            Number of subdivisions along each box direction.
+        batch_size : int, optional
+            Maximum number of points evaluated together.
+
+        Returns
+        -------
+        APDBackgroundMesh
+            Tetrahedra and nodal costs on the regular grid.
         """
         from .apd_mesh import build_background_mesh
         return build_background_mesh(self, resolution, batch_size=batch_size)
@@ -168,6 +241,11 @@ class AnisotropicPowerDiagram:
         the temporary image IDs back to the original seeds and lattice vectors.
         Sampling uses the fundamental tile; translating its image-owned pieces
         reconstructs central cells without imposing physical box caps.
+
+        Returns
+        -------
+        AnisotropicPowerDiagram
+            Expanded nonperiodic diagram with image translations and parent IDs.
         """
         if not self.periodic:
             raise ValueError('Image-layer construction requires a periodic APD')
@@ -194,17 +272,54 @@ class AnisotropicPowerDiagram:
 
         See :func:`kanapy.core.power_diagram_diagnostics.check_topology` for
         controls, report contents, and limitations. Does not modify this diagram.
+
+        Parameters
+        ----------
+        **kwargs : object
+            Sampling and refinement arguments for check_topology.
+
+        Returns
+        -------
+        APDTopologyReport
+            Candidate contacts and local topology diagnostics.
         """
         from .power_diagram_diagnostics import check_topology
         return check_topology(self, **kwargs)
 
     def _sample_points(self, n_samples, seed):
+        """Generate scrambled Sobol points for estimating grain volumes.
+
+        Parameters
+        ----------
+        n_samples : int
+            Number of Sobol samples, a positive power of two.
+        seed : int
+            Seed controlling the random sequence.
+
+        Returns
+        -------
+        ndarray
+            Low-discrepancy sample points scaled to the simulation box.
+        """
         if not isinstance(n_samples, (int, np.integer)) or n_samples < 2 or n_samples & (n_samples - 1):
             raise ValueError("n_samples must be a power of two, at least 2")
         return qmc.Sobol(3, scramble=True, seed=seed).random_base2(int(n_samples).bit_length() - 1) * self.box_size
 
     def estimate_volumes(self, n_samples=32768, seed=1):
-        """Independent Sobol estimate, not exact integration of the cells."""
+        """Independent Sobol estimate, not exact integration of the cells.
+
+        Parameters
+        ----------
+        n_samples : int, optional
+            Number of Sobol samples, a positive power of two.
+        seed : int, optional
+            Seed controlling the random sequence.
+
+        Returns
+        -------
+        ndarray
+            Estimated physical volumes in grain order.
+        """
         points = self._sample_points(n_samples, seed)
         counts = np.zeros(len(self.centers), dtype=int)
         for start in range(0, len(points), 8192):
@@ -218,6 +333,26 @@ class AnisotropicPowerDiagram:
         Returns training-sample errors and optimizer status separately. Check
         ``estimate_volumes`` with another seed for quadrature error. Memory is
         O(n_samples * grains); fitting does not enforce topology or shape moments.
+
+        Parameters
+        ----------
+        n_samples : int, optional
+            Number of Sobol samples, a positive power of two.
+        seed : int, optional
+            Seed controlling the random sequence.
+        tolerance : float, optional
+            Volume fitting convergence tolerance.
+        maxiter : int, optional
+            Maximum optimizer iterations.
+
+        Returns
+        -------
+        dict
+            Convergence status, fitted volumes and residuals.
+
+        Notes
+        -----
+        Updates the diagram's ``weights`` during fitting.
         """
         if not np.isfinite(tolerance) or tolerance <= 0 or maxiter < 1:
             raise ValueError("tolerance and maxiter must be positive")
@@ -227,6 +362,18 @@ class AnisotropicPowerDiagram:
         target = self.target_volumes / self.volume
 
         def objective(free_weights):
+            """Evaluate the sampled volume-fitting objective.
+
+            Parameters
+            ----------
+            free_weights : array_like
+                Independent grain weights with the final gauge fixed.
+
+            Returns
+            -------
+            tuple
+                Scalar fitting objective and gradient in the free weights.
+            """
             weights = np.r_[free_weights, 0.0]
             scores = base - weights
             owners = np.argmin(scores, axis=1)
@@ -268,6 +415,16 @@ class AnisotropicPowerDiagram:
         Complexity grows with resolution and the number of locally competing
         grains. Non-generic coincident interfaces are not resolved as isolated
         triple curves. No periodic self-image junctions are reported.
+
+        Parameters
+        ----------
+        resolution : int or tuple, optional
+            Number of subdivisions along each box direction.
+
+        Returns
+        -------
+        JunctionNetwork
+            Junction segments, grain tuples and higher-order vertices.
         """
         if not isinstance(resolution, (int, np.integer)) or resolution < 2:
             raise ValueError("resolution must be an integer >= 2")
@@ -362,7 +519,28 @@ class AnisotropicPowerDiagram:
                                boundary, r)
 
     def plot_slice(self, axis=2, position=None, resolution=240, ax=None):
-        """Plot a section of the continuous diagram; no voxel mesh is created."""
+        """Plot a section of the continuous diagram; no voxel mesh is created.
+
+        Parameters
+        ----------
+        axis : int, optional
+            Coordinate axis normal to the section.
+        position : float, optional
+            Plane coordinate along the selected axis.
+        resolution : int, optional
+            Sampling resolution of the section.
+        ax : Axes, optional
+            Matplotlib axes to draw on.
+
+        Returns
+        -------
+        Axes
+            Matplotlib axes containing the labelled section.
+
+        Notes
+        -----
+        Adds plot elements to the supplied axes.
+        """
         import matplotlib.pyplot as plt
         from matplotlib.colors import BoundaryNorm
 
@@ -387,7 +565,26 @@ class AnisotropicPowerDiagram:
         return ax
 
     def plot_junctions(self, network, ax=None, ellipsoids=False):
-        """Plot triple segments, >=4-grain vertices, and box crossings separately."""
+        """Plot triple segments, >=4-grain vertices, and box crossings separately.
+
+        Parameters
+        ----------
+        network : JunctionNetwork
+            Junction segments and vertices to render.
+        ax : Axes, optional
+            Matplotlib axes to draw on.
+        ellipsoids : bool, optional
+            Include the source ellipsoids in the view.
+
+        Returns
+        -------
+        Axes
+            Matplotlib axes containing the junction network.
+
+        Notes
+        -----
+        Adds plot elements to the supplied axes.
+        """
         import matplotlib.pyplot as plt
         from mpl_toolkits.mplot3d.art3d import Line3DCollection
 
@@ -425,13 +622,44 @@ class AnisotropicPowerDiagram:
 
 
 def _merge_points(points, box_size, labels=None):
-    """Merge numerically identical endpoints, retaining all incident grain IDs."""
+    """Merge numerically identical endpoints, retaining all incident grain IDs.
+
+    Parameters
+    ----------
+    points : array_like
+        Point coordinates with xyz in the final dimension.
+    box_size : array_like
+        Physical box lengths along x, y and z.
+    labels : iterable, optional
+        Grain associations for each candidate point.
+
+    Returns
+    -------
+    tuple
+        Unique coordinates and combined labels.
+    """
     points = np.array(points).reshape(-1, 3)
     if not len(points):
         return points, []
     parents = list(range(len(points)))
 
     def root(i):
+        """Find the representative of an equivalence class.
+
+        Parameters
+        ----------
+        i : int
+            Index in the local disjoint-set forest.
+
+        Returns
+        -------
+        int
+            Representative index of the connected component.
+
+        Notes
+        -----
+        Compresses the visited paths in the parent array.
+        """
         while parents[i] != i:
             parents[i] = parents[parents[i]]
             i = parents[i]

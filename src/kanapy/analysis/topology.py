@@ -20,6 +20,20 @@ def grain_neighborhoods(labels, dx=1., dy=1.):
     Locations are (row, column) in pixel-centre coordinates, offset by 0.5.
     The raster cannot resolve five-way intersections or distinguish a four-way
     intersection from two sufficiently close triple points.
+
+    Parameters
+    ----------
+    labels : ndarray
+        Two-dimensional grain labels with zero for invalid pixels.
+    dx : float, optional
+        Physical spacing along the first array axis.
+    dy : float, optional
+        Physical spacing along the second array axis.
+
+    Returns
+    -------
+    dict
+        Grain areas, contact lengths, degrees, censored IDs and junction statistics.
     """
     a = np.asarray(labels)
     if a.ndim != 2 or not a.size or a.dtype.kind not in 'iu' or np.any(a < 0):
@@ -45,6 +59,18 @@ def grain_neighborhoods(labels, dx=1., dy=1.):
     degree = {g: len(adjacent) for g, adjacent in neighbors.items()}
 
     def summary(grains):
+        """Summarize the neighbour counts for a grain subset.
+
+        Parameters
+        ----------
+        grains : iterable
+            Grain IDs included in this population.
+
+        Returns
+        -------
+        dict
+            Counts and degree distribution of the selected grains.
+        """
         d = np.array([degree[g] for g in grains])
         sizes = np.array([area[g] for g in grains])
         return dict(count=len(grains), histogram=dict(sorted(Counter(d.tolist()).items())),

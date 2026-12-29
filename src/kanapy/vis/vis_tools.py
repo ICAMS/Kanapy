@@ -77,6 +77,18 @@ def plot_ori(
     # Size/alpha scaling (stable)
     # -----------------------------
     def size_alpha(n: int) -> Tuple[float, float]:
+        """Scale pole figure markers with the sample count.
+
+        Parameters
+        ----------
+        n : int
+            Number of poles to display.
+
+        Returns
+        -------
+        tuple
+            Marker size and opacity chosen for the population.
+        """
         scf = 1.0 / np.sqrt(max(int(n), 1))
         size = float(np.clip(250.0 * scf, 0.25, 25.0))
         alpha = float(np.clip(4.0 * scf, 0.05, 0.50))
@@ -150,13 +162,6 @@ def plot_snapshots_voxel(
     """
     Plot multiple snapshots side-by-side as voxel volumes using PyVista ImageData.
 
-    Notes
-    -----
-    - Voxels are placed by voxel_index [i,j,k] (1-based).
-    - For a NumPy volume vol[i,j,k], VTK ImageData expects flattening with order="F".
-    - `grain_id` is rendered via deterministic per-id RGB for strong categorical separation.
-    - `ipf_rgb` uses per-voxel RGB stored in JSON.
-
     Parameters
     ----------
     json_path
@@ -172,6 +177,26 @@ def plot_snapshots_voxel(
         If plotter is None, creates a new plotter sized (1, len(snapshot_ids)).
     show
         If True, calls plotter.show().
+    window_size : tuple, optional
+        Width and height of the rendering window in pixels.
+    show_edges : bool, optional
+        Draw voxel edges.
+    lighting : bool, optional
+        Enable scene lighting.
+
+    Returns
+    -------
+    tuple
+        PyVista plotter and resolved snapshot indices.
+
+    Notes
+    -----
+    - Voxels are placed by voxel_index [i,j,k] (1-based).
+    - For a NumPy volume vol[i,j,k], VTK ImageData expects flattening with order="F".
+    - `grain_id` is rendered via deterministic per-id RGB for strong categorical separation.
+    - `ipf_rgb` uses per-voxel RGB stored in JSON.
+
+    Populates the selected panels of the plotter when one is supplied.
     """
     json_path = Path(json_path)
     data = json.loads(json_path.read_text())
@@ -181,6 +206,18 @@ def plot_snapshots_voxel(
         raise ValueError("Expected data['microstructure'] to be a non-empty list of snapshots.")
 
     def resolve_index(i: int) -> int:
+        """Resolve the index against the available snapshots.
+
+        Parameters
+        ----------
+        i : int
+            Requested snapshot index, allowing negative offsets from the end.
+
+        Returns
+        -------
+        int
+            Valid nonnegative snapshot index.
+        """
         ii = i if i >= 0 else len(micro) + i
         if ii < 0 or ii >= len(micro):
             raise IndexError(f"Snapshot index {i} resolves to {ii}, out of range [0,{len(micro) - 1}].")
@@ -190,10 +227,34 @@ def plot_snapshots_voxel(
 
     # Deterministic per grain_id RGB (stable across runs and snapshots)
     def gid_to_rgb(gid: int) -> np.ndarray:
+        """Choose a reproducible grain colour.
+
+        Parameters
+        ----------
+        gid : int
+            Grain identifier used as the colour seed.
+
+        Returns
+        -------
+        ndarray
+            Deterministic RGB triple for the grain.
+        """
         rng = np.random.default_rng(int(gid))
         return rng.uniform(0.20, 0.95, size=3).astype(float)
 
     def build_grid(snap: dict) -> pv.ImageData:
+        """Create a uniform display grid from one snapshot.
+
+        Parameters
+        ----------
+        snap : dict
+            Microstructure snapshot containing grid and state data.
+
+        Returns
+        -------
+        object
+            PyVista image grid with the selected voxel values.
+        """
         vox = snap.get("voxels", [])
         if not isinstance(vox, list) or len(vox) == 0:
             raise ValueError("Snapshot has no voxels.")
@@ -294,16 +355,47 @@ def compare_two_snapshots_voxel(
     (same mapping as plot_snapshots_voxel) to guarantee consistent colors across
     different rows/panels.
 
-    Assumptions
+    Parameters
     ----------
+    json_path : str or pathlib.Path
+        Path to the microstructure JSON file.
+    snap_a : int
+        Index of the left snapshot.
+    snap_b : int
+        Index of the right snapshot.
+    color_by : str, optional
+        Voxel field controlling the display colours.
+    prefer_undeformed_for_b : bool, optional
+        Prefer an undeformed grid for the second snapshot.
+    plotter : object, optional
+        Existing PyVista plotter to populate.
+    row : int, optional
+        Subplot row.
+    col0 : int, optional
+        First subplot column.
+    show : bool, optional
+        Display the completed plot interactively.
+    window_size : tuple, optional
+        Width and height of the rendering window in pixels.
+    show_edges : bool, optional
+        Draw voxel edges.
+    lighting : bool, optional
+        Enable scene lighting.
+
+    Returns
+    -------
+    tuple
+        PyVista plotter and the pair of resolved snapshot indices.
+
+    Assumptions
+    -----------
     - voxel_index is 1-based [i, j, k]
     - Your JSON voxel ordering is C-order (k fastest): [1,1,1], [1,1,2], ...
       Therefore, we flatten volumes with order="C" to match that convention.
 
-    Returns
-    -------
-    plotter : pv.Plotter
-    (ia, ib) : tuple[int, int]
+    Notes
+    -----
+    Populates the selected panels of the plotter when one is supplied.
     """
     json_path = Path(json_path)
     data = json.loads(json_path.read_text())
@@ -315,6 +407,20 @@ def compare_two_snapshots_voxel(
     # Define title helper
     # ----------------------------
     def _title_for_snap(idx: int, snap: dict) -> str:
+        """Format the panel title.
+
+        Parameters
+        ----------
+        idx : int
+            Index shown in the panel heading.
+        snap : dict
+            Microstructure snapshot containing grid and state data.
+
+        Returns
+        -------
+        str
+            Title with the snapshot index, time and grid status.
+        """
         t = snap.get("time", "NA")
         status = str(snap.get("grid", {}).get("status", "")).strip().lower()
 
@@ -326,6 +432,18 @@ def compare_two_snapshots_voxel(
     # Resolve index helper
     # ----------------------------
     def resolve_index(i: int) -> int:
+        """Resolve the index against the available snapshots.
+
+        Parameters
+        ----------
+        i : int
+            Requested snapshot index, allowing negative offsets from the end.
+
+        Returns
+        -------
+        int
+            Valid nonnegative snapshot index.
+        """
         ii = i if i >= 0 else len(micro) + i
         if ii < 0 or ii >= len(micro):
             raise IndexError(f"Snapshot index {i} resolves to {ii}, out of range [0,{len(micro) - 1}].")
@@ -338,6 +456,18 @@ def compare_two_snapshots_voxel(
     # Ensure B is the UNDEFORMED snapshot at same time (regridded)
     # ----------------------------
     def is_undeformed(snap: Mapping) -> bool:
+        """Check whether a snapshot uses an undeformed grid.
+
+        Parameters
+        ----------
+        snap : dict
+            Microstructure snapshot containing grid and state data.
+
+        Returns
+        -------
+        bool
+            True when the snapshot is marked undeformed.
+        """
         st = str(snap.get("grid", {}).get("status", "")).strip().lower()
         return st == "undeformed"
 
@@ -361,6 +491,18 @@ def compare_two_snapshots_voxel(
     # Deterministic per-grain RGB (same as plot_snapshots_voxel)
     # ----------------------------
     def gid_to_rgb(gid: int) -> np.ndarray:
+        """Choose a reproducible grain colour.
+
+        Parameters
+        ----------
+        gid : int
+            Grain identifier used as the colour seed.
+
+        Returns
+        -------
+        ndarray
+            Deterministic RGB triple for the grain.
+        """
         rng = np.random.default_rng(int(gid))
         return rng.uniform(0.20, 0.95, size=3).astype(float)
 
@@ -368,6 +510,18 @@ def compare_two_snapshots_voxel(
     # Scalar extraction
     # ----------------------------
     def extract_scalar(vox: list[dict]) -> np.ndarray:
+        """Extract the active colour field from voxel records.
+
+        Parameters
+        ----------
+        vox : list
+            Voxel records for the selected snapshot.
+
+        Returns
+        -------
+        ndarray
+            Values of the requested voxel field.
+        """
         if color_by == "grain_id":
             return np.asarray([v["grain_id"] for v in vox], dtype=np.int64)
 
@@ -385,6 +539,20 @@ def compare_two_snapshots_voxel(
     # Build grid
     # ----------------------------
     def build_grid(snap: dict, field_name: str) -> pv.ImageData:
+        """Prepare one panel of the voxel comparison.
+
+        Parameters
+        ----------
+        snap : dict
+            Microstructure snapshot containing grid and state data.
+        field_name : str
+            Cell data array name in the PyVista grid.
+
+        Returns
+        -------
+        object
+            Uniform image grid with named voxel data.
+        """
         vox = snap.get("voxels", [])
         if not isinstance(vox, list) or len(vox) == 0:
             raise ValueError("Snapshot has no voxels.")

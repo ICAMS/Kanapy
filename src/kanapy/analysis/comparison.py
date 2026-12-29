@@ -6,11 +6,27 @@ from scipy.special import i0e, i1e
 from scipy.optimize import brentq
 from scipy.stats import wasserstein_distance
 
-from .grain_statistics import ebsd_target, inverse_cdf, native_target
+from .grain_statistics import axis_measures, ebsd_target, inverse_cdf, native_target
 from .geometry import Report, measure
 
 
 def _rows(reports, name, phase):
+    """Collect valid observations of one descriptor.
+
+    Parameters
+    ----------
+    reports : iterable
+        Measurement reports to pool.
+    name : str
+        Numeric report attribute to extract.
+    phase : int
+        Restrict measurements to this phase ID, or use all phases when omitted.
+
+    Returns
+    -------
+    ndarray
+        Selected finite values pooled across reports.
+    """
     values = []
     for report in reports:
         mask = report.selected
@@ -24,6 +40,22 @@ def _rows(reports, name, phase):
 
 
 def _compare(reference, samples, phase):
+    """Compare selected measurements within one phase or across phases.
+
+    Parameters
+    ----------
+    reference : Report
+        Observed population.
+    samples : iterable
+        Reports of the candidate population.
+    phase : int
+        Restrict measurements to this phase ID, or use all phases when omitted.
+
+    Returns
+    -------
+    dict
+        Support counts and distribution discrepancies for the requested phase.
+    """
     result = {}
     for key in ('diameter', 'aspect', 'tilt', 'degrees'):
         x, y = _rows([reference], key, phase), _rows(samples, key, phase)
@@ -49,6 +81,20 @@ def compare(observed, candidate, *, plan=None):
     Pool selected profiles within a realization. Call once per independent
     realization for uncertainty estimates. W1 uses natural logarithms.
     Unsupported metrics return NaN with their support counts.
+
+    Parameters
+    ----------
+    observed : Report
+        Reference profile or grain measurements.
+    candidate : Report or iterable
+        One measured population or several parallel sections.
+    plan : Plan2D, optional
+        Window, censoring, minimum profile size and pair statistics.
+
+    Returns
+    -------
+    dict
+        Sample counts, distribution errors and available phase and correlation metrics.
     """
     samples = (candidate,) if isinstance(candidate, Report) else tuple(candidate)
     if not samples or any(r.dimension != observed.dimension or r.unit != observed.unit for r in samples):
@@ -93,8 +139,51 @@ def infer_3d(report, *, model='log_moment', depth_power=0., phase_id=None,
     Diameter bounds and returned target lengths are in micrometres. The
     measured plane defines the local xy frame. An unresolved tilt sample
     yields a uniform law. Concentration is capped at 1e4 for aligned axes.
+
+    Parameters
+    ----------
+    report : Report
+        Planar measurements with profile selection and map calibration.
+    model : str, optional
+        Stereological model, currently log_moment.
+    depth_power : float, optional
+        Exponent of the aspect ratio for the out-of-plane axis, from zero to one.
+    phase_id : int, optional
+        Restrict measurements to this phase ID, or use all phases when omitted.
+    diameter_bounds : tuple, optional
+        Lower and upper 3D equivalent diameters in micrometres.
+    aspect_bounds : tuple, optional
+        Lower and upper bounds on the 3D major/minor ratio.
+
+    Returns
+    -------
+    dict
+        Inferred 3D laws with the original profile fit and measurement metadata.
     """
-    if report.dimension != 2 or model != 'log_moment':
+    if model != 'log_moment':
+        raise ValueError('Expected a planar report and log_moment model')
+    diameter, aspect, tilt, metadata = _fit_profiles(report, phase_id)
+    target = ebsd_target(diameter, aspect, tilt, diameter_bounds, aspect_bounds, depth_power)
+    target['provenance'].update(metadata)
+    return target
+
+
+def _fit_profiles(report, phase_id):
+    """Fit a selected planar population in micrometres.
+
+    Parameters
+    ----------
+    report : Report
+        Planar measurements with profile selection and map calibration.
+    phase_id : int
+        Restrict measurements to this phase ID, or use all phases when omitted.
+
+    Returns
+    -------
+    tuple
+        Diameter and aspect lognormal fits, axial tilt law and selection metadata.
+    """
+    if report.dimension != 2:
         raise ValueError('Expected a planar report and log_moment model')
     if phase_id is None and report.phase_ids is not None and np.unique(report.phase_ids).size > 1:
         raise ValueError('Select a phase_id for inference from a multiphase map')
@@ -111,20 +200,45 @@ def infer_3d(report, *, model='log_moment', depth_power=0., phase_id=None,
         kappa = brentq(lambda k: i1e(k)/i0e(k)-abs(moment), 0., bound)
 
     def log_params(x):
+        """Fit an unshifted lognormal law by log moments.
+
+        Parameters
+        ----------
+        x : array_like
+            Positive number-weighted measurements.
+
+        Returns
+        -------
+        list
+            Log standard deviation, zero location and geometric mean.
+        """
         return [np.log(x).std(), 0., np.exp(np.log(x).mean())]
 
-    target = ebsd_target(log_params(d), log_params(r), [kappa, np.angle(moment)],
-                         diameter_bounds, aspect_bounds, depth_power)
-    target['provenance'].update(profile_count=len(d), tilt_count=len(tilt),
-                                plane_basis=report.image.basis.tolist(),
-                                min_pixels=report.topology['min_pixels'],
-                                censor=report.topology['censor'],
-                                phase_id=None if phase_id is None else int(phase_id))
-    return target
+    metadata = dict(profile_count=len(d), tilt_count=len(tilt),
+                    plane_basis=report.image.basis.tolist(),
+                    min_pixels=report.topology['min_pixels'],
+                    censor=report.topology['censor'],
+                    phase_id=None if phase_id is None else int(phase_id))
+    return log_params(d), log_params(r), [kappa, np.angle(moment)], metadata
 
 
 def _target_curve(target, key, density):
-    """Condition the continuous laws on their physical support."""
+    """Condition the continuous laws on their physical support.
+
+    Parameters
+    ----------
+    target : dict
+        Number-weighted three-dimensional target laws and provenance.
+    key : str
+        Descriptor to evaluate, diameter, aspect or tilt.
+    density : bool
+        Evaluate densities instead of cumulative probabilities.
+
+    Returns
+    -------
+    tuple
+        Abscissae and ordinates, with None for a density point mass.
+    """
     from scipy.stats import lognorm, vonmises
     from .grain_statistics import _interval, _mass
 
@@ -161,6 +275,20 @@ def _target_curve(target, key, density):
 
 
 def _grain_groups(models, unit):
+    """Normalize the grain populations used for plotting.
+
+    Parameters
+    ----------
+    models : object
+        Native RVE, 3D report or mapping of labels to either.
+    unit : str
+        Required length unit of the target.
+
+    Returns
+    -------
+    list
+        Legend labels paired with compatible report groups.
+    """
     if not isinstance(models, Mapping):
         models = {'Model': models}
     if not models:
@@ -188,6 +316,24 @@ def plot_comparison(observed, candidate, *, kind='cdf', bins='auto', target_dime
     With kind='density', empirical histograms share bin edges per panel.
     bins accepts a positive integer or a NumPy bin selection rule.
     Neighbours use unit bins. Tilt densities are per degree.
+
+    Parameters
+    ----------
+    observed : object
+        Reference report, native RVE or labelled mapping of RVEs.
+    candidate : object
+        Section reports, measured reference or target distribution.
+    kind : str, optional
+        Plot cumulative fractions (cdf) or normalized density (density).
+    bins : int or str, optional
+        Histogram bin count or NumPy bin selection rule.
+    target_dimension : int, optional
+        Select the stored planar fit (2) or native laws (3).
+
+    Returns
+    -------
+    tuple
+        Matplotlib figure and axes containing the plot.
     """
     import matplotlib.pyplot as plt
 
@@ -198,6 +344,9 @@ def plot_comparison(observed, candidate, *, kind='cdf', bins='auto', target_dime
                         (isinstance(bins, (int, np.integer)) and bins > 0)):
         raise ValueError('Expected a positive bin count or a histogram bin rule')
     target = None
+    from .parameters import MicrostructureParameters
+    if isinstance(candidate, MicrostructureParameters):
+        candidate = candidate.to_target()
     if isinstance(candidate, Mapping):
         target = candidate
         unit = target['provenance']['length_unit']
@@ -234,7 +383,11 @@ def plot_comparison(observed, candidate, *, kind='cdf', bins='auto', target_dime
                   tilt='Axial tilt (°)', degrees='Neighbours')
     fig, axes = plt.subplots(1, 3, figsize=(11, 3.6), sharey=not density, layout='constrained')
     for ax, key in zip(axes, names):
-        if target is not None:
+        series = [(label, _rows(reports, key, None)) for label, reports in groups]
+        if target is not None and 'axis_lengths' in target and key != 'tilt':
+            values = axis_measures(target)[int(key == 'aspect')]
+            series.insert(0, ('Target (3D)', values))
+        elif target is not None:
             x, y = _target_curve(target, key, density)
             style = dict(color='0.2', linestyle='--', linewidth=2)
             label = f'Target ({dimension}D)'
@@ -242,7 +395,6 @@ def plot_comparison(observed, candidate, *, kind='cdf', bins='auto', target_dime
                 ax.axvline(x[0], label=label+' point mass', **style)
             else:
                 ax.plot(x, y, label=label, **style)
-        series = [(label, _rows(reports, key, None)) for label, reports in groups]
         if key == 'tilt':
             series = [(label, np.degrees(x)) for label, x in series]
         if density:
@@ -285,6 +437,18 @@ def sampling_errors(rve, labels):
 
     Missing grains retain their exact volume with a zero sampled volume.
     Signed residuals are sampled minus native in the cube of the domain unit.
+
+    Parameters
+    ----------
+    rve : RVE
+        Native voxel or tetrahedral model.
+    labels : ndarray
+        Integer grain IDs on a full-domain xyz raster.
+
+    Returns
+    -------
+    dict
+        Native and sampled volumes, residuals, lost grains and phase totals.
     """
     labels = np.asarray(labels)
     if labels.ndim != 3 or labels.dtype.kind not in 'iu' or labels.size == 0:

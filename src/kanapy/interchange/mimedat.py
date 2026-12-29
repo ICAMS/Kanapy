@@ -14,6 +14,13 @@ import numpy as np
 
 @lru_cache(maxsize=1)
 def _validator():
+    """Load the MiMeDat microstructure schema.
+
+    Returns
+    -------
+    Draft202012Validator
+        Validator compiled from the bundled microstructure schema.
+    """
     from jsonschema import Draft202012Validator
     schema = json.loads(files(__package__).joinpath('Microstructure_Module.json').read_text('utf8'))
     Draft202012Validator.check_schema(schema)
@@ -21,7 +28,18 @@ def _validator():
 
 
 def validate(states):
-    """Check schema and reference-grid consistency for Kanapy snapshot arrays."""
+    """Check schema and reference-grid consistency for Kanapy snapshot arrays.
+
+    Parameters
+    ----------
+    states : list
+        Snapshot records with grid, grain and voxel data.
+
+    Returns
+    -------
+    None
+        Successful validation leaves the inputs unchanged.
+    """
     error = next(_validator().iter_errors(states), None)
     if error is not None:
         raise ValueError(f'{error.json_path}: {error.message}')
@@ -77,6 +95,24 @@ def snapshots(rve, *, time, shape=None, orientations=None, voxel_orientations=No
     Voxels are numbered from one in xyz C order. Optional local rotations
     have shape ``(*shape, 3)`` in the same angle convention as grain assignments.
     Use validate() on serialized arrays for the full offline schema audit.
+
+    Parameters
+    ----------
+    rve : RVE
+        Native voxel or tetrahedral model.
+    time : float
+        Physical time assigned to the snapshot.
+    shape : array_like, optional
+        Numbers of grid cells along x, y and z.
+    orientations : OrientationAssignment, optional
+        Grain orientations indexed by grain and phase ID.
+    voxel_orientations : ndarray, optional
+        Per-voxel Euler triplets on the sampling grid.
+
+    Returns
+    -------
+    list
+        Single validated snapshot with calibrated grid and indexed grain records.
     """
     if isinstance(time, bool) or not isinstance(time, Real) or not np.isfinite(time) or time < 0:
         raise ValueError('Expected nonnegative finite time')

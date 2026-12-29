@@ -10,6 +10,24 @@ if TYPE_CHECKING:
 
 
 def _array(value, shape, *, integer=False, minimum=None):
+    """Validate shape, type and finiteness before copying an array.
+
+    Parameters
+    ----------
+    value : array_like
+        Input values to validate.
+    shape : tuple
+        Required array dimensions.
+    integer : bool, optional
+        Require integer entries.
+    minimum : float, optional
+        Inclusive lower limit for each entry.
+
+    Returns
+    -------
+    ndarray
+        Read-only copy in the contract's numeric dtype.
+    """
     a = np.asarray(value)
     if a.shape != shape or a.dtype.kind not in ('iu' if integer else 'iuf'):
         raise ValueError(f'Expected numeric array of shape {shape}, got {a.shape}')
@@ -23,6 +41,18 @@ def _array(value, shape, *, integer=False, minimum=None):
 
 
 def _unit(value):
+    """Normalize the length unit.
+
+    Parameters
+    ----------
+    value : str
+        Length symbol in micrometres, millimetres or metres.
+
+    Returns
+    -------
+    str
+        Canonical length symbol, using um for micrometres.
+    """
     if value not in ('µm', 'um', 'mm', 'm'):
         raise ValueError('Length unit must be um, mm or m')
     return 'um' if value == 'µm' else value
@@ -37,6 +67,13 @@ class Domain:
     periodic: bool = False
 
     def __post_init__(self):
+        """Validate the domain dimensions, origin, length unit and periodicity.
+
+        Returns
+        -------
+        None
+            Stores normalized size, origin, periodic flags and unit on the domain.
+        """
         self.size = _array(self.size, (3,))
         self.origin = _array(self.origin, (3,))
         self.unit = _unit(self.unit)
@@ -46,13 +83,53 @@ class Domain:
 
     @classmethod
     def cube(cls, length, **kwargs):
+        """Create a cubic simulation domain.
+
+        Parameters
+        ----------
+        length : float
+            Positive cube side length in domain units.
+        **kwargs : object
+            Additional Domain arguments such as origin, unit and periodicity.
+
+        Returns
+        -------
+        Domain
+            Cubic domain with equal side lengths.
+        """
         return cls([length]*3, **kwargs)
 
     def spacing(self, shape):
+        """Calculate voxel spacing for a regular grid.
+
+        Parameters
+        ----------
+        shape : array_like
+            Positive voxel counts along x, y and z.
+
+        Returns
+        -------
+        ndarray
+            Physical voxel widths along the three axes.
+        """
         return self.size/_array(shape, (3,), integer=True, minimum=1)
 
 
 def _identity(ids, phases):
+    """Check the correspondence between grain and phase identifiers.
+
+    Parameters
+    ----------
+    ids : array_like
+        Grain identifiers.
+    phases : array_like
+        Phase identifier for each grain.
+
+    Returns
+    -------
+    tuple
+        Validated grain and phase ID arrays in input order.
+    """
     n = np.asarray(ids).size
     ids = _array(ids, (n,), integer=True, minimum=1)
     if not n or np.unique(ids).size != n:
@@ -71,6 +148,14 @@ class GrainTable:
     unit: str = 'um'
 
     def __post_init__(self):
+        """Validate grain identifiers, volumes and spatial moments.
+
+        Returns
+        -------
+        None
+            Stores validated IDs, phase IDs, volumes, centroids, covariances and unit on the
+            grain table.
+        """
         self.ids, self.phase_ids = _identity(self.ids, self.phase_ids)
         n = len(self.ids)
         self.unit = _unit(self.unit)
@@ -91,6 +176,14 @@ class Contacts:
     shifts: np.ndarray | None = None
 
     def __post_init__(self):
+        """Validate contact pairs, interface measures and periodic image offsets.
+
+        Returns
+        -------
+        None
+            Stores validated grain pairs, interface measures and image shifts on the contact
+            table.
+        """
         n = np.asarray(self.measures).size
         self.pairs = _array(self.pairs, (n, 2), integer=True, minimum=1)
         self.measures = _array(self.measures, (n,))
@@ -110,13 +203,31 @@ class OrientationAssignment:
     unit: str = 'rad'
 
     def __post_init__(self):
+        """Check one Euler angle triplet per assigned grain.
+
+        Returns
+        -------
+        None
+            Stores validated grain and phase IDs and Euler angles on the orientation table.
+        """
         self.ids, self.phase_ids = _identity(self.ids, self.phase_ids)
         self.euler = _array(self.euler, (len(self.ids), 3))
         if self.unit not in ('rad', 'deg'):
             raise ValueError('Angle unit must be rad or deg')
 
     def aligned(self, table):
-        """Return angles in table order, preserving the assignment angle unit."""
+        """Return angles in table order, preserving the assignment angle unit.
+
+        Parameters
+        ----------
+        table : GrainTable
+            Grain and phase IDs in the requested order.
+
+        Returns
+        -------
+        ndarray
+            Euler angle rows reordered to match the table.
+        """
         index = {g: i for i, g in enumerate(self.ids)}
         different = set(index).symmetric_difference(table.ids)
         if different:
@@ -146,9 +257,38 @@ class RVE(Protocol):
     spacing: np.ndarray | None
     winding_ids: np.ndarray | None
 
-    def grain_table(self) -> GrainTable: ...
-    def contacts(self) -> Contacts: ...
-    def sample_labels(self, points: np.ndarray) -> np.ndarray: ...
+    def grain_table(self) -> GrainTable:
+        """Measure each grain in physical coordinates.
+
+        Returns
+        -------
+        GrainTable
+            Grain IDs, phase IDs, volumes, centroids and covariance tensors.
+        """
+        ...
+    def contacts(self) -> Contacts:
+        """Collect contacts across shared grain interfaces.
+
+        Returns
+        -------
+        Contacts
+            Grain pairs, interface areas and relative lattice shifts.
+        """
+        ...
+    def sample_labels(self, points: np.ndarray) -> np.ndarray:
+        """Identify the grain containing each specimen point.
+
+        Parameters
+        ----------
+        points : array_like
+            Point coordinates with xyz in the final dimension.
+
+        Returns
+        -------
+        ndarray
+            Grain IDs with the leading dimensions of the query array.
+        """
+        ...
 
 
 @dataclass(eq=False)
@@ -164,6 +304,14 @@ class LabelMap2D:
     parent_ids: dict | None = None
 
     def __post_init__(self):
+        """Validate the planar grid, phase ownership and mask.
+
+        Returns
+        -------
+        None
+            Sets labels, phase IDs, validity mask, spacing, origin, basis and unit on the
+            image.
+        """
         shape = np.shape(self.labels)
         if len(shape) != 2 or not all(shape):
             raise ValueError('Expected nonempty 2D labels')
@@ -195,6 +343,13 @@ class OrientationField:
     valid: np.ndarray | None = None
 
     def __post_init__(self):
+        """Validate the indexed rotations and phase symmetries.
+
+        Returns
+        -------
+        None
+            Sets phase IDs, quaternions and the validity mask on the scan.
+        """
         q = np.asarray(self.quaternions, float)
         if q.ndim < 2 or q.shape[-1] != 4:
             raise ValueError('Expected scalar-first quaternions')

@@ -16,6 +16,18 @@ class GrainMoments:
 
 
 def _incidence(mesh):
+    """Index the outward triangles of each closed grain.
+
+    Parameters
+    ----------
+    mesh : VoronoiSurfaceMesh
+        Triangulated grain boundaries and junction topology.
+
+    Returns
+    -------
+    tuple
+        Grain identifiers, grain row per incidence and outward-oriented triangles.
+    """
     ids = np.sort(mesh.grain_ids)
     lookup = {g: i for i, g in enumerate(ids)}
     tri = mesh.surface.triangles
@@ -34,6 +46,20 @@ def grain_moments(mesh, *, points=None, incidence=None):
 
     Optional trial points and cached incidence support fixed-connectivity descent.
     'centers' in the Voronoi mesh are seeds, not instantaneous centroids.
+
+    Parameters
+    ----------
+    mesh : VoronoiSurfaceMesh
+        Triangulated grain boundaries and junction topology.
+    points : ndarray, optional
+        Cartesian node coordinates with shape (n, 3).
+    incidence : tuple, optional
+        Precomputed grain IDs, row mapping and oriented triangle indices.
+
+    Returns
+    -------
+    GrainMoments
+        Volume, centroid, covariance and oriented triangles for each grain.
     """
     ids, rows, oriented = _incidence(mesh) if incidence is None else incidence
     origin = mesh.box_size * .5

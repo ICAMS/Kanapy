@@ -45,7 +45,13 @@ class APDTopologyReport:
     certified: bool = False
 
     def summary(self):
-        """Counts refer to observations; line components are not globally merged."""
+        """Counts refer to observations; line components are not globally merged.
+
+        Returns
+        -------
+        dict
+            Counts of contact types and diagnostic outcomes.
+        """
         return {
             'certified': False,
             'contact_observations': len(self.contacts),
@@ -61,8 +67,26 @@ class APDTopologyReport:
         }
 
     def to_dict(self):
-        """JSON-compatible report, including locations, grain IDs and settings."""
+        """JSON-compatible report, including locations, grain IDs and settings.
+
+        Returns
+        -------
+        dict
+            Report converted to JSON-compatible containers and scalar values.
+        """
         def plain(value):
+            """Convert arrays and NumPy scalar values for serialization.
+
+            Parameters
+            ----------
+            value : object
+                Value to inspect or convert.
+
+            Returns
+            -------
+            object
+                Equivalent nested lists, dictionaries and native scalars.
+            """
             if isinstance(value, np.ndarray):
                 return value.tolist()
             if isinstance(value, np.generic):
@@ -75,7 +99,24 @@ class APDTopologyReport:
         return plain(asdict(self))
 
     def plot(self, diagram, ax=None):
-        """Plot observations and local line traces, without creating a grain mesh."""
+        """Plot observations and local line traces, without creating a grain mesh.
+
+        Parameters
+        ----------
+        diagram : AnisotropicPowerDiagram
+            Grain metrics, positions and additive weights.
+        ax : Axes, optional
+            Matplotlib axes to draw on.
+
+        Returns
+        -------
+        Axes
+            Axes showing the sampled contact diagnostics.
+
+        Notes
+        -----
+        Adds plot elements to the supplied axes.
+        """
         import matplotlib.pyplot as plt
         if ax is None:
             ax = plt.figure(figsize=(9, 8)).add_subplot(projection='3d')
@@ -108,6 +149,22 @@ class APDTopologyReport:
 
 class _Evaluator:
     def __init__(self, diagram, tolerance, rank_tolerance):
+        """Initialize scaled cost and derivative evaluation.
+
+        Parameters
+        ----------
+        diagram : AnisotropicPowerDiagram
+            Grain metrics, positions and additive weights.
+        tolerance : float
+            Scaled cost tolerance for active competitors.
+        rank_tolerance : float
+            Threshold for the numerical rank of gradient differences.
+
+        Returns
+        -------
+        None
+            Stores the APD, length scale and tolerances on the solver.
+        """
         self.apd = diagram
         self.length = (diagram.volume / len(diagram.centers)) ** (1 / 3)
         self.scale = self.length**2
@@ -115,7 +172,20 @@ class _Evaluator:
         self.rank_tolerance = rank_tolerance
 
     def values_gradients(self, point, indices=None):
-        """Gradients of nearest branches, in physical coordinates."""
+        """Gradients of nearest branches, in physical coordinates.
+
+        Parameters
+        ----------
+        point : array_like
+            Physical xyz coordinates of the candidate contact.
+        indices : array_like, optional
+            Indices of the competitors to evaluate.
+
+        Returns
+        -------
+        tuple
+            Scaled cost values and their spatial gradients.
+        """
         d = self.apd
         x = np.asarray(point)
         indices = np.arange(len(d.centers)) if indices is None else np.asarray(indices, dtype=int)
@@ -132,7 +202,18 @@ class _Evaluator:
         return values / self.scale, gradients / self.scale
 
     def active(self, point):
-        """All minimizing grain/image branches, not only one nearest image."""
+        """All minimizing grain/image branches, not only one nearest image.
+
+        Parameters
+        ----------
+        point : array_like
+            Physical xyz coordinates of the candidate contact.
+
+        Returns
+        -------
+        tuple
+            Active grains, image branches, rank, singular values and right singular vectors.
+        """
         d = self.apd
         values, _ = self.values_gradients(point)
         grains = np.flatnonzero(values - values.min() <= self.tolerance)
@@ -162,7 +243,26 @@ class _Evaluator:
         return grains, tuple(branches), rank, s, vh
 
     def refine(self, seed, grains, radius, tangent=None, prediction=None):
-        """Bounded local solve; optional tangent plane is a continuation constraint."""
+        """Bounded local solve; optional tangent plane is a continuation constraint.
+
+        Parameters
+        ----------
+        seed : array_like
+            Starting xyz coordinates.
+        grains : iterable
+            Grain competitors participating in the contact.
+        radius : float
+            Local search radius in physical coordinates.
+        tangent : array_like, optional
+            Local curve tangent used for continuation.
+        prediction : array_like, optional
+            Predicted next point along the curve.
+
+        Returns
+        -------
+        tuple
+            Refined point, equality residual, dominance error and solver success.
+        """
         seed = np.asarray(seed, dtype=float)
         grains = np.asarray(grains, dtype=int)
         low, high = (seed - radius) / self.length, (seed + radius) / self.length
@@ -171,6 +271,18 @@ class _Evaluator:
             high = np.minimum(high, self.apd.box_size / self.length)
 
         def function(y):
+            """Evaluate local contact constraints and derivatives.
+
+            Parameters
+            ----------
+            y : array_like
+                Scaled trial coordinates.
+
+            Returns
+            -------
+            tuple
+                Equality and continuation residuals with their Jacobian.
+            """
             values, gradients = self.values_gradients(y * self.length, grains)
             residual = values[1:] - values[0]
             jac = (gradients[1:] - gradients[0]) * self.length
@@ -190,7 +302,24 @@ class _Evaluator:
         return point, residual, dominance, result.success
 
     def trace(self, point, grains, step, steps=6):
-        """Short predictor/corrector continuation verified against all competitors."""
+        """Short predictor/corrector continuation verified against all competitors.
+
+        Parameters
+        ----------
+        point : array_like
+            Physical xyz coordinates of the candidate contact.
+        grains : iterable
+            Grain competitors participating in the contact.
+        step : float
+            Distance between continuation predictions.
+        steps : int, optional
+            Step limit in each direction.
+
+        Returns
+        -------
+        ndarray
+            Ordered xyz points traced through the contact.
+        """
         paths = []
         for sign in (-1, 1):
             current = point.copy()
@@ -229,11 +358,39 @@ class _Evaluator:
 
         Keep polynomial branches fixed during this solve, then verify them
         against the full periodic lower envelope, including all other images.
+
+        Parameters
+        ----------
+        seed : array_like
+            Starting xyz coordinates.
+        indices : array_like
+            Competing grain row indices.
+        centers : ndarray
+            Image centres associated with the competitors.
+        radius : float
+            Local search radius in physical coordinates.
+
+        Returns
+        -------
+        tuple
+            Refined position, cost spread, dominance error and solver success.
         """
         d = self.apd
         matrices = d.matrices[indices]
 
         def evaluate(y):
+            """Evaluate a fixed set of image branches.
+
+            Parameters
+            ----------
+            y : array_like
+                Scaled trial coordinates.
+
+            Returns
+            -------
+            tuple
+                Branch costs and gradients with respect to the scaled coordinates.
+            """
             delta = y * self.length - centers
             grads = 2 * np.einsum('nij,nj->ni', matrices, delta)
             costs = (.5 * np.einsum('ni,ni->n', delta, grads) - d.weights[indices]) / self.scale
@@ -250,7 +407,26 @@ class _Evaluator:
 
 
 def _periodic_candidates(e, points, order, h, per_tuple):
-    """Discover image-branch contacts even when fewer than four grains meet."""
+    """Discover image-branch contacts even when fewer than four grains meet.
+
+    Parameters
+    ----------
+    e : _Evaluator
+        Periodic diagram evaluator.
+    points : array_like
+        Point coordinates with xyz in the final dimension.
+    order : ndarray
+        Cost ranking of grains at the sample points.
+    h : float
+        Background sample spacing.
+    per_tuple : int
+        Maximum candidates retained per grain tuple.
+
+    Returns
+    -------
+    list
+        Candidate seeds for periodic contacts.
+    """
     d = e.apd
     candidates = []
     groups = {}
@@ -278,7 +454,18 @@ def _periodic_candidates(e, points, order, h, per_tuple):
 
 @lru_cache(maxsize=5)
 def _sphere(level):
-    """Closed triangular sphere with deterministic rotation to reduce exact ties."""
+    """Closed triangular sphere with deterministic rotation to reduce exact ties.
+
+    Parameters
+    ----------
+    level : int
+        Refinement level of the spherical triangulation.
+
+    Returns
+    -------
+    tuple
+        Unit sphere vertices, edges and edge indices per face.
+    """
     phi = (1 + np.sqrt(5)) / 2
     vertices = np.array([(0, a, b * phi) for a in (-1, 1) for b in (-1, 1)] +
                         [(a, b * phi, 0) for a in (-1, 1) for b in (-1, 1)] +
@@ -300,7 +487,22 @@ def _sphere(level):
 
 
 def _link_signature(margin, edges, face_edges):
-    """Count loops in the piecewise-linear zero contour on a triangular sphere."""
+    """Count loops in the piecewise-linear zero contour on a triangular sphere.
+
+    Parameters
+    ----------
+    margin : ndarray
+        Signed cost margins at sphere vertices.
+    edges : ndarray
+        Pairs of adjacent sphere vertices.
+    face_edges : ndarray
+        Edge indices for each triangular face.
+
+    Returns
+    -------
+    dict
+        Sector classification, contour counts and irregularities.
+    """
     ties = np.count_nonzero(np.abs(margin) <= 1e-12 * max(np.max(np.abs(margin)), 1e-30))
     inside = margin < 0
     if np.all(inside) or not np.any(inside):
@@ -328,6 +530,26 @@ def _link_signature(margin, edges, face_edges):
 
 
 def _probe(evaluator, point, grains, radius, level):
+    """Inspect local grain sectors on a sphere about a candidate junction.
+
+    Parameters
+    ----------
+    evaluator : _Evaluator
+        Cost and derivative evaluator.
+    point : array_like
+        Physical xyz coordinates of the candidate contact.
+    grains : iterable
+        Grain competitors participating in the contact.
+    radius : float
+        Local search radius in physical coordinates.
+    level : int
+        Refinement level of the spherical triangulation.
+
+    Returns
+    -------
+    dict
+        Probe classification and per-grain observations.
+    """
     d = evaluator.apd
     if not d.periodic:
         clearance = np.min(np.r_[point, d.box_size - point])
@@ -387,6 +609,40 @@ def check_topology(diagram, resolution=10, *, candidate_points=None, adaptive=Tr
     solves, budget limits, ambiguous links, and unsupported singularities remain
     explicit in the report. This does not test global grain connectivity or genus.
     No modifications are made to diagram weights, geometry or particle data.
+
+    Parameters
+    ----------
+    diagram : AnisotropicPowerDiagram
+        Grain metrics, positions and additive weights.
+    resolution : int or tuple, optional
+        Number of subdivisions along each box direction.
+    candidate_points : array_like, optional
+        Additional physical coordinates to investigate.
+    adaptive : bool, optional
+        Refine candidate contacts near ties.
+    cost_tolerance : float, optional
+        Scaled cost tolerance for active grains.
+    rank_tolerance : float, optional
+        Threshold for the numerical rank of gradient differences.
+    probe_radius : float, optional
+        Radius of the diagnostic sphere.
+    sphere_level : int, optional
+        Refinement level of the spherical triangulation.
+    max_candidates : int, optional
+        Upper limit on the number of candidate contacts.
+    seeds_per_tuple : int, optional
+        Seed budget for each grain combination.
+    probe_regular : bool, optional
+        Probe contacts even when the gradient rank is regular.
+    trace_step : float, optional
+        Continuation step along a contact curve.
+    trace_steps : int, optional
+        Maximum number of tracing steps per direction.
+
+    Returns
+    -------
+    APDTopologyReport
+        Contact evidence, local probes and unresolved configurations.
     """
     for name, value, minimum in [('resolution', resolution, 2), ('max_candidates', max_candidates, 1),
                                   ('seeds_per_tuple', seeds_per_tuple, 1), ('probe_regular', probe_regular, 0),

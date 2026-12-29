@@ -17,6 +17,22 @@ class Correlations:
 
 
 def _pairs(values, lag, wrap):
+    """Pair pixels separated by a given lag.
+
+    Parameters
+    ----------
+    values : ndarray
+        Two-dimensional field of pixel values.
+    lag : array_like
+        Signed row and column displacement in pixels.
+    wrap : bool
+        Wrap offsets across the image edges.
+
+    Returns
+    -------
+    tuple
+        Aligned arrays of starting and displaced pixels.
+    """
     if wrap:
         return values, np.roll(values, -lag, axis=(0, 1))
     first = tuple(slice(max(0, -d), n-max(0, d)) for n, d in zip(values.shape, lag))
@@ -25,7 +41,24 @@ def _pairs(values, lag, wrap):
 
 
 def _fft_counts(a, b, lags, wrap):
-    """Integer pair sums from circular or zero-padded cross-correlation."""
+    """Integer pair sums from circular or zero-padded cross-correlation.
+
+    Parameters
+    ----------
+    a : ndarray
+        Indicator field at the start of each pair.
+    b : ndarray
+        Indicator field at the end of each pair.
+    lags : array_like
+        Integer row and column offsets in pixels.
+    wrap : bool
+        Use circular rather than zero-padded correlation.
+
+    Returns
+    -------
+    ndarray
+        Integer pair counts in lag order.
+    """
     from scipy.fft import irfftn, next_fast_len, rfftn
 
     shape = a.shape if wrap else tuple(next_fast_len(2*n-1) for n in a.shape)
@@ -46,6 +79,26 @@ def two_point(image, lags, *, kinds=('same_grain', 'phase'), wrap=False, phases=
     support gives NaN. Phase keys are ordered pairs of integer phase IDs.
     The FFT method accelerates phase indicators and pair support. Label
     equality stays direct to avoid a transform per grain.
+
+    Parameters
+    ----------
+    image : LabelMap2D
+        Calibrated planar labels and validity mask.
+    lags : array_like
+        Integer row and column offsets in pixels.
+    kinds : iterable, optional
+        Requested same_grain, same_parent or phase statistics.
+    wrap : bool, optional
+        Apply periodic wrapping to pixel pairs.
+    phases : iterable, optional
+        Phase IDs for ordered phase-pair probabilities.
+    method : str, optional
+        Counting method, direct or fft.
+
+    Returns
+    -------
+    Correlations
+        Physical lags, valid pair counts and probabilities by statistic.
     """
     if method not in ('direct', 'fft'):
         raise ValueError('Expected direct or fft method')

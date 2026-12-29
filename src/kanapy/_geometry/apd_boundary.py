@@ -55,6 +55,16 @@ class APDBoundaryComplex:
         every perimeter edge, including collinear junction vertices. Existing
         triangles are retained. Normals point out of the first incident grain.
         No projection onto the continuous APD or volume meshing is performed.
+
+        Parameters
+        ----------
+        include_exterior : bool, optional
+            Include the outer box faces in addition to internal boundaries.
+
+        Returns
+        -------
+        APDBoundaryTriangles
+            Oriented triangles with polygon and grain ownership.
         """
         points = list(self.points.copy())
         triangles, sources, pairs, boundaries = [], [], [], []
@@ -86,7 +96,13 @@ class APDBoundaryComplex:
         return result
 
     def summary(self):
-        """Counts for inspection before surface or volume meshing."""
+        """Counts for inspection before surface or volume meshing.
+
+        Returns
+        -------
+        dict
+            Counts of faces, patches and junctions in the complex.
+        """
         return dict(faces=len(self.faces),
                     interface_faces=sum(pair[1] is not None for pair in self.face_grains),
                     exterior_faces=int(np.count_nonzero(self.boundary_ids)),
@@ -106,6 +122,16 @@ class APDBoundaryComplex:
         (length squared); sampled checks are not global geometric certificates.
         Exterior faces have NaN residuals. The diagram must use these coordinates
         and the same fitted weights as the partition's source diagram.
+
+        Parameters
+        ----------
+        diagram : AnisotropicPowerDiagram
+            Grain metrics, positions and additive weights.
+
+        Returns
+        -------
+        dict
+            Cost equality and dominance errors at boundary samples.
         """
         columns = {gid: i for i, gid in enumerate(diagram.grain_ids)}
         equality = np.full(len(self.faces), np.nan)
@@ -125,6 +151,16 @@ class APDBoundaryComplex:
         """Return figure/axes showing interfaces, junctions and sampled residuals.
 
         Does not call show(). Matplotlib is imported only for visualization.
+
+        Parameters
+        ----------
+        diagram : AnisotropicPowerDiagram, optional
+            Grain metrics, positions and additive weights.
+
+        Returns
+        -------
+        tuple
+            Matplotlib figure and axes for the boundary diagnostics.
         """
         import matplotlib.pyplot as plt
         from mpl_toolkits.mplot3d.art3d import Poly3DCollection
@@ -155,6 +191,20 @@ class APDBoundaryComplex:
 
 
 def _components(items, adjacency):
+    """Group elements by connectivity.
+
+    Parameters
+    ----------
+    items : iterable
+        Elements to group.
+    adjacency : dict
+        Neighbours indexed by element.
+
+    Returns
+    -------
+    list
+        Connected groups of elements.
+    """
     remaining = set(items)
     groups = []
     while remaining:
@@ -179,6 +229,16 @@ def extract_boundary_complex(partition):
     Junction edges have at least three incident grains; exterior two-grain
     traces are stored separately. Degree changes, >=4-grain vertices and box
     contacts split junction curves. Components are connected through edges.
+
+    Parameters
+    ----------
+    partition : APDPolyhedralMesh
+        Partition with shared faces and material ownership.
+
+    Returns
+    -------
+    APDBoundaryComplex
+        Grain interfaces, exterior patches and junction connectivity.
     """
     selected = sorted(set(partition.interface_faces).union(np.flatnonzero(partition.boundary_ids)))
     faces, pairs, boundaries = [], [], []
@@ -297,15 +357,36 @@ class APDBoundaryTriangles:
 
     @property
     def area_vectors(self):
+        """Compute the signed area vector of each triangle.
+
+        Returns
+        -------
+        ndarray
+            Oriented area vectors in squared length units.
+        """
         xyz = self.points[self.triangles]
         return np.cross(xyz[:, 1]-xyz[:, 0], xyz[:, 2]-xyz[:, 0])/2
 
     @property
     def areas(self):
+        """Compute triangle areas.
+
+        Returns
+        -------
+        ndarray
+            Nonnegative triangle areas in squared length units.
+        """
         return np.linalg.norm(self.area_vectors, axis=1)
 
     @property
     def normals(self):
+        """Normalize the oriented triangle area vectors.
+
+        Returns
+        -------
+        ndarray
+            Unit normals following the triangle winding.
+        """
         return self.area_vectors / self.areas[:, None]
 
     def write_stl(self, filename, *, name='APD_boundaries'):
@@ -313,6 +394,18 @@ class APDBoundaryTriangles:
 
         Validate before opening the file. An interface network need not be a
         closed manifold solid; STL loses grain IDs, adjacency and shared nodes.
+
+        Parameters
+        ----------
+        filename : str or pathlib.Path
+            Destination STL file.
+        name : str, optional
+            Solid name written in the STL header.
+
+        Returns
+        -------
+        None
+            Writes the surface to the requested STL file.
         """
         if not np.all(np.isfinite(self.points)) or np.any(self.areas <= 0):
             raise ValueError('STL requires finite nondegenerate triangles')

@@ -14,6 +14,13 @@ class Options:
     relaxation_steps: int = 500
 
     def __post_init__(self):
+        """Validate the voxel counts and packing relaxation budget.
+
+        Returns
+        -------
+        None
+            Successful validation leaves the inputs unchanged.
+        """
         shape = np.asarray(self.shape)
         if shape.shape != (3,) or shape.dtype.kind not in 'iu' or (shape < 1).any():
             raise ValueError('shape must contain three positive integers')
@@ -22,7 +29,18 @@ class Options:
 
 
 def _lift(labels):
-    """Connect same-grain components across opposite sides by integer translations."""
+    """Connect same-grain components across opposite sides by integer translations.
+
+    Parameters
+    ----------
+    labels : ndarray
+        Three-dimensional grid of integer grain labels in xyz order.
+
+    Returns
+    -------
+    tuple
+        Lattice shifts by component and IDs of grains with winding paths.
+    """
     from skimage.measure import label
 
     components = label(labels, connectivity=1, background=-1)
@@ -61,6 +79,25 @@ class VoxelRVE:
     and their IDs are reported by winding_ids.
     """
     def __init__(self, labels, domain, phases, orientations=None):
+        """Construct a voxel RVE and determine periodic image translations.
+
+        Parameters
+        ----------
+        labels : ndarray
+            Three-dimensional grid of integer grain labels in xyz order.
+        domain : Domain
+            Simulation box with size, origin, length unit and periodicity.
+        phases : dict
+            Phase ID indexed by grain ID.
+        orientations : OrientationAssignment, optional
+            Grain orientations indexed by grain and phase ID.
+
+        Returns
+        -------
+        None
+            Initializes the domain, voxel grid, grain and phase data, orientations, result,
+            periodic image information and metadata.
+        """
         data = np.asarray(labels)
         if data.ndim != 3 or not data.size or data.dtype.kind not in 'iu' or (data <= 0).any():
             raise ValueError('labels must be positive grain IDs on a nonempty xyz grid')
@@ -88,7 +125,13 @@ class VoxelRVE:
             self._images[np.isin(data, self.winding_ids)] = 0
 
     def grain_table(self):
-        """Integrate cuboid moments in physical coordinates including h²/12."""
+        """Integrate cuboid moments in physical coordinates including h²/12.
+
+        Returns
+        -------
+        GrainTable
+            Grain IDs, phase IDs, volumes, centroids and covariance tensors.
+        """
         ids, idx, count = np.unique(self.labels.ravel(), return_inverse=True, return_counts=True)
         indices = np.indices(self.labels.shape).reshape(3, -1).T
         if self._images is not None:
@@ -106,7 +149,13 @@ class VoxelRVE:
                           cov, unit=self.domain.unit)
 
     def contacts(self):
-        """Face-contact area per grain pair and relative image translation."""
+        """Face-contact area per grain pair and relative image translation.
+
+        Returns
+        -------
+        Contacts
+            Grain pairs, interface areas and relative lattice shifts.
+        """
         grid = self.labels
         keys, areas = [], []
         for axis in range(3):
@@ -128,7 +177,18 @@ class VoxelRVE:
                         contacts[:, 2:])
 
     def sample_labels(self, points):
-        """Sample half-open cells, including the outermost upper wall for finite grids."""
+        """Sample half-open cells, including the outermost upper wall for finite grids.
+
+        Parameters
+        ----------
+        points : array_like
+            Point coordinates with xyz in the final dimension.
+
+        Returns
+        -------
+        ndarray
+            Grain IDs with the leading dimensions of the query array.
+        """
         xyz = np.asarray(points, dtype=float)
         if xyz.shape[-1:] != (3,) or not np.isfinite(xyz).all():
             raise ValueError('Expected finite xyz coordinates')
@@ -141,7 +201,18 @@ class VoxelRVE:
         return self.labels[tuple(np.moveaxis(index, -1, 0))]
 
     def surface_faces(self, visible_ids):
-        """Return outward faces of the selected voxel union, including box skin."""
+        """Return outward faces of the selected voxel union, including box skin.
+
+        Parameters
+        ----------
+        visible_ids : iterable
+            Grain IDs included in the visible subset.
+
+        Returns
+        -------
+        tuple
+            Exposed polygon coordinates and corresponding grain IDs.
+        """
         grid = self.labels
         visible = np.isin(grid, visible_ids)
         polygons, owners = [], []
@@ -159,8 +230,67 @@ class VoxelRVE:
         return polygons, np.asarray(owners, dtype=int)
 
 
+def _sample_principal_diameters(target, volume, seed):
+    """Provide paired full lengths in the particle frame (major, minor, depth).
+
+    Parameters
+    ----------
+    target : dict
+        Number-weighted three-dimensional target laws and provenance.
+    volume : float
+        RVE volume in cubic micrometres.
+    seed : int
+        Seed controlling the random sequence.
+
+    Returns
+    -------
+    tuple
+        Full particle diameters in major, minor and depth order and tilt angles in radians.
+    """
+    from ..analysis.grain_statistics import estimate_count, quantiles
+
+    n = estimate_count(target, np.cbrt(volume))
+    rng = np.random.default_rng(seed)
+    if 'axis_lengths' in target:
+        axes = np.asarray(target['axis_lengths'], float)
+        # Sample complete rows, preserving their dependence and repeated values.
+        repeats, extra = divmod(n, len(axes))
+        rows = np.r_[np.tile(np.arange(len(axes)), repeats),
+                     rng.choice(len(axes), size=extra, replace=False)]
+        diameters = axes[rng.permutation(rows)][:, [0, 2, 1]]
+    else:
+        diameter, ratio = quantiles(target, n)
+        rng.shuffle(ratio)
+        depth = target['provenance'].get('depth_power', 0.)
+        minor = diameter/ratio**((1+depth)/3)
+        diameters = np.column_stack((minor*ratio, minor, minor*ratio**depth))
+    concentration, phase = target['om_param']
+    tilt = (rng.vonmises(phase, concentration, n)+np.pi)/2
+    return diameters.tolist(), tilt.tolist()
+
+
 def generate(target, *, domain, options=None, seed=0):
-    """Pack and voxelize one phase using the existing micrometre-based engine."""
+    """Pack and voxelize one phase using the existing micrometre-based engine.
+
+    Parameters
+    ----------
+    target : dict or MicrostructureParameters
+        Native target dictionary or validated grain statistics.
+    domain : Domain
+        Simulation box with size, origin, length unit and periodicity.
+    options : Options, optional
+        Grid shape and packing relaxation settings.
+    seed : int, optional
+        Seed controlling the random sequence.
+
+    Returns
+    -------
+    VoxelRVE
+        Labelled grid with the original packing model and generation metadata.
+    """
+    from ..analysis.parameters import MicrostructureParameters
+    if isinstance(target, MicrostructureParameters):
+        target = target.to_target()
     from ..core.api import Microstructure
     from ..core.initializations import set_stats
 
@@ -169,12 +299,22 @@ def generate(target, *, domain, options=None, seed=0):
         raise TypeError('Expected voxel.Options')
     if domain.unit != 'um' or target['provenance']['length_unit'] != 'um':
         raise ValueError('Voxel generation requires a micrometre domain')
-    for key in ('diameter_bounds', 'aspect_bounds'):
-        if not np.isfinite(np.asarray(target[key], dtype=float)).all():
-            raise ValueError(f'Voxel packing requires finite {key}')
+    paired = 'axis_lengths' in target
+    if not paired:
+        for key in ('diameter_bounds', 'aspect_bounds'):
+            if not np.isfinite(np.asarray(target[key], dtype=float)).all():
+                raise ValueError(f'Voxel packing requires finite {key}')
     desc = set_stats(target['gs_param'], target['ar_param'], target['om_param'],
                      *target['diameter_bounds'], *target['aspect_bounds'], 0., np.pi,
                      periodicity=domain.periodic, VF=1., phasename='phase', phasenum=0)
+    # The legacy sampler assumes equal transverse lengths and continuous
+    # distributions with wide cutoffs. Use direct sampling outside that case.
+    if (paired or target['provenance'].get('depth_power', 0.)
+            or not target['gs_param'][0] or not target['ar_param'][0]
+            or any(target[key][0] > .75*target[key][1]
+                   for key in ('diameter_bounds', 'aspect_bounds'))):
+        desc['Principal diameters'], desc['Sampled tilts'] = _sample_principal_diameters(
+            target, np.prod(domain.size), seed)
     for axis, size, number in zip('xyz', domain.size, options.shape):
         desc['RVE']['side'+axis.upper()] = float(size)
         desc['RVE']['N'+axis] = int(number)

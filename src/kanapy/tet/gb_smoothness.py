@@ -3,7 +3,18 @@ import numpy as np
 
 
 def face_neighbors(mesh):
-    """Pairs of triangles sharing an edge within one internal source polygon."""
+    """Pairs of triangles sharing an edge within one internal source polygon.
+
+    Parameters
+    ----------
+    mesh : VoronoiSurfaceMesh
+        Triangulated grain boundaries and junction topology.
+
+    Returns
+    -------
+    ndarray
+        Pairs of adjacent triangle indices for the bending penalty.
+    """
     s = mesh.surface
     edges = {}
     pairs = []
@@ -19,7 +30,24 @@ def face_neighbors(mesh):
 
 
 def bending_energy(mesh, points, pairs, bending):
-    """Return weighted mean 1-cos(dihedral normal angle) and nodal gradient."""
+    """Return weighted mean 1-cos(dihedral normal angle) and nodal gradient.
+
+    Parameters
+    ----------
+    mesh : VoronoiSurfaceMesh
+        Triangulated grain boundaries and junction topology.
+    points : ndarray
+        Cartesian node coordinates with shape (n, 3).
+    pairs : ndarray
+        Neighbouring triangle index pairs.
+    bending : float
+        Weight of the neighbouring triangle bending penalty.
+
+    Returns
+    -------
+    tuple
+        Bending energy and its derivative at each vertex.
+    """
     if not np.isfinite(bending) or bending < 0:
         raise ValueError('bending must be finite and nonnegative')
     grad = np.zeros_like(points, dtype=float)
