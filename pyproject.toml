@@ -19,7 +19,7 @@ authors = [
 readme = "README.md"
 license = "AGPL-3.0-or-later"
 license-files = [ "LICENSE" ]
-requires-python = ">=3.10,<3.14"
+requires-python = ">=3.10,<3.16"
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Science/Research",
@@ -28,11 +28,14 @@ classifiers = [
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
   "Topic :: Scientific/Engineering :: Physics",
 ]
 
 dependencies = [
-    "numpy",
+    # orix uses Numba, which supports NumPy through 2.5 in the 0.68 series.
+    "numpy<2.6",
     "matplotlib",
     "scipy",
     "seaborn",
@@ -47,6 +50,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+gmsh = ["gmsh>=4.11"]
 mtex = ["kanapy-mtex>=6.5.0"]
 dev = ["pytest", "pytest-mock", "pytest-cov", "black", "build", "twine"]
 vis = ["pyvista>=0.43"]
