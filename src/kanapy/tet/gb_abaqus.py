@@ -67,7 +67,7 @@ def _write_equations(stream, pairs, controls):
 
 
 def write_abaqus(mesh, path, *, anchors=None, macro_gradient=None,
-                 young=210000., poisson=.3):
+                 young=210000., poisson=.3, ialloy=None, props_file=None, nsdv=360):
     """Write a C3D4 Abaqus/Standard .inp file and return its Path.
 
     Pass a TetRVE to preserve its tetrahedra and any grain orientations.
@@ -98,6 +98,15 @@ def write_abaqus(mesh, path, *, anchors=None, macro_gradient=None,
         Young's modulus in the chosen stress units.
     poisson : float, optional
         Poisson ratio of the reference material.
+    ialloy : int, optional
+        ICAMS CP-UMAT alloy selector for an oriented single-phase TetRVE
+        (4 for austenite). Replaces the isotropic material. Grain Bunge
+        angles are passed in radians as UMAT constants in the specimen frame.
+    props_file : path-like, optional
+        Numeric comma-separated CP-UMAT properties to embed after the
+        eight-value header. Omit for the four-constant built-in alloy form.
+    nsdv : int, optional
+        Number of state variables allocated per integration point for CP-UMAT.
 
     Returns
     -------
@@ -112,7 +121,25 @@ def write_abaqus(mesh, path, *, anchors=None, macro_gradient=None,
         raise ValueError('macro_gradient must be a finite 3x3 displacement gradient')
     if not np.isfinite(young) or young <= 0 or not -1 < poisson < .5:
         raise ValueError('Expected young > 0 and -1 < poisson < 0.5')
-    axes = None
+    axes = cp_angles = None
+    if props_file is not None and ialloy is None:
+        raise ValueError('props_file requires ialloy')
+    if ialloy is not None:
+        if not isinstance(mesh, TetRVE) or mesh.orientations is None:
+            raise ValueError('CP-UMAT requires a TetRVE with orientations')
+        if len(set(mesh.phases.values())) != 1:
+            raise ValueError('A single alloy requires a single-phase TetRVE')
+        if (type(ialloy) is not int or ialloy < 0 or type(nsdv) is not int or nsdv < 1):
+            raise ValueError('Expected nonnegative integer ialloy and positive integer nsdv')
+        properties = []
+        if props_file is not None:
+            for line in Path(props_file).read_text(encoding='utf-8-sig').splitlines():
+                line = line.strip()
+                if line and not line.startswith('**'):
+                    properties.extend(float(v.replace('D', 'E').replace('d', 'e'))
+                                      for v in line.rstrip(',').split(','))
+            if not properties or not np.isfinite(properties).all():
+                raise ValueError('Expected finite numeric CP-UMAT properties')
     if isinstance(mesh, TetRVE):
         if anchors is not None:
             raise ValueError('TetRVE already has volume connectivity, omit anchors')
@@ -123,10 +150,14 @@ def write_abaqus(mesh, path, *, anchors=None, macro_gradient=None,
             from scipy.spatial.transform import Rotation
             table = mesh.grain_table()
             angles = mesh.orientations.aligned(table)
-            # Columns are the crystal axes expressed in specimen coordinates.
-            rotations = Rotation.from_euler('ZXZ', angles,
-                                            degrees=mesh.orientations.unit == 'deg')
-            axes = dict(zip(table.ids, rotations.as_matrix().transpose(0, 2, 1)))
+            if mesh.orientations.unit == 'deg':
+                angles = np.deg2rad(angles)
+            if ialloy is not None:
+                # The UMAT applies the rotation internally, so omit *Orientation.
+                cp_angles = dict(zip(table.ids, angles))
+            else:
+                rotations = Rotation.from_euler('ZXZ', angles)
+                axes = dict(zip(table.ids, rotations.as_matrix().transpose(0, 2, 1)))
         if periodic:
             mesh.contacts()
             copies = np.flatnonzero(mesh.master != np.arange(len(points)))
@@ -158,9 +189,12 @@ def write_abaqus(mesh, path, *, anchors=None, macro_gradient=None,
         prescribed = points[outer] @ H.T
 
     with path.open('w', encoding='ascii') as stream:
-        stream.write('*Heading\nKanapy GB morphing - small-strain elastic example\n'
-                     '** Coordinates in mesh units. Example material for all grains.\n'
-                     '*Node, nset=PHYSICAL\n')
+        if cp_angles is not None:
+            stream.write(f'*Heading\nKanapy ICAMS CP-UMAT alloy {ialloy} - coordinates in mesh units\n')
+        else:
+            stream.write('*Heading\nKanapy GB morphing - small-strain elastic example\n'
+                         '** Coordinates in mesh units. Example material for all grains.\n')
+        stream.write('*Node, nset=PHYSICAL\n')
         for node, (x, y, z) in enumerate(points, 1):
             stream.write(f'{node}, {x:.17G}, {y:.17G}, {z:.17G}\n')
         if periodic:
@@ -181,11 +215,23 @@ def write_abaqus(mesh, path, *, anchors=None, macro_gradient=None,
             for grain, basis in axes.items():
                 stream.write(f'*Orientation, name=ORI_{grain}, system=RECTANGULAR\n')
                 stream.write(', '.join(f'{v:.16G}' for v in basis[:2].ravel()) + '\n')
-        stream.write('*Material, name=EXAMPLE\n*Elastic\n'
-                     f'{young:.15G}, {poisson:.15G}\n')
-        if axes is None:
-            stream.write('*Solid Section, elset=RVE, material=EXAMPLE\n,\n')
+        if cp_angles is not None:
+            for grain, angles in cp_angles.items():
+                constants = [float(ialloy), *angles]
+                if properties:
+                    constants.extend([0., 0., 0., 0., *properties])
+                stream.write(f'*Material, name=GRAIN{grain}_MAT\n*Depvar\n{nsdv}\n'
+                             f'*User Material, constants={len(constants)}\n')
+                for i in range(0, len(constants), 8):
+                    stream.write(', '.join(f'{v:.16G}' for v in constants[i:i+8]) + '\n')
+            for grain in cp_angles:
+                stream.write(f'*Solid Section, elset=GRAIN{grain}_SET, material=GRAIN{grain}_MAT\n,\n')
         else:
+            stream.write('*Material, name=EXAMPLE\n*Elastic\n'
+                         f'{young:.15G}, {poisson:.15G}\n')
+        if axes is None and cp_angles is None:
+            stream.write('*Solid Section, elset=RVE, material=EXAMPLE\n,\n')
+        elif axes is not None:
             for grain in axes:
                 stream.write(f'*Solid Section, elset=GRAIN{grain}_SET, material=EXAMPLE, '
                              f'orientation=ORI_{grain}\n,\n')

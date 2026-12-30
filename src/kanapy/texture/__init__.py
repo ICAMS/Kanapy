@@ -4686,7 +4686,7 @@ def createOriset(
     logging.info(f'Texture reconstruction generating {num} orientations from {ori.size} inputs.'
                  f'Kernel halfwidth: {omega}')
     ori_red, odfred, ero, res = texture_reconstruction(num, orientations=ori,
-                                                   kernel_halfwidth=omega,
+                                                   kernel_halfwidth=np.rad2deg(omega),
                                                    res_low=res_low, res_high=res_high,
                                                    res_step=res_step, lim=lim, hw_init=hw_init,
                                                    verbose=verbose)
@@ -6280,3 +6280,5 @@ def extract_regridded_texture_dict(
 # Additive phase-aware API. Retain the original module namespace for pickles
 # and for callers that replace legacy graph functions at run time.
 from .distribution import PhaseODF, ReducedTexture, fit, reduce, assign, ipf_colors
+from .synthetic import SyntheticODF, random, unimodal, multimodal
+from .comparison import plot_comparison

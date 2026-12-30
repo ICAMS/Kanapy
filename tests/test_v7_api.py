@@ -65,6 +65,12 @@ def test_public_display_and_export(method, tmp_path):
         return np.fromstring(tree.find(f".//DataArray[@Name='{name}']").text, sep=' ')
 
     labels = array('GrainID')
+    for data in tree.findall('.//Cells/DataArray'):
+        assert data.get('NumberOfComponents') == '1'
+    for name in ('Points', 'BungeEuler_rad'):
+        assert tree.find(f".//DataArray[@Name='{name}']").get('NumberOfComponents') == '3'
+    width = 8 if method == 'voxel' else 4
+    np.testing.assert_array_equal(array('offsets'), width * np.arange(1, len(labels)+1))
     np.testing.assert_allclose(array('BungeEuler_rad').reshape(-1, 3)[:, 0], labels/10)
     xyz = array('Points').reshape(-1, 3)
     cells = array('connectivity').astype(int).reshape(len(labels), -1)
@@ -72,6 +78,7 @@ def test_public_display_and_export(method, tmp_path):
         np.testing.assert_array_equal(model.sample_labels(xyz[cells].mean(axis=1)), labels)
         kwargs = {}
     else:
+        assert tree.find(".//DataArray[@Name='ImageShift']").get('NumberOfComponents') == '3'
         np.testing.assert_array_equal(array('MasterNodeID'), model.master)
         np.testing.assert_array_equal(cells, model.tets)
         with pytest.raises(ValueError, match='Set shape'):

@@ -53,7 +53,7 @@ def write_vtu(rve, path, *, orientations=None):
     angles = None if assignment is None else assignment.aligned(table)[rows]
 
     with path.open('w', encoding='ascii') as stream:
-        def array(name, data, dtype=None):
+        def array(name, data, dtype=None, *, components=1):
             """Write a numeric data array to the open VTU document.
 
             Parameters
@@ -64,6 +64,8 @@ def write_vtu(rve, path, *, orientations=None):
                 Numbers to serialize.
             dtype : str, optional
                 VTK numeric type name.
+            components : int, optional
+                Values per VTK tuple, independent of the ASCII row width.
 
             Returns
             -------
@@ -71,7 +73,6 @@ def write_vtu(rve, path, *, orientations=None):
                 Writes the array to the open VTK output stream.
             """
             data = np.asarray(data)
-            components = data.shape[1] if data.ndim == 2 else 1
             floating = data.dtype.kind == 'f'
             dtype = dtype or ('Float64' if floating else 'Int64')
             stream.write(f'<DataArray type="{dtype}" Name="{name}" '
@@ -83,8 +84,9 @@ def write_vtu(rve, path, *, orientations=None):
                      'version="0.1" byte_order="LittleEndian"><UnstructuredGrid>\n'
                      f'<Piece NumberOfPoints="{len(points)}" NumberOfCells="{len(cells)}">\n'
                      '<Points>\n')
-        array('Points', points)
+        array('Points', points, components=3)
         stream.write('</Points><Cells>\n')
+        # Connectivity is a scalar stream. Offsets delimit the cells.
         array('connectivity', cells)
         array('offsets', np.arange(1, len(cells)+1)*cells.shape[1])
         array('types', np.full(len(cells), kind), 'UInt8')
@@ -92,12 +94,12 @@ def write_vtu(rve, path, *, orientations=None):
         if rve.domain.periodic and getattr(rve, 'master', None) is not None:
             stream.write('<PointData>\n')
             array('MasterNodeID', rve.master)
-            array('ImageShift', rve.shifts)
+            array('ImageShift', rve.shifts, components=3)
             stream.write('</PointData>\n')
         stream.write('<CellData Scalars="GrainID">\n')
         array('GrainID', labels)
         array('PhaseID', table.phase_ids[rows])
         if angles is not None:
-            array('BungeEuler_'+assignment.unit, angles)
+            array('BungeEuler_'+assignment.unit, angles, components=3)
         stream.write('</CellData></Piece></UnstructuredGrid></VTKFile>\n')
     return path

@@ -8,6 +8,25 @@ from .._contracts import GrainTable, OrientationAssignment, OrientationField
 from .._crystal import get_backend, left_multiply
 
 
+def _kernel_power(halfwidth_deg):
+    """Convert angular half-width to the de la Vallée Poussin exponent.
+
+    Parameters
+    ----------
+    halfwidth_deg : float
+        Half-width in degrees.
+
+    Returns
+    -------
+    float
+        Exponent k with cos(halfwidth/2)**(2*k) equal to one half.
+    """
+    angle = np.deg2rad(halfwidth_deg)/2
+    if halfwidth_deg > 90:
+        return np.log(.5)/(2*np.log(np.cos(angle)))
+    return np.log(.5)/np.log1p(-np.sin(angle)**2)
+
+
 @dataclass(frozen=True)
 class PhaseODF:
     """Discrete weighted support with a symmetry-averaged cosine-power kernel."""
@@ -62,7 +81,7 @@ class PhaseODF:
         ndarray
             Symmetry-averaged kernel value for each query and support pair.
         """
-        k = np.log(.5)/(2*np.log(np.cos(np.deg2rad(self.halfwidth_deg)/2)))
+        k = _kernel_power(self.halfwidth_deg)
         scale = np.exp(betaln(.5, 1.5)-betaln(k+.5, 1.5))
         images = np.vstack([left_multiply(query, op) for op in self.operators])
         dot = images @ support.T

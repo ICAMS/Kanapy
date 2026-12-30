@@ -171,3 +171,34 @@ def test_reject_incomplete_coupling(tmp_path):
     p.shifts[copy] = 0
     with pytest.raises(ValueError, match='periodic'):
         write_abaqus(mesh, tmp_path/'incomplete.inp')
+
+
+def test_tet_cp_umat_austenite(tmp_path):
+    import kanapy as kn
+    from pathlib import Path
+
+    target = native_target([.2, 0, 1.4], [.2, 0, 1.4], [1., .3])
+    model = kn.generate(target, domain=kn.Domain.cube(3., periodic=True), method='tet',
+                        options=kn.tet.Options(n_grains=16, max_steps=1), seed=42)
+    path = tmp_path/'cp.inp'
+    props = Path(__file__).resolve().parents[1]/'examples/materials/austenite_inp_22p.inc'
+    with pytest.raises(ValueError, match='orientations'):
+        write_abaqus(model, path, ialloy=4)
+    table = model.grain_table()
+    angles = np.column_stack((table.ids, table.ids*2, table.ids*3))
+    model.orientations = kn.OrientationAssignment(table.ids[::-1], table.phase_ids[::-1],
+                                                  angles[::-1], unit='deg')
+    for properties in (None, props):
+        blocks = _read(write_abaqus(model, path, ialloy=4, props_file=properties))
+        n = 30 if properties else 4
+        headers = blocks[f'*USER MATERIAL, CONSTANTS={n}']
+        assert len(headers) == len(table.ids)
+        assert '*ELASTIC' not in blocks and not any(k.startswith('*ORIENTATION') for k in blocks)
+        assert '*EQUATION' in blocks
+        for grain, angle, lines in zip(table.ids, angles, headers):
+            assert f'*SOLID SECTION, ELSET=GRAIN{grain}_SET, MATERIAL=GRAIN{grain}_MAT' in blocks
+            values = np.array([v for row in lines for v in row], float)
+            assert len(values) == n
+            np.testing.assert_allclose(values[:4], [4, *np.deg2rad(angle)])
+            if properties:
+                np.testing.assert_allclose(values[4:13], [0, 0, 0, 0, 225, 49, 256500, 111100, 77200])
