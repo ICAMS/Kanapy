@@ -3,10 +3,15 @@
 """
 Create 2-phase microstructure with a dense packing of grains.
 
+Uses voxel-based microstructure generation compatible with version 6 and higher
+
 Authors: Golsa Tolooei Eshlaghi, Alexander Hartmaier
 ICAMS, Ruhr University Bochum, Germany
-
 September 2026
+
+Copyright (c) 2026 by the Authors
+This file is part of the kanapy package distributed under the
+GNU AFFERO GENERAL PUBLIC LICENSE
 """
 import kanapy as knpy
 from math import pi

@@ -1,9 +1,14 @@
 """
 Create an RVE based on statistical information of a microstructure.
+Uses voxel-based workflow, compatible with version 6.5.5
+
 
 Author: Alexander Hartmaier
 ICAMS, Ruhr University Bochum, Germany
-January 2024
+
+Copyright (c) 2024, 2025, 2026 by the Author
+This file is part of the kanapy package distributed under the
+GNU AFFERO GENERAL PUBLIC LICENSE
 """
 
 import kanapy as knpy

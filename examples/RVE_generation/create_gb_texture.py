@@ -3,8 +3,15 @@
 """
 Create RVE based on statistical microstructure information
 
-@author: Alexander Hartmaier, ICAMS / Ruhr-University Bochum, Germany
-January 2024
+Uses voxel-based microstructure generation suited for version 6.5.5
+
+Author: Alexander Hartmaier
+ICAMS, Ruhr University Bochum, Germany
+December 2026
+
+Copyright (c) 2024, 2025, 2026 by the Author
+This file is part of the kanapy package distributed under the
+GNU AFFERO GENERAL PUBLIC LICENSE
 
 """
 

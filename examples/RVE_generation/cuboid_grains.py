@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Create RVE with regular paatern of rectangular cuboid grains and
+Create RVE with regular pattern of rectangular cuboid grains and
 predefined crystallographic texture.
+
+Uses voxel-based Uses voxel-based microstructure generation compatible with version 6.5.5.
 
 Author: Alexander Hartmaier
 ICAMS, Ruhr University Bochum, Germany
+December 2026
 
-February 2024
+Copyright (c) 2026 by the Author
+This file is part of the kanapy package distributed under the
+GNU AFFERO GENERAL PUBLIC LICENSE
 """
 import kanapy as knpy
 import numpy as np
