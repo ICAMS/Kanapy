@@ -1,0 +1,25 @@
+/* Let option tables wrap at normal reading widths. Keep narrow screens scrollable. */
+.wy-table-responsive table.docutils td,
+.wy-table-responsive table.docutils th {
+    white-space: normal;
+    vertical-align: top;
+}
+.wy-table-responsive table.docutils td code.literal {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.wy-table-responsive table.docutils td p {
+    line-height: 1.5;
+}
+.wy-nav-content {
+    max-width: 1050px;
+}
+
+/* Keep the blue wordmark legible without changing the mobile menu bar. */
+.wy-side-nav-search {
+    background-color: white;
+}
+.wy-side-nav-search > a img.logo {
+    width: 205px;
+    height: auto;
+}

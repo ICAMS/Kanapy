@@ -50,6 +50,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+docs = ["sphinx>=7", "sphinx-rtd-theme", "myst-parser>=3"]
 gmsh = ["gmsh>=4.11"]
 mtex = ["kanapy-mtex>=6.5.0"]
 dev = ["pytest", "pytest-mock", "pytest-cov", "black", "build", "twine"]

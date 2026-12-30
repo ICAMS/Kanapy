@@ -1,0 +1,235 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>kanapy.api &mdash; kanapy 7.0.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../_static/kanapy.css?v=bc4f10d8" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            kanapy
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../readme.html">Getting started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../applications.html">Applications</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../usage.html">Usage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../method.html">Methods and model assumptions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../kanapy.html">Code reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../contributing.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../authors.html">Authors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../history.html">History</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../outdated/index.html">Outdated</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">kanapy</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">kanapy.api</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for kanapy.api</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Small public facade. Backend imports are deferred until an operation needs them."""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">importlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">import_module</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">._contracts</span><span class="w"> </span><span class="kn">import</span> <span class="n">Domain</span>
+
+
+<div class="viewcode-block" id="generate">
+<a class="viewcode-back" href="../../kanapy.html#kanapy.generate">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">generate</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">domain</span><span class="p">,</span> <span class="n">method</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Build a native RVE from a Kanapy 3D target and method-specific options.</span>
+
+<span class="sd">    Both models expose the same public data attributes. Check</span>
+<span class="sd">    ``model.result is not None`` for a morphing result and</span>
+<span class="sd">    ``model.microstructure is not None`` for a packing run. Use</span>
+<span class="sd">    ``model.grain_table().ids`` for distinct grain IDs on either model.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    target : dict or MicrostructureParameters</span>
+<span class="sd">        Native target dictionary or validated grain statistics.</span>
+<span class="sd">    domain : Domain</span>
+<span class="sd">        Simulation box with size, origin, length unit and periodicity.</span>
+<span class="sd">    method : str</span>
+<span class="sd">        Generator name, tet or voxel.</span>
+<span class="sd">    options : object, optional</span>
+<span class="sd">        Options instance for the selected generator.</span>
+<span class="sd">    seed : int, optional</span>
+<span class="sd">        Seed controlling the random sequence.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    TetRVE or VoxelRVE</span>
+<span class="sd">        Generated model with grain geometry and generation metadata.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="n">Domain</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">'Expected a Domain'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">method</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'voxel'</span><span class="p">,</span> <span class="s1">'tet'</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected method='voxel' or 'tet'"</span><span class="p">)</span>
+    <span class="n">backend</span> <span class="o">=</span> <span class="n">import_module</span><span class="p">(</span><span class="s1">'.'</span> <span class="o">+</span> <span class="n">method</span><span class="p">,</span> <span class="n">__package__</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">backend</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">domain</span><span class="o">=</span><span class="n">domain</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="plot">
+<a class="viewcode-back" href="../../kanapy.html#kanapy.plot">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">plot</span><span class="p">(</span><span class="n">rve</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">color_by</span><span class="o">=</span><span class="s1">'grain'</span><span class="p">,</span> <span class="n">cutaway</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">camera</span><span class="o">=</span><span class="p">(</span><span class="mi">27</span><span class="p">,</span> <span class="mi">32</span><span class="p">),</span>
+         <span class="n">alpha</span><span class="o">=</span><span class="mf">1.</span><span class="p">,</span> <span class="n">edge_alpha</span><span class="o">=</span><span class="mf">.16</span><span class="p">,</span> <span class="n">colors</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return a Matplotlib figure and axes without showing them.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    rve : RVE</span>
+<span class="sd">        Native voxel or tetrahedral model.</span>
+<span class="sd">    color_by : str, optional</span>
+<span class="sd">        Colour by grain or phase ID.</span>
+<span class="sd">    cutaway : bool, optional</span>
+<span class="sd">        Hide grains with centroids in the upper xyz octant.</span>
+<span class="sd">    ax : Axes, optional</span>
+<span class="sd">        Matplotlib axes to draw on.</span>
+<span class="sd">    camera : tuple, optional</span>
+<span class="sd">        Matplotlib view angles in degrees.</span>
+<span class="sd">    alpha : float, optional</span>
+<span class="sd">        Face opacity from zero to one.</span>
+<span class="sd">    edge_alpha : float, optional</span>
+<span class="sd">        Edge opacity from zero to one.</span>
+<span class="sd">    colors : dict, optional</span>
+<span class="sd">        Colour keyed by grain or phase ID.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    tuple</span>
+<span class="sd">        Matplotlib figure and axes containing the plot.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Adds the plotted geometry to the supplied axes and adjusts the view.</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.vis.rve</span><span class="w"> </span><span class="kn">import</span> <span class="n">plot_rve</span>
+    <span class="k">return</span> <span class="n">plot_rve</span><span class="p">(</span><span class="n">rve</span><span class="p">,</span> <span class="n">color_by</span><span class="o">=</span><span class="n">color_by</span><span class="p">,</span> <span class="n">cutaway</span><span class="o">=</span><span class="n">cutaway</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">camera</span><span class="o">=</span><span class="n">camera</span><span class="p">,</span>
+                    <span class="n">alpha</span><span class="o">=</span><span class="n">alpha</span><span class="p">,</span> <span class="n">edge_alpha</span><span class="o">=</span><span class="n">edge_alpha</span><span class="p">,</span> <span class="n">colors</span><span class="o">=</span><span class="n">colors</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="export">
+<a class="viewcode-back" href="../../kanapy.html#kanapy.export">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">export</span><span class="p">(</span><span class="n">rve</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">orientations</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Write VTU, MiMeDat JSON or tetrahedral Gmsh geometry or mesh data.</span>
+
+<span class="sd">    JSON requires explicit time and an orientation assignment. Provide a</span>
+<span class="sd">    sampling shape for tetrahedra. Use native solver writers for other formats.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    rve : RVE</span>
+<span class="sd">        Native voxel or tetrahedral model.</span>
+<span class="sd">    path : str or pathlib.Path</span>
+<span class="sd">        Destination ending in .vtu, .json or, for TetRVE, .geo or .msh.</span>
+<span class="sd">    orientations : OrientationAssignment, optional</span>
+<span class="sd">        Grain orientations indexed by grain and phase ID.</span>
+<span class="sd">    **options : object</span>
+<span class="sd">        JSON sampling shape and time, or target edge length mesh_size for .geo.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Path</span>
+<span class="sd">        Destination of the completed export.</span>
+<span class="sd">    """</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'.geo'</span><span class="p">,</span> <span class="s1">'.msh'</span><span class="p">):</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.tet</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_gmsh</span>
+        <span class="k">if</span> <span class="n">orientations</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Gmsh export does not support orientation data'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">write_gmsh</span><span class="p">(</span><span class="n">rve</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'.vtu'</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.interchange.vtu</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_vtu</span>
+        <span class="k">return</span> <span class="n">write_vtu</span><span class="p">(</span><span class="n">rve</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">orientations</span><span class="o">=</span><span class="n">orientations</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'.json'</span><span class="p">:</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.interchange.mimedat</span><span class="w"> </span><span class="kn">import</span> <span class="n">snapshots</span><span class="p">,</span> <span class="n">validate</span>
+        <span class="n">states</span> <span class="o">=</span> <span class="n">snapshots</span><span class="p">(</span><span class="n">rve</span><span class="p">,</span> <span class="n">orientations</span><span class="o">=</span><span class="n">orientations</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span>
+        <span class="n">validate</span><span class="p">(</span><span class="n">states</span><span class="p">)</span>
+        <span class="n">path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">states</span><span class="p">,</span> <span class="n">allow_nan</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span> <span class="n">encoding</span><span class="o">=</span><span class="s1">'utf-8'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">path</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Supported exports are .vtu, .json, .geo and .msh'</span><span class="p">)</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright This work is published under a CC BY-NC-SA 4.0 license.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

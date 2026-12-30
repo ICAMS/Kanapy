@@ -16,6 +16,11 @@
 Kanapy is a [python](http://www.python.org) package for generating complex three-dimensional (3D) synthetic
 polycrystalline microstructures. The microstructures are built based on statistical information about phase and grain morphologies, given as size distributions and aspect ratio distrubitions of grains and phase regions. Furthermore, crystallographic texture is considered in form of orientation distribution functions (ODF) and misorientation distribution functions (MDF). Kanapy offers tools to analyze EBSD maps with respect to the morphology and texture of microstructures. Based on this experimental data, it generates 3D synthetic microstructures mimicking real ones in a statistical sense.  
 
+ Choose a discretization for your solver, inspect the grain boundaries, then compare the reconstructed and measured microstructures.  
+- **Finite elements.** Start with a conforming tetrahedral mesh for polyhedral grains arranged in a regular pattern. The grain-boundary solver morphes the grain topology to fit grain statistics.  
+- **Spectral solvers.** Generate a labelled voxel grid by packing and voxelization, or sample an existing tetrahedral RVE on a regular grid.  
+- **Validation.** Use the same physical measurements for both models. Compare an EBSD map with virtual sections taken in the measured plane.
+
 The
 basic implementation of Kanapy is done in form of a Python Appplication Programming Interface (API). There is also a command line interface (CLI) for administrative functions and and Graphical User Interface (GUI), which is still under development.
 
@@ -28,51 +33,35 @@ basic implementation of Kanapy is done in form of a Python Appplication Programm
 -   Reusable EBSD grain graphs with phase labels, combined phase overlays, and optional data exports.
 -   Support of multiphase microstructures.
 -   Generation of 3D microstructure morphology based on statistical features as size distributions and aspect ratio distributions of grains and phase regions.
+-   Grain morphologies can be described based on voxels on a regular grid - ideal for spectral solvers - or based on tetrahedral units - ideal for finite element analysis.
 -   Crystallographic texture reconstruction using orientations from experimental data in form of Orientation Distribution Function (ODF).
 -   Optimal orientation assignment based on measured Misorientation Distribution Function (MDF) that maintains correct statistical description of high-angle or low-angle grain boundary characteristics.
 -   Independent execution of individual modules through easy data storage and handling.
--   In-built hexahedral mesh generator for representation of complex polycrystalline microstructures in form of voxels.
+-   In-built hexahedral and tet mesh generators for representation of complex polycrystalline microstructures in form of voxels or tetrahedra.
 -   Efficient generation of space filling structures for elongated grains by particle dynamics method and voxel-assignment based on anisotropic power diagrams (APD).
--   Collision handling of particles through a two-layer collision detection method employing the Octree spatial data structure and the bounding sphere hierarchy.
--   Option to generate spherical particle position and radius files that can be read by the Voronoi tessellation software [Neper](http://neper.sourceforge.net/).
 -   Option to generate input files for finite-element packages.
 -   Import and export of voxel structures according to following the modular materials data schema published on [GitHub](https://github.com/Ronakshoghi/MetadataSchema.git) for data transfer between different tools.
 
 ## Installation
 
-The preferred method to use Kanapy is within [Anaconda](https://www.anaconda.com) or [Miniconda](https://docs.conda.io/en/latest/miniconda.html), into which it can be easily installed from [conda-forge](https://conda-forge.org) by
+Kanapy 7 supports Python 3.10 through 3.15. For development, Python 3.14 is recommended. Python 3.10 remains the minimum for existing workflows. On Python 3.15 some scientific dependencies may require compilation, depending on your platform.
 
-```
-$ conda install conda-forge::kanapy
-```
-or 
+Install a published release from [conda-forge](https://conda-forge.org) with `conda install conda-forge::kanapy` or from [PyPI](https://pypi.org/project/kanapy/) with `python -m pip install kanapy`. Older releases may have different Python requirements.
 
-```
-$ conda install kanapy -c conda-forge
-```
+### Development installation
 
-Generally, it can be installed within any 
-Python environment supporting the package installer for python ([pip](https://pypi.org/project/pip/)) from its latest [PyPi](https://pypi.org/project/kanapy/) release via the shell command
+The supplied Conda environment selects Python 3.14 and compatible NumPy and Numba versions for orix. Use a fresh environment name if you already have a `knpy` installation.
 
-```
-$ pip install kanapy
-```
-
-Alternatively, the most recent version of the complete repository, including the source code, documentation and examples, can be cloned and installed locally. It is recommended to create a conda environment before installation. This can be done by the following the command line instructions
-
-```
-$ git clone https://github.com/ICAMS/Kanapy.git ./kanapy
-$ cd kanapy
-$ conda env create -f environment.yml
-$ conda activate knpy
-(knpy) $ python -m pip install .
+```bash
+git clone --branch dev https://github.com/ICAMS/Kanapy.git kanapy
+cd kanapy
+conda env create -f environment.yml -n knpy-dev
+conda activate knpy-dev
+python -m pip install -e ".[dev]"
+python -m pytest -q tests
 ```
 
-Kanapy is now installed along with all its dependencies. The correct installation with this method can be tested with
-
-```
-(knpy) $ kanapy runTests
-```
+For in-memory Gmsh refinement and its integration tests, install `python -m pip install -e ".[dev,gmsh]"` in the same environment. For other supported Python versions, create a virtual environment with the desired interpreter and use the same pip commands.
 
 ### Using Kanapy in your Python scripts
 After installation by any of those methods, the package can be used as API within python, e.g. by importing the entire package with
@@ -154,6 +143,7 @@ Below are the listed dependencies for running Kanapy:
 -   [orix](https://orix.readthedocs.io/en/stable/#) for reading and analyzing EBSD maps and for generation of crystal orientations
 -   [NetworkX](https://networkx.org) generating graph networks of microstructures
 -   [scikit-image](https://scikit-image.org) processing of microstructure images
+-   *optional:* [Gmsh](https://gmsh.info) for optomization of tet meshes
 
 
 
@@ -217,6 +207,7 @@ The preferred way to cite Kanapy is:
 reconstruction uses a uniform tetrahedral background with a resolution independent
 of the voxel mesh. See the [background mesh guide](docs/apd_background_mesh.md).
 Periodic reconstruction retains whole grains, phase metadata, and shared surfaces.
+ - v7: Complete overhaul of API, enabling microstructures based on tetrahedral or voxel-based discretization, improved microstructure analysis and visualization tools.
 
 
 

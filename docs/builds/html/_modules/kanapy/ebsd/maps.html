@@ -1,0 +1,266 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>kanapy.ebsd.maps &mdash; kanapy 7.0.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/kanapy.css?v=bc4f10d8" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            kanapy
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../readme.html">Getting started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../applications.html">Applications</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../usage.html">Usage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../method.html">Methods and model assumptions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../kanapy.html">Code reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../contributing.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../authors.html">Authors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../history.html">History</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../outdated/index.html">Outdated</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">kanapy</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+          <li class="breadcrumb-item"><a href="../ebsd.html">kanapy.ebsd</a></li>
+      <li class="breadcrumb-item active">kanapy.ebsd.maps</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for kanapy.ebsd.maps</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Convert indexed EBSD samples into an xy raster with source provenance."""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.._contracts</span><span class="w"> </span><span class="kn">import</span> <span class="n">OrientationField</span>
+
+
+<div class="viewcode-block" id="Scan">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.ebsd.Scan">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Scan</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Original measurements plus the index of the source of each raster pixel.</span>
+
+<span class="sd">    Orientations retain the measured sampling distribution for texture fitting.</span>
+<span class="sd">    The two raster axes increase along specimen x and y, in that order. The</span>
+<span class="sd">    origin is the lower pixel corner. The first pixel centre is half a step in.</span>
+<span class="sd">    """</span>
+    <span class="n">orientations</span><span class="p">:</span> <span class="n">OrientationField</span>
+    <span class="n">xy</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">source_indices</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">origin</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">spacing</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">unit</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">lattice</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">phase_names</span><span class="p">:</span> <span class="nb">dict</span>
+    <span class="c1"># Retain the reader's confidence indices, phase metadata and native grid.</span>
+    <span class="n">_loaded</span><span class="p">:</span> <span class="nb">object</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">_path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">_hex_spacing</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></div>
+
+
+
+<div class="viewcode-block" id="from_samples">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.ebsd.from_samples">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">from_samples</span><span class="p">(</span><span class="n">xy</span><span class="p">,</span> <span class="n">orientations</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">spacing</span><span class="p">,</span> <span class="n">lattice</span><span class="o">=</span><span class="s1">'square'</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s1">'um'</span><span class="p">,</span>
+                 <span class="n">phase_names</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">hex_grid_target_spacing</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Prepare a scan from flat, scalar-first measurements at physical xy centres.</span>
+
+<span class="sd">    For a staggered hexagonal scan, spacing denotes source x and y steps.</span>
+<span class="sd">    Sample phase and rotation from the same nearest measurement on an equal-area</span>
+<span class="sd">    square grid. Specify hex_grid_target_spacing to change that grid's density.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    xy : ndarray</span>
+<span class="sd">        Measured xy centres in acquisition order.</span>
+<span class="sd">    orientations : OrientationField</span>
+<span class="sd">        Rotations, indexed phases and validity mask.</span>
+<span class="sd">    spacing : array_like</span>
+<span class="sd">        Physical x and y sample pitch.</span>
+<span class="sd">    lattice : str, optional</span>
+<span class="sd">        Source lattice, square or hex.</span>
+<span class="sd">    unit : str, optional</span>
+<span class="sd">        Length unit of coordinates and spacing.</span>
+<span class="sd">    phase_names : dict, optional</span>
+<span class="sd">        Display names keyed by phase ID.</span>
+<span class="sd">    hex_grid_target_spacing : float, optional</span>
+<span class="sd">        Requested rectangular grid pitch for a staggered scan.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Scan</span>
+<span class="sd">        Calibrated grid with an index into the original measurements at each site.</span>
+<span class="sd">    """</span>
+    <span class="n">xy</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">xy</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span>
+    <span class="n">step</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">spacing</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">xy</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="n">orientations</span><span class="o">.</span><span class="n">phase_ids</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">xy</span><span class="o">.</span><span class="n">size</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">xy</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected finite xy centres, one per orientation'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">orientations</span><span class="o">.</span><span class="n">phase_ids</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected a flat orientation field'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">step</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">2</span><span class="p">,)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">step</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">step</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected two positive source steps'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">unit</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'um'</span><span class="p">,</span> <span class="s1">'µm'</span><span class="p">,</span> <span class="s1">'mm'</span><span class="p">,</span> <span class="s1">'m'</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Unsupported scan unit'</span><span class="p">)</span>
+    <span class="n">lower</span> <span class="o">=</span> <span class="n">xy</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">lattice</span> <span class="o">==</span> <span class="s1">'hex'</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.hex_grid</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_equal_area_square_spacing</span><span class="p">,</span> <span class="n">make_regular_grid</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.spatial</span><span class="w"> </span><span class="kn">import</span> <span class="n">cKDTree</span>
+
+        <span class="n">pitch</span> <span class="o">=</span> <span class="n">hex_grid_target_spacing</span>
+        <span class="k">if</span> <span class="n">pitch</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">pitch</span> <span class="o">=</span> <span class="n">get_equal_area_square_spacing</span><span class="p">(</span><span class="o">*</span><span class="n">step</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">pitch</span><span class="p">)</span> <span class="ow">or</span> <span class="n">pitch</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected a positive hex target spacing'</span><span class="p">)</span>
+        <span class="n">x</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">queries</span> <span class="o">=</span> <span class="n">make_regular_grid</span><span class="p">(</span><span class="n">xy</span><span class="p">,</span> <span class="n">dx_out</span><span class="o">=</span><span class="n">pitch</span><span class="p">,</span> <span class="n">dy_out</span><span class="o">=</span><span class="n">pitch</span><span class="p">)</span>
+        <span class="n">indices</span> <span class="o">=</span> <span class="n">cKDTree</span><span class="p">(</span><span class="n">xy</span><span class="p">)</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">queries</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="o">.</span><span class="n">T</span>
+        <span class="n">step</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">pitch</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">lattice</span> <span class="o">==</span> <span class="s1">'square'</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">hex_grid_target_spacing</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Hex resampling is only defined on staggered scans'</span><span class="p">)</span>
+        <span class="n">fractional</span> <span class="o">=</span> <span class="p">(</span><span class="n">xy</span><span class="o">-</span><span class="n">lower</span><span class="p">)</span><span class="o">/</span><span class="n">step</span>
+        <span class="n">ij</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">rint</span><span class="p">(</span><span class="n">fractional</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+        <span class="n">shape</span> <span class="o">=</span> <span class="n">ij</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">+</span><span class="mi">1</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">fractional</span><span class="o">-</span><span class="n">ij</span><span class="p">))</span> <span class="o">&gt;</span> <span class="mf">.05</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">prod</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">xy</span><span class="p">)</span>
+                <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">ij</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">xy</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected one measurement per rectangular grid point'</span><span class="p">)</span>
+        <span class="n">indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">shape</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span>
+        <span class="n">indices</span><span class="p">[</span><span class="nb">tuple</span><span class="p">(</span><span class="n">ij</span><span class="o">.</span><span class="n">T</span><span class="p">)]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">xy</span><span class="p">))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected square or hex lattice'</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">Scan</span><span class="p">(</span><span class="n">orientations</span><span class="p">,</span> <span class="n">xy</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="n">indices</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="n">lower</span><span class="o">-</span><span class="mf">.5</span><span class="o">*</span><span class="n">step</span><span class="p">,</span> <span class="mf">0.</span><span class="p">],</span>
+                <span class="n">step</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="n">unit</span><span class="p">,</span> <span class="n">lattice</span><span class="p">,</span> <span class="nb">dict</span><span class="p">(</span><span class="n">phase_names</span> <span class="ow">or</span> <span class="p">{}))</span></div>
+
+
+
+<div class="viewcode-block" id="read">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.ebsd.read">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">reader</span><span class="o">=</span><span class="s1">'orix'</span><span class="p">,</span> <span class="n">hex_grid_target_spacing</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Read an EBSD file with the established orix loader and ANG calibration.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    path : str or pathlib.Path</span>
+<span class="sd">        Source EBSD file.</span>
+<span class="sd">    reader : str, optional</span>
+<span class="sd">        Reader backend, currently orix.</span>
+<span class="sd">    hex_grid_target_spacing : float, optional</span>
+<span class="sd">        Requested rectangular grid pitch for a staggered scan.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Scan</span>
+<span class="sd">        Loaded orientations, phases and spatial calibration retained for reconstruction.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">reader</span> <span class="o">!=</span> <span class="s1">'orix'</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Unsupported EBSD reader </span><span class="si">{</span><span class="n">reader</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">EBSDDataLoader</span>
+
+    <span class="n">data</span> <span class="o">=</span> <span class="n">EBSDDataLoader</span><span class="p">()</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">emap</span>
+    <span class="n">phases</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">phase_id</span><span class="p">)</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span>
+    <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">rotations</span><span class="o">.</span><span class="n">data</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">q</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">phases</span><span class="p">),</span> <span class="mi">4</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected one rotation per EBSD pixel'</span><span class="p">)</span>
+    <span class="n">valid</span> <span class="o">=</span> <span class="p">(</span><span class="n">phases</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">q</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="n">names</span><span class="p">,</span> <span class="n">symmetries</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">pid</span> <span class="ow">in</span> <span class="n">m</span><span class="o">.</span><span class="n">phases</span><span class="o">.</span><span class="n">ids</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">pid</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">phase</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">phases</span><span class="p">[</span><span class="n">pid</span><span class="p">]</span>
+        <span class="n">names</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">pid</span><span class="p">)]</span> <span class="o">=</span> <span class="n">phase</span><span class="o">.</span><span class="n">name</span>
+        <span class="k">if</span> <span class="n">phase</span><span class="o">.</span><span class="n">point_group</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">symmetries</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">pid</span><span class="p">)]</span> <span class="o">=</span> <span class="n">phase</span><span class="o">.</span><span class="n">point_group</span><span class="o">.</span><span class="n">name</span>
+    <span class="n">orientations</span> <span class="o">=</span> <span class="n">OrientationField</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">phases</span><span class="p">,</span> <span class="n">symmetries</span><span class="p">,</span> <span class="n">valid</span><span class="p">)</span>
+    <span class="n">hexagonal</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'hex'</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">source_grid</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">source_grid</span> <span class="k">else</span> <span class="n">data</span><span class="o">.</span><span class="n">hex_grid</span><span class="p">)</span>
+    <span class="n">scan</span> <span class="o">=</span> <span class="n">from_samples</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">((</span><span class="n">m</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">m</span><span class="o">.</span><span class="n">y</span><span class="p">)),</span> <span class="n">orientations</span><span class="p">,</span>
+                        <span class="n">spacing</span><span class="o">=</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">source_xstep</span> <span class="ow">or</span> <span class="n">data</span><span class="o">.</span><span class="n">dx</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">source_ystep</span> <span class="ow">or</span> <span class="n">data</span><span class="o">.</span><span class="n">dy</span><span class="p">),</span>
+                        <span class="n">lattice</span><span class="o">=</span><span class="s1">'hex'</span> <span class="k">if</span> <span class="n">hexagonal</span> <span class="k">else</span> <span class="s1">'square'</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="n">m</span><span class="o">.</span><span class="n">scan_unit</span><span class="p">,</span>
+                        <span class="n">phase_names</span><span class="o">=</span><span class="n">names</span><span class="p">,</span> <span class="n">hex_grid_target_spacing</span><span class="o">=</span><span class="n">hex_grid_target_spacing</span><span class="p">)</span>
+    <span class="n">scan</span><span class="o">.</span><span class="n">_loaded</span> <span class="o">=</span> <span class="n">data</span>
+    <span class="n">scan</span><span class="o">.</span><span class="n">_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="n">scan</span><span class="o">.</span><span class="n">_hex_spacing</span> <span class="o">=</span> <span class="n">hex_grid_target_spacing</span>
+    <span class="k">return</span> <span class="n">scan</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright This work is published under a CC BY-NC-SA 4.0 license.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

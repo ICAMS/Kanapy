@@ -6,21 +6,23 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Usage &mdash; kanapy 6.5.4 documentation</title>
+  <title>Usage &mdash; kanapy 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/kanapy.css?v=c5398b8f" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=8315fef2"></script>
+      <script src="_static/documentation_options.js?v=efe5be6f"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
       <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="Modeling" href="method.html" />
+    <link rel="next" title="Methods and model assumptions" href="method.html" />
     <link rel="prev" title="Applications" href="applications.html" /> 
 </head>
 
@@ -32,8 +34,9 @@
 
           
           
-          <a href="index.html" class="icon icon-home">
-            kanapy
+          <a href="index.html">
+            
+              <img src="_static/kanapy_logo_web.png" class="logo" alt="Logo"/>
           </a>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
@@ -44,40 +47,32 @@
 </div>
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
               <ul class="current">
-<li class="toctree-l1"><a class="reference internal" href="readme.html">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="readme.html">Getting started</a></li>
 <li class="toctree-l1"><a class="reference internal" href="applications.html">Applications</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Usage</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#kanapy-s-cli">Kanapy’s CLI</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#kanapy-s-api-incomplete">Kanapy’s API (incomplete)</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#microstructure-descriptors">Microstructure descriptors</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#tutorials">Tutorials</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="#notebooks">Notebooks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#specify-a-three-dimensional-target">Specify a three-dimensional target</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#inspect-the-mesh-and-grain-statistics">Inspect the mesh and grain statistics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#check-the-triangular-grain-boundaries">Check the triangular grain boundaries</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#prepare-a-finite-element-model">Prepare a finite element model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#refine-grain-interiors-with-gmsh">Refine grain interiors with Gmsh</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#run-gmsh-separately">Run Gmsh separately</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#import-the-refined-mesh-and-write-abaqus-input">Import the refined mesh and write Abaqus input</a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="#spectral-grid">Prepare a regular grid for a spectral solver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#compare-a-generated-rve-with-its-target">Compare a generated RVE with its target</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#target-driven-initialization">Target-driven initialization</a></li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="#outdated-cli-contents">Outdated CLI contents</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#workflows-for-sphere-packing">Workflows for sphere packing</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#workflows-for-ellipsoid-packing">Workflows for ellipsoid packing</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="#texture-examples">Texture examples</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#planar-inputs-and-three-principal-lengths">Planar inputs and three principal lengths</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="#workflow-for-odf-reconstruction">Workflow for ODF reconstruction</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#workflow-for-odf-reconstruction-with-orientation-assignment">Workflow for ODF reconstruction with orientation assignment</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#visualize-the-packing-simulation">Visualize the packing simulation</a></li>
-</ul>
-</li>
-<li class="toctree-l2"><a class="reference internal" href="#multiphase-structures-with-a-matrix-or-dispersed-phase">Multiphase structures with a matrix or dispersed phase</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#migration-from-matrix-phase1">Migration from matrix PHASE1</a></li>
-</ul>
-</li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="method.html">Modeling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="kanapy.html">Code documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="method.html">Methods and model assumptions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="kanapy.html">Code reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="contributing.html">Contributing</a></li>
 <li class="toctree-l1"><a class="reference internal" href="authors.html">Authors</a></li>
 <li class="toctree-l1"><a class="reference internal" href="history.html">History</a></li>
+<li class="toctree-l1"><a class="reference internal" href="outdated/index.html">Outdated</a></li>
 </ul>
 
         </div>
@@ -96,7 +91,7 @@
       <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
       <li class="breadcrumb-item active">Usage</li>
       <li class="wy-breadcrumbs-aside">
-            <a href="_sources/usage.rst.txt" rel="nofollow"> View page source</a>
+            <a href="_sources/usage.md.txt" rel="nofollow"> View page source</a>
       </li>
   </ul>
   <hr/>
@@ -104,530 +99,556 @@
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
              
-  <section id="usage">
-<h1>Usage<a class="headerlink" href="#usage" title="Link to this heading"></a></h1>
-<section id="kanapy-s-cli">
-<h2>Kanapy’s CLI<a class="headerlink" href="#kanapy-s-cli" title="Link to this heading"></a></h2>
-<p>Kanapy provides some basic command line instructions to manage the installation.
-The</p>
-<p><code class="docutils literal notranslate"><span class="pre">$</span> <span class="pre">kanapy</span> <span class="pre">--help</span></code> command
-details this as shown:</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Make sure that you are within the virtual environment created during the kanapy installation, as
-this environment contains the kanapy instalation and its required dependencies.</p>
-</div>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>conda<span class="w"> </span>activate<span class="w"> </span>knpy
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>--help
-<span class="go">        Usage: kanapy [OPTIONS] COMMAND [ARGS]...</span>
+  <section class="tex2jax_ignore mathjax_ignore" id="usage">
+<span id="id1"></span><h1>Usage<a class="headerlink" href="#usage" title="Link to this heading"></a></h1>
+<p>Build a periodic representative volume element (RVE) with conforming
+tetrahedra, inspect its grain boundaries and prepare a finite element
+calculation. For a spectral solver, sample that same geometry on a grid or
+generate a separate voxel RVE by packing ellipsoids.</p>
+<p>Run the Python blocks in order with Kanapy 7 installed. They write to
+<code class="docutils literal notranslate"><span class="pre">rve-results</span></code> in the current directory. For a measured target, see
+<a class="reference internal" href="applications.html"><span class="doc">Applications</span></a>. The <a class="reference internal" href="kanapy.html#v7-api"><span class="std std-ref">Code reference</span></a> covers the full call signatures.</p>
+<section id="specify-a-three-dimensional-target">
+<h2>Specify a three-dimensional target<a class="headerlink" href="#specify-a-three-dimensional-target" title="Link to this heading"></a></h2>
+<p>Start with a single phase in a periodic cube of edge length 40 µm.
+Each lognormal law takes the log standard deviation, location and scale.
+For example, the untruncated diameter law has median 12 µm. The bounds
+restrict its support to 8–19 µm. The last pair gives the von Mises
+concentration and centre in radians for the doubled axial angle
+<span class="math notranslate nohighlight">\(2\theta-\pi\)</span>. This angle describes the projected long axis of a
+grain. Crystal orientations enter separately in <a class="reference internal" href="applications.html"><span class="doc">Applications</span></a>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">kanapy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kn</span>
 
-<span class="go">        Options:</span>
-<span class="go">          --help  Show this message and exit.</span>
+<span class="n">out</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"rve-results"</span><span class="p">)</span>
+<span class="n">out</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">box</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">Domain</span><span class="o">.</span><span class="n">cube</span><span class="p">(</span><span class="mf">40.</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s2">"um"</span><span class="p">,</span> <span class="n">periodic</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">parameters</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">MicrostructureParameters</span><span class="p">(</span>
+    <span class="n">dimension</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+    <span class="n">equivalent_diameter</span><span class="o">=</span><span class="n">kn</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">LogNormal</span><span class="p">(</span><span class="n">log_std</span><span class="o">=</span><span class="mf">.25</span><span class="p">,</span> <span class="n">location</span><span class="o">=</span><span class="mf">0.</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="mf">12.</span><span class="p">),</span>
+    <span class="n">aspect_ratio</span><span class="o">=</span><span class="n">kn</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">LogNormal</span><span class="p">(</span><span class="n">log_std</span><span class="o">=</span><span class="mf">.2</span><span class="p">,</span> <span class="n">location</span><span class="o">=</span><span class="mf">0.</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="mf">1.5</span><span class="p">),</span>
+    <span class="n">tilt_angle</span><span class="o">=</span><span class="n">kn</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">AxialTilt</span><span class="p">(</span><span class="n">concentration</span><span class="o">=</span><span class="mf">1.</span><span class="p">,</span> <span class="n">phase</span><span class="o">=</span><span class="mf">.3</span><span class="p">),</span>
+    <span class="n">diameter_bounds</span><span class="o">=</span><span class="p">(</span><span class="mf">8.</span><span class="p">,</span> <span class="mf">19.</span><span class="p">),</span> <span class="n">aspect_bounds</span><span class="o">=</span><span class="p">(</span><span class="mf">1.</span><span class="p">,</span> <span class="mf">3.5</span><span class="p">))</span>
+<span class="n">target</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">native_target</span><span class="p">(</span><span class="n">parameters</span><span class="p">)</span>
+<span class="n">tet</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">domain</span><span class="o">=</span><span class="n">box</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"tet"</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">101</span><span class="p">,</span>
+                  <span class="n">options</span><span class="o">=</span><span class="n">kn</span><span class="o">.</span><span class="n">tet</span><span class="o">.</span><span class="n">Options</span><span class="p">(</span><span class="n">max_steps</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">size_variance</span><span class="o">=</span><span class="mf">.0016</span><span class="p">))</span>
+<span class="n">history</span> <span class="o">=</span> <span class="n">tet</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">history</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">tet</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">status</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">history</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"accepted steps"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">history</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"energy"</span><span class="p">],</span> <span class="n">history</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="s2">"energy"</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>The generator starts with a body-centred cubic (BCC) arrangement and
+moves boundary nodes while preserving connectivity. Check the actual
+number of grains, the stopping condition and the change in energy.
+<code class="docutils literal notranslate"><span class="pre">max_steps</span></code> signals an exhausted iteration budget. A run can also stop
+when the geometry prevents a safe update. Compare the resulting
+distributions with your targets before using the mesh in a simulation.</p>
+<p><strong>Controls for <code class="docutils literal notranslate"><span class="pre">kn.tet.Options</span></code></strong></p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Option</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Effect</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">n_grains</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>Infer a count from the volume and size law, or request a count. Periodic BCC needs at least 16 grains.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">count_tolerance</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.05</span></code></p></td>
+<td><p>Prefer a nearly cubic array within 5% of the requested count. Fall back to the nearest feasible count.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">max_steps</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">60</span></code></p></td>
+<td><p>Limit the morphing iterations. Increase this if energy is still decreasing and the fitted distributions need improvement.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">anisotropy</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.</span></code></p></td>
+<td><p>Set the strength of the target aspect and tilt bias from 0 to 1. Positive values change the lattice search and finite wall inset.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">center_wave</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.</span></code></p></td>
+<td><p>Displace sites transversely by one sine period across the box. Try 0.05 for a peak displacement of 5% of each axis pitch.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">center_jitter</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.</span></code></p></td>
+<td><p>Add uniform random site offsets up to this fraction of each pitch. Supply a seed. Keep both amplitudes nonnegative and their sum below 0.25.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">size_variance</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.</span></code></p></td>
+<td><p>Set the initial variance of log diameter changes relative to the reference mesh. Here 0.0016 gives 0.04 log standard deviation.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sublattice_offset</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(0,</span> <span class="pre">0,</span> <span class="pre">0)</span></code></p></td>
+<td><p>Shift the two lattices oppositely by fractions of their pitches. Keep each component below 0.25 in absolute value.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">phase_id</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td><p>Set the single phase identifier. Match it to the texture data.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">shape</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.6</span></code></p></td>
+<td><p>Penalize poorly shaped surface triangles. This controls mesh quality independently of grain elongation.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">min_det_ratio</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.08</span></code></p></td>
+<td><p>Keep every tetrahedron above this fraction of its initial signed volume. Use a value strictly between zero and one.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">tet_quality_weight</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">4.0</span></code></p></td>
+<td><p>Penalize tetrahedral mean ratios below 0.2. Zero disables the penalty.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">prolate_weight</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>Mix the conventional and prolate fits. Automatic selection uses 0.3 for native targets and zero-depth-exponent EBSD targets, zero for other inferred targets.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">minor_axis_weight</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.5</span></code></p></td>
+<td><p>Within the prolate fit, favour equal intermediate and shortest axes.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">out_of_plane_weight</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.5</span></code></p></td>
+<td><p>Within the prolate fit, favour major axes in the xy plane.</p></td>
+</tr>
+</tbody>
+</table>
+<p>For the full prolate model use <code class="docutils literal notranslate"><span class="pre">prolate_weight=1.</span></code>. For a target with
+no preferred plane set <code class="docutils literal notranslate"><span class="pre">out_of_plane_weight=0.</span></code>. To reproduce the earlier
+generation settings use <code class="docutils literal notranslate"><span class="pre">shape=1.,</span> <span class="pre">min_det_ratio=.15,</span> <span class="pre">prolate_weight=0.,</span> <span class="pre">tet_quality_weight=0.</span></code> in <code class="docutils literal notranslate"><span class="pre">kn.tet.Options</span></code>. The voxel generator is unchanged.</p>
+</section>
+<section id="inspect-the-mesh-and-grain-statistics">
+<h2>Inspect the mesh and grain statistics<a class="headerlink" href="#inspect-the-mesh-and-grain-statistics" title="Link to this heading"></a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">stats</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">tet</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">stats</span><span class="o">.</span><span class="n">ids</span><span class="p">),</span> <span class="s2">"grains,"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">tet</span><span class="o">.</span><span class="n">tets</span><span class="p">),</span> <span class="s2">"tetrahedra"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Total volume (µm³)"</span><span class="p">,</span> <span class="n">stats</span><span class="o">.</span><span class="n">measures</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Median aspect ratio"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">stats</span><span class="o">.</span><span class="n">aspect</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Mean neighbours"</span><span class="p">,</span> <span class="n">stats</span><span class="o">.</span><span class="n">degrees</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+<span class="n">np</span><span class="o">.</span><span class="n">testing</span><span class="o">.</span><span class="n">assert_allclose</span><span class="p">(</span><span class="n">stats</span><span class="o">.</span><span class="n">measures</span><span class="o">.</span><span class="n">sum</span><span class="p">(),</span> <span class="n">np</span><span class="o">.</span><span class="n">prod</span><span class="p">(</span><span class="n">box</span><span class="o">.</span><span class="n">size</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>Each row describes one physical grain. The aspect ratio is
+<span class="math notranslate nohighlight">\(\sqrt{\lambda_{\max}/\lambda_{\min}}\)</span> for the eigenvalues of
+the spatial covariance matrix. Neighbour counts use distinct
+grain IDs, even when two grains touch across several periodic images.
+This example produced 54 grains and 3,888 tetrahedra with a total volume
+of 64,000 µm³.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">subplot_kw</span><span class="o">=</span><span class="p">{</span><span class="s2">"projection"</span><span class="p">:</span> <span class="s2">"3d"</span><span class="p">},</span>
+                         <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">layout</span><span class="o">=</span><span class="s2">"constrained"</span><span class="p">)</span>
+<span class="n">kn</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">tet</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">edge_alpha</span><span class="o">=</span><span class="mf">.08</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Whole grains"</span><span class="p">)</span>
+<span class="n">kn</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">tet</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">cutaway</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">edge_alpha</span><span class="o">=</span><span class="mf">.35</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Cutaway with element edges"</span><span class="p">)</span>
+<span class="n">fig</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">out</span> <span class="o">/</span> <span class="s2">"tet-views.png"</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">160</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+<figure class="align-default" id="id2">
+<img alt="Two views of periodic grains, showing exposed triangular facets in the cutaway." src="_images/tet-views.png" />
+<figcaption>
+<p><span class="caption-text">Whole periodic grains can extend beyond the repeat box. The right view
+removes entire grains to reveal internal interfaces. Drag either view
+in an interactive Matplotlib window to rotate it.</span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p><strong>Common options for <code class="docutils literal notranslate"><span class="pre">kn.plot</span></code></strong></p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Option</p></th>
+<th class="head"><p>What to inspect</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cutaway=True</span></code></p></td>
+<td><p>Hide grains whose centroids exceed the box midpoint along all three axes. For an exact grid layer, use the section example below.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">color_by=&quot;grain&quot;</span></code></p></td>
+<td><p>Identify grains. Choose <code class="docutils literal notranslate"><span class="pre">&quot;phase&quot;</span></code> for a phase map. Pass <code class="docutils literal notranslate"><span class="pre">colors</span></code> as a mapping from every model ID to a colour.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">camera=(27,</span> <span class="pre">32)</span></code></p></td>
+<td><p>Set elevation and azimuth in degrees. Use the same view to compare runs.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">edge_alpha</span></code>, <code class="docutils literal notranslate"><span class="pre">alpha</span></code></p></td>
+<td><p>Adjust edge opacity and overall opacity in the range 0–1.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ax</span></code></p></td>
+<td><p>Draw on an existing Matplotlib 3D axis for side-by-side views.</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="check-the-triangular-grain-boundaries">
+<h2>Check the triangular grain boundaries<a class="headerlink" href="#check-the-triangular-grain-boundaries" title="Link to this heading"></a></h2>
+<p>Before exporting the mesh, examine the lower tail of the triangle
+angle distribution. The threshold is a screening choice. It cannot
+certify tetrahedral quality for an analysis.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">kanapy.tet.surface_quality</span><span class="w"> </span><span class="kn">import</span> <span class="n">diagnose_surface</span>
 
-<span class="go">        Commands:</span>
-<span class="go">          copyExamples  Creates local copy of Kanapy's example directory.</span>
-<span class="go">          genDocs       Generates a HTML-based reference documentation.</span>
-<span class="go">          gui           Start Kanapy's GUI</span>
-<span class="go">          runTests      Runs unittests built-in to Kanapy.</span>
-<span class="go">          setupTexture  Stores the user provided MATLAB &amp; MTEX paths for texture.</span>
+<span class="n">final</span> <span class="o">=</span> <span class="n">tet</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">history</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Minimum tet mean ratio"</span><span class="p">,</span> <span class="n">final</span><span class="p">[</span><span class="s2">"min_mean_ratio"</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Tets below 0.1"</span><span class="p">,</span> <span class="n">final</span><span class="p">[</span><span class="s2">"tets_below_01"</span><span class="p">])</span>
+<span class="n">quality</span> <span class="o">=</span> <span class="n">diagnose_surface</span><span class="p">(</span><span class="n">tet</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">mesh</span><span class="p">,</span> <span class="n">min_angle</span><span class="o">=</span><span class="mf">15.</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">quality</span><span class="o">.</span><span class="n">summary</span><span class="p">()[</span><span class="s2">"triangle_min_angle_degrees"</span><span class="p">])</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="n">layout</span><span class="o">=</span><span class="s2">"constrained"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">hist</span><span class="p">(</span><span class="n">quality</span><span class="o">.</span><span class="n">triangle_min_angles</span><span class="p">,</span> <span class="n">bins</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">61</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span>
+        <span class="n">color</span><span class="o">=</span><span class="s2">"#167776"</span><span class="p">,</span> <span class="n">edgecolor</span><span class="o">=</span><span class="s2">"white"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="mf">15.</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"#ae402c"</span><span class="p">,</span> <span class="n">linestyle</span><span class="o">=</span><span class="s2">"--"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"15° threshold"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s2">"Smallest angle per triangle (degrees)"</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s2">"Triangle count"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">fig</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">out</span> <span class="o">/</span> <span class="s2">"angles.png"</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">160</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
 </div>
+<figure class="align-default" id="id3">
+<img alt="Histogram of minimum triangle angles with a screening threshold of 15 degrees." src="_images/angles.png" />
+<figcaption>
+<p><span class="caption-text">The smallest angle was 12.22° and the fifth percentile was 19.99°.
+Use the surface VTU below to locate narrow facets.</span><a class="headerlink" href="#id3" title="Link to this image"></a></p>
+</figcaption>
+</figure>
 </section>
-<section id="kanapy-s-api-incomplete">
-<h2>Kanapy’s API (incomplete)<a class="headerlink" href="#kanapy-s-api-incomplete" title="Link to this heading"></a></h2>
-<p>Under construction …</p>
-<p>The central element of Kanapy are statistical microstructure descriptors, which are used
-to generate the microstructure geometry and its texture in the different Kanapy modules.
-For multiphase microstructures, each phase has its own statistical descriptors and the
-respective dictionaries and combined to a list.</p>
-<section id="microstructure-descriptors">
-<h3>Microstructure descriptors<a class="headerlink" href="#microstructure-descriptors" title="Link to this heading"></a></h3>
-<p>An exemplary structure of the descriptor dictionary is shown below:</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="o">{</span>
-<span class="w">  </span><span class="s2">"Grain type"</span>:
-<span class="w">    </span><span class="s2">"Elongated"</span>,
-<span class="w">  </span><span class="s2">"Equivalent diameter"</span>:
-<span class="w">    </span><span class="o">{</span>
-<span class="w">      </span><span class="s2">"sig"</span>:<span class="w"> </span><span class="m">0</span>.39,
-<span class="w">      </span><span class="s2">"scale"</span>:<span class="w"> </span><span class="m">2</span>.418,
-<span class="w">      </span><span class="s2">"loc"</span>:<span class="w"> </span><span class="m">0</span>.0,
-<span class="w">      </span><span class="s2">"cutoff_min"</span>:<span class="w"> </span><span class="m">8</span>.0,
-<span class="w">      </span><span class="s2">"cutoff_max"</span>:<span class="w"> </span><span class="m">25</span>.0
-<span class="w">    </span><span class="o">}</span>,
-<span class="w">  </span><span class="s2">"Aspect ratio"</span>:
-<span class="w">    </span><span class="o">{</span>
-<span class="w">      </span><span class="s2">"sig"</span>:<span class="w"> </span><span class="m">0</span>.3,
-<span class="w">      </span><span class="s2">"scale"</span>:<span class="w"> </span><span class="m">0</span>.918,
-<span class="w">      </span><span class="s2">"loc"</span>:<span class="w"> </span><span class="m">0</span>.0
-<span class="w">      </span><span class="s2">"cutoff_min"</span>:<span class="w"> </span><span class="m">1</span>.0,
-<span class="w">      </span><span class="s2">"cutoff_max"</span>:<span class="w"> </span><span class="m">4</span>.0
-<span class="w">    </span><span class="o">}</span>,
-<span class="w">  </span><span class="s2">"Tilt angle"</span>:
-<span class="w">    </span><span class="o">{</span>
-<span class="w">      </span><span class="s2">"kappa"</span>:<span class="w"> </span><span class="m">15</span>.8774,
-<span class="w">      </span><span class="s2">"loc"</span>:<span class="w"> </span><span class="m">87</span>.4178,
-<span class="w">      </span><span class="s2">"cutoff_min"</span>:<span class="w"> </span><span class="m">75</span>.0,
-<span class="w">      </span><span class="s2">"cutoff_max"</span>:<span class="w"> </span><span class="m">105</span>.0
-<span class="w">    </span><span class="o">}</span>,
-<span class="w">  </span><span class="s2">"RVE"</span>:
-<span class="w">    </span><span class="o">{</span>
-<span class="w">      </span><span class="s2">"sideX"</span>:<span class="w"> </span><span class="m">85</span>.9,
-<span class="w">      </span><span class="s2">"sideY"</span>:<span class="w"> </span><span class="m">112</span>.33076,
-<span class="w">      </span><span class="s2">"sideZ"</span>:<span class="w"> </span><span class="m">85</span>.9,
-<span class="w">      </span><span class="s2">"Nx"</span>:<span class="w"> </span><span class="m">65</span>,
-<span class="w">      </span><span class="s2">"Ny"</span>:<span class="w"> </span><span class="m">85</span>,
-<span class="w">      </span><span class="s2">"Nz"</span>:<span class="w"> </span><span class="m">65</span>
-<span class="w">    </span><span class="o">}</span>,
-<span class="w">  </span><span class="s2">"Simulation"</span>:
-<span class="w">    </span><span class="o">{</span>
-<span class="w">      </span><span class="s2">"periodicity"</span>:<span class="w"> </span><span class="s2">"True"</span>,
-<span class="w">      </span><span class="s2">"output_units"</span>:<span class="w"> </span><span class="s2">"mm"</span>
-<span class="w">    </span><span class="o">}</span>,
-<span class="w">  </span><span class="s2">"Phase"</span>:
-<span class="w">    </span><span class="o">{</span>
-<span class="w">      </span><span class="s2">"Name"</span>:<span class="w"> </span><span class="s2">"Simulanium"</span>,
-<span class="w">      </span><span class="s2">"Number"</span>:<span class="w"> </span><span class="m">1</span>,
-<span class="w">      </span><span class="s2">"Volume fraction"</span>:<span class="w"> </span><span class="m">1</span>.0
-<span class="w">    </span><span class="o">}</span>
-<span class="o">}</span>
+<section id="prepare-a-finite-element-model">
+<h2>Prepare a finite element model<a class="headerlink" href="#prepare-a-finite-element-model" title="Link to this heading"></a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">kanapy.tet.gb_paraview</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_vtu</span>
+
+<span class="n">kn</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="n">tet</span><span class="p">,</span> <span class="n">out</span> <span class="o">/</span> <span class="s2">"tet.vtu"</span><span class="p">)</span>
+<span class="n">tet</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">out</span> <span class="o">/</span> <span class="s2">"tet.npz"</span><span class="p">)</span>
+<span class="n">restored</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">tet</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">out</span> <span class="o">/</span> <span class="s2">"tet.npz"</span><span class="p">)</span>
+<span class="n">write_vtu</span><span class="p">(</span><span class="n">tet</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">mesh</span><span class="p">,</span> <span class="n">out</span> <span class="o">/</span> <span class="s2">"interfaces.vtu"</span><span class="p">,</span> <span class="n">surface</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">kn</span><span class="o">.</span><span class="n">tet</span><span class="o">.</span><span class="n">write_abaqus</span><span class="p">(</span><span class="n">restored</span><span class="p">,</span> <span class="n">out</span> <span class="o">/</span> <span class="s2">"elastic.inp"</span><span class="p">,</span>
+                    <span class="n">macro_gradient</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">([</span><span class="mf">.001</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">]))</span>
 </pre></div>
 </div>
-<p>Sample dictionaries are provided in the examples shown below. Note that descriptors can
-be stored and read from JSON files. In the following the essentail keywords:
-<code class="docutils literal notranslate"><span class="pre">Grain</span> <span class="pre">type,</span> <span class="pre">Equivalent</span> <span class="pre">diameter,</span> <span class="pre">Aspect</span> <span class="pre">ratio,</span> <span class="pre">Tilt</span> <span class="pre">angle,</span> <span class="pre">RVE,</span> <span class="pre">Simulation,</span> <span class="pre">Phase</span></code> are described</p>
-<blockquote>
-<div><ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">Grain</span> <span class="pre">type</span></code> (mandatory): Either “Elongated” or “Equiaxed”</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">Equivalent</span> <span class="pre">diameter</span></code> (mandatory): takes in four arguments to generate a
-log-normal distribution for the particle’s equivalent diameter; they are the
-<a class="reference external" href="https://en.wikipedia.org/wiki/Normal_distribution">Normal distribution’s</a> standard deviation and mean, and the minimum
-and maximum cut-off values for the diameter. The values should correspond to <span class="math notranslate nohighlight">\(\mu m\)</span> scale.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">Aspect</span> <span class="pre">ratio</span></code> takes the mean and the standard deviation value value as input. If the resultant
-microstructure contains equiaxed grains then this field is not necessary.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">Tilt</span> <span class="pre">angle</span></code> keyword represents the tilt angle of particles with
-respect to the positive x-axis. Hence, to generate a distribution, it takes in
-two arguments: the normal distribution’s mean and the standard deviation. If the resultant
-microstructure contains equiaxed grains then this field is also not necessary.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">RVE</span></code> takes two types of input: the side lengths of the final RVE
-required and the number of voxels per RVE side length.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">Simulation</span></code>  takes in two inputs: A boolean value for periodicity (True/False)
-and the required unit scale (‘mm’, ‘m’, or ‘µm’/’um’ = <span class="math notranslate nohighlight">\(\mu m\)</span>) for the output
-ABAQUS .inp file.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">Phase</span></code> (optional) Information about phase name, number and volume fraction.</p></li>
-</ul>
-</div></blockquote>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<ol class="arabic simple">
-<li><p>The user may choose not to use the built-in voxelization (meshing) routine
-for meshing the final RVE. Nevertheless, a value for the number of voxels
-per side has to be provided.</p></li>
-<li><p>A good estimation for <cite>Nx, Ny &amp; Nz</cite> value can be made by keeping the
-following point in mind: The smallest dimension of the smallest ellipsoid/sphere
-should contain at least 3 voxels.</p></li>
-<li><p>The size of voxels should be the same along X, Y &amp; Z directions
-(voxel_sizeX = voxel_sizeY = voxel_sizeZ).
-It is determined using: voxel size = RVE side length/Voxel per side.</p></li>
-<li><p>Particles grow during the simulation. At the start of the simulation, all particles
-are initialized with null volume. At each time step, they grow in size by the
-value: diameter/1000. Since the maximum packing density of ellipsoides is
-about 65%, the full space filling structure is achieved during voxelization.</p></li>
-<li><p>The input unit scale should be in <span class="math notranslate nohighlight">\(\mu m\)</span> and the user can choose between
-‘mm’, ‘m’, or ‘µm’/’um’ (= <span class="math notranslate nohighlight">\(\mu m\)</span>) as the unit scale in which output to the
-ABAQUS .inp file will be written.</p></li>
-</ol>
-</div>
+<p>Open <code class="docutils literal notranslate"><span class="pre">tet.vtu</span></code> in ParaView and colour cells by <code class="docutils literal notranslate"><span class="pre">GrainID</span></code>. Overlay
+<code class="docutils literal notranslate"><span class="pre">interfaces.vtu</span></code> with edges visible to locate narrow triangular faces.
+The NPZ archive stores tetrahedra, the periodic node map and any assigned
+grain orientations. The interface plot uses the live <code class="docutils literal notranslate"><span class="pre">tet.result</span></code>
+because the archive omits the optimization trajectory.</p>
+<p>The Abaqus/Standard deck uses four-node tetrahedra, grain sets and a
+single isotropic example material. The prescribed displacement gradient
+sets the axial strain to 0.001 and constrains transverse strain. Periodic
+equations couple translated copies to master nodes. Review material
+parameters, units, boundary conditions and element quality for the
+intended calculation.</p>
 </section>
-<section id="tutorials">
-<h3>Tutorials<a class="headerlink" href="#tutorials" title="Link to this heading"></a></h3>
-<p>Several examples in form of Python scripts and Jupyter notebooks come bundled along with
-the kanapy package. Each example describes a particular workflow and demonstrates the use
-of the geometry module and the texture module. Note, that the latter requires a complete
-Kanapy installation including MTEX, that can be setup with the ‘kanapy setupTexture’
-command.</p>
-<section id="notebooks">
-<h4>Notebooks<a class="headerlink" href="#notebooks" title="Link to this heading"></a></h4>
-<ul>
-<li><div class="line-block">
-<div class="line"><a class="reference external" href="_static/generate_rve.html">generate_rve.ipynb</a></div>
-<div class="line">The basic steps of using Kanapy to generate synthetic
-representative volume elements (RVE) are demonstrated. The RVE can
-be exported in standard FEA formats.</div>
-</div>
-</li>
-<li><div class="line-block">
-<div class="line"><a class="reference external" href="_static/ebsd2rve.html">ebsd2rve.ipynb</a></div>
-<div class="line">An EBSD map aof a austenitic steel produced by additive
-manufacturing is analyzed with respect to statistical
-microstructure descriptors. The descriptors are the basis to build
-an RVE.</div>
-</div>
-</li>
-<li><div class="line-block">
-<div class="line"><a class="reference external" href="_static/dispersed_phase.html">dispersed_phase.ipynb</a></div>
-<div class="line">A polycrystal with a second phase dispersed along the grain
-boundaries is generated.</div>
-</div>
-</li>
-</ul>
-</section>
-</section>
-</section>
-<section id="outdated-cli-contents">
-<h2>Outdated CLI contents<a class="headerlink" href="#outdated-cli-contents" title="Link to this heading"></a></h2>
-<p>The following sections refer mainly to CLI commands from previous Kanapy versions.
-To be updated …</p>
-<p>Hence the examples are sub-categorized here under
-two sub-sections: Geometry examples and Texture examples. A detailed description of these examples is presented here.
-The two examples <code class="docutils literal notranslate"><span class="pre">sphere_packing</span></code> and <code class="docutils literal notranslate"><span class="pre">ellipsoid_packing</span></code> depict the different workflows
-that have to be setup for generating synthetic microstructures with equiaxed and elongated
-grains, respectively. And the two examples <code class="docutils literal notranslate"><span class="pre">ODF_reconstruction</span></code> and <code class="docutils literal notranslate"><span class="pre">ODF_reconstruction_with_orientation_assignment</span></code>
-depict the workflows for reconstructing ODF from EBSD data and assigning orientations to RVE grains, respectively.
-For a detailed understanding of the general framework of the packing simulations or the ODF reconstruction, please
-refer to: <a class="reference internal" href="method.html#modeling"><span class="std std-ref">Modeling</span></a>.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>New examples must be created in a separate directory. It allows the kanapy modules
-an easy access to the json, dump and other files created during the simulation.</p>
-</div>
-<section id="workflows-for-sphere-packing">
-<h3>Workflows for sphere packing<a class="headerlink" href="#workflows-for-sphere-packing" title="Link to this heading"></a></h3>
-<p>This example demonstrates the workflow for generating synthetic microstructures with
-equiaxed grains. The principle involved in generating such microstructures are described
-in the sub-section <a class="reference internal" href="applications.html#microstructure-with-equiaxed-grains"><span class="std std-ref">Microstructure with equiaxed grains</span></a>. With respect to the final RVE mesh,
-the user has the flexibility to choose between the in-built voxelization routine and external meshing softwares.</p>
-<p>If external meshing is required, the positions and weights of the particles (spheres) after packing
-can be written out to be post-processed. The positions and weights can be read by the Voronoi tessellation
-and meshing software <a class="reference external" href="http://neper.sourceforge.net/">Neper</a> for generating tessellations and FEM mesh. For more details refer to Neper’s
-<a class="reference external" href="https://ovito.org/manual/">documentation</a>.</p>
-<p>If the in-built voxelization routine is prefered, then kanapy will generate
-hexahedral element (C3D8) mesh that can be read by the commercial FEM software <a class="reference external" href="https://www.3ds.com/products-services/simulia/products/abaqus/">Abaqus</a>. The Abaqus .inp
-file will be written out in either <span class="math notranslate nohighlight">\(mm\)</span> or <span class="math notranslate nohighlight">\(\mu m\)</span> scale.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="o">&gt;</span> <span class="n">ms</span> <span class="o">=</span> <span class="n">knpy</span><span class="o">.</span><span class="n">Microstructure</span><span class="p">(</span><span class="n">descriptor</span><span class="o">=</span><span class="n">ms_elong</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">matname</span> <span class="o">+</span> <span class="s1">'_'</span> <span class="o">+</span> <span class="n">texture</span> <span class="o">+</span> <span class="s1">'_texture'</span><span class="p">)</span>
-<span class="o">&gt;</span> <span class="n">ms</span><span class="o">.</span><span class="n">init_RVE</span><span class="p">()</span>  <span class="c1"># initialize RVE including particle distribution and structured mesh</span>
-<span class="o">&gt;</span> <span class="n">ms</span><span class="o">.</span><span class="n">plot_stats_init</span><span class="p">()</span>  <span class="c1"># plot initial statistics of equivalent grain diameter and aspect ratio</span>
-<span class="o">&gt;</span> <span class="n">ms</span><span class="o">.</span><span class="n">pack</span><span class="p">()</span>  <span class="c1"># perform particle simulation to distribute grain nuclei in RVE volume</span>
-<span class="o">&gt;</span> <span class="n">ms</span><span class="o">.</span><span class="n">plot_ellipsoids</span><span class="p">()</span>  <span class="c1"># plot final configuration of particles</span>
-<span class="o">&gt;</span> <span class="n">ms</span><span class="o">.</span><span class="n">voxelize</span><span class="p">()</span>  <span class="c1"># assign voxels to grains according to particle configuration</span>
-<span class="o">&gt;</span> <span class="n">ms</span><span class="o">.</span><span class="n">plot_voxels</span><span class="p">(</span><span class="n">sliced</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># plot voxels colored according to grain number</span>
-<span class="o">&gt;</span> <span class="n">ms</span><span class="o">.</span><span class="n">generate_grains</span><span class="p">()</span>  <span class="c1"># generate a polyhedral hull around each voxelized grain</span>
-<span class="o">&gt;</span> <span class="n">ms</span><span class="o">.</span><span class="n">plot_grains</span><span class="p">()</span>  <span class="c1"># plot polyhedral grains</span>
-<span class="o">&gt;</span> <span class="n">ms</span><span class="o">.</span><span class="n">plot_stats</span><span class="p">()</span>  <span class="c1"># compared final grain statistics with initial parameters</span>
+<section id="refine-grain-interiors-with-gmsh">
+<h2>Refine grain interiors with Gmsh<a class="headerlink" href="#refine-grain-interiors-with-gmsh" title="Link to this heading"></a></h2>
+<p>Install the optional Gmsh Python package in the environment running
+Kanapy with <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">gmsh</span></code>. When installing Kanapy from
+the source checkout, use <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;.[gmsh]&quot;</span></code> to include it.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">refined</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">tet</span><span class="o">.</span><span class="n">refine</span><span class="p">(</span><span class="n">tet</span><span class="p">,</span> <span class="n">mesh_size</span><span class="o">=</span><span class="mf">2.0</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">tet</span><span class="o">.</span><span class="n">tets</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">refined</span><span class="o">.</span><span class="n">tets</span><span class="p">))</span>
+<span class="n">kn</span><span class="o">.</span><span class="n">tet</span><span class="o">.</span><span class="n">write_abaqus</span><span class="p">(</span><span class="n">refined</span><span class="p">,</span> <span class="n">out</span> <span class="o">/</span> <span class="s2">"refined.inp"</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>After navigating to the directory where the input file <code class="docutils literal notranslate"><span class="pre">stat_input.json</span></code> is located, kanapy’s CLI
-command <code class="docutils literal notranslate"><span class="pre">genStats</span></code> is executed along with its argument (name of the input file). It creates an exemplary
-‘Input_distribution.png’ file depicting the Log-normal distribution corresponding to the input statistics defined in
-<code class="docutils literal notranslate"><span class="pre">stat_input.json</span></code>. Modifications can be made to the input statistics based on this plot. Next the <code class="docutils literal notranslate"><span class="pre">genRVE</span></code>
-command is executed to generate the necessary particle, RVE, and the simulation attributes, and it writes it
-to json files. Next the <code class="docutils literal notranslate"><span class="pre">pack</span></code> command is called to run the particle packing simulation. This command looks
-for the json files generated by <code class="docutils literal notranslate"><span class="pre">genRVE</span></code> and reads the files for extracting the information required for the
-packing simulation. At each time step of the packing simulation, kanapy will write out a dump file containing
-information of particle positions and other attributes. Finally, the <code class="docutils literal notranslate"><span class="pre">neperOutput</span></code> command (Optional) can be
-called to write out the position and weights files required for further post-processing. This function takes
-the specified timestep value as an input parameter and reads the corresponding, previously generated dump file.
-By extracting the particle’s position and dimensions, it creates the <code class="docutils literal notranslate"><span class="pre">sphere_positions.txt</span></code> &amp; <code class="docutils literal notranslate"><span class="pre">sphere_weights.txt</span></code> files.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<ol class="arabic simple">
-<li><p>The <code class="docutils literal notranslate"><span class="pre">neperOutput</span></code> command requires the simulation timestep as input. The choice of the timestep is very important.
-It is suggested to choose the time step at which the spheres are tightly packed and at which there is the least
-amount of overlap. The remaining empty spaces will get assigned to the closest sphere when it is sent to the
-tessellation and meshing routine. Please refer to <a class="reference internal" href="applications.html#microstructure-with-equiaxed-grains"><span class="std std-ref">Microstructure with equiaxed grains</span></a> for more details.</p></li>
-<li><p>The values of position and weights for Neper will be written in <span class="math notranslate nohighlight">\(\mu m\)</span> scale only.</p></li>
-</ol>
-</div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>For comparing the input and output statistics:</p>
-<ol class="arabic simple">
-<li><p>The json file <code class="docutils literal notranslate"><span class="pre">particle_data.json</span></code> in the directory <code class="docutils literal notranslate"><span class="pre">../json_files/</span></code> can be used to read the
-particle’s equivalent diameter as input statistics.</p></li>
-<li><p>After tessellation, Neper can be used to generate the equivalent diameter for output statistics.</p></li>
-</ol>
-</div>
-<p>If the built-in voxelization is prefered, then the <code class="docutils literal notranslate"><span class="pre">voxelize</span></code> command can be called to generate the hexahedral mesh.
-It populates the simulation box with voxels and assigns the voxels to the respective particles (Spheres). The
-<code class="docutils literal notranslate"><span class="pre">abaqusOutput</span></code> command can be called to write out the Abaqus (.inp) input file. The workflow for this looks like:</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>conda<span class="w"> </span>activate<span class="w"> </span>knpy
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span><span class="nb">cd</span><span class="w"> </span>kanapy-master/examples/sphere_packing/
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>genStats<span class="w"> </span>-f<span class="w"> </span>stat_input.json
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>genRVE<span class="w"> </span>-f<span class="w"> </span>stat_input.json
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>pack
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>voxelize
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>abaqusOutput
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>outputStats
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>plotStats
+<p><a class="reference internal" href="kanapy.html#kanapy.tet.refine" title="kanapy.tet.refine"><code class="xref py py-func docutils literal notranslate"><span class="pre">kanapy.tet.refine()</span></code></a> takes a generated or reloaded
+<a class="reference internal" href="kanapy.html#kanapy.tet.TetRVE" title="kanapy.tet.TetRVE"><code class="xref py py-class docutils literal notranslate"><span class="pre">kanapy.tet.TetRVE</span></code></a> and returns a new model with the same grain
+IDs, phases and assigned crystal orientations. It rebuilds periodic node
+correspondence for the refined mesh. Kanapy builds the geometry and
+retrieves the tetrahedra directly through the Gmsh Python SDK in memory.
+No intermediate files or shell commands are needed. The original model
+remains available for comparison.</p>
+<p>If you already initialized Gmsh, Kanapy creates a temporary model,
+restores your previous model selection and resets the options it changed.
+Other session settings can still affect meshing. Avoid concurrent calls
+to the Gmsh SDK while refinement is running.</p>
+<p>The target edge length is in domain units, here micrometres. It applies
+to grain interiors and interfaces. The default is one quarter of the
+cube root of the mean grain volume. Remeshing can also coarsen an already
+fine mesh. Inspect element quality before a solve.</p>
+<section id="run-gmsh-separately">
+<h3>Run Gmsh separately<a class="headerlink" href="#run-gmsh-separately" title="Link to this heading"></a></h3>
+<p>To keep intermediate files or run Gmsh on another machine, use the
+following workflow. Export and import work without the Gmsh Python package.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">geo</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="n">tet</span><span class="p">,</span> <span class="n">out</span> <span class="o">/</span> <span class="s2">"grains.geo"</span><span class="p">,</span> <span class="n">mesh_size</span><span class="o">=</span><span class="mf">2.0</span><span class="p">)</span>
 </pre></div>
 </div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<ol class="arabic simple">
-<li><p>The Abaqus (.inp) file will be written out in either <span class="math notranslate nohighlight">\(mm\)</span> or <span class="math notranslate nohighlight">\(\mu m\)</span> scale, depending
-on the user requirement specified in the input file.</p></li>
-<li><p>For comparing the input and the output equivalent diameter statistics the <code class="docutils literal notranslate"><span class="pre">outputStats</span></code> command can be
-called. This command writes the diameter values in either <span class="math notranslate nohighlight">\(mm\)</span> or <span class="math notranslate nohighlight">\(\mu m\)</span> scale, depending
-on the user requirement specified in the input file.</p></li>
-<li><p>The <code class="docutils literal notranslate"><span class="pre">outputStats</span></code> command also writes out the L1-error between the input and output diameter distributions.</p></li>
-<li><p>The <code class="docutils literal notranslate"><span class="pre">plotStats</span></code> command outputs a figure comparing the input and output diameter distributions.</p></li>
-</ol>
-</div>
-<p>Storing information in json &amp; dump files is effective in making the workflow stages independent of one another.
-But the sequence of the workflow is important, for example: Running the packing routine before the statistics generation
-is not advised as the packing routine would not have any input to work on. Both the json and the dump files are human readable,
-and hence they help the user debug the code in case of simulation problems. The dump files can be read by the visualization
-software <a class="reference external" href="https://ovito.org/">OVITO</a>; this provides the user a visual aid to understand the physics behind packing. For more information regarding
-visualization, refer to <a class="reference internal" href="#visualize-the-packing-simulation"><span class="std std-ref">Visualize the packing simulation</span></a>.</p>
-</section>
-<section id="workflows-for-ellipsoid-packing">
-<h3>Workflows for ellipsoid packing<a class="headerlink" href="#workflows-for-ellipsoid-packing" title="Link to this heading"></a></h3>
-<p>This example demonstrates the workflow for generating synthetic microstructures with
-elongated grains. The principle involved in generating such microstructures is described
-in the sub-section <a class="reference internal" href="applications.html#microstructure-with-elongated-grains"><span class="std std-ref">Microstructure with elongated grains</span></a>. With respect to the final RVE mesh,
-the built-in voxelization routine has to be used due to the inavailability of anisotropic tessellation techniques.
-The <a class="reference internal" href="kanapy.html#module-kanapy.core.voxelization"><span class="std std-ref">Module voxelization</span></a> will generate a hexahedral element (C3D8) mesh that can be read by the commercial FEM software <a class="reference external" href="https://www.3ds.com/products-services/simulia/products/abaqus/">Abaqus</a>.</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>conda<span class="w"> </span>activate<span class="w"> </span>knpy
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span><span class="nb">cd</span><span class="w"> </span>kanapy-master/examples/ellipsoid_packing/
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>genStats<span class="w"> </span>-f<span class="w"> </span>stat_input.json
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>genRVE<span class="w"> </span>-f<span class="w"> </span>stat_input.json
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>pack
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>voxelize
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>abaqusOutput
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>outputStats
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>plotStats
+<p>Run the following command from the directory containing <code class="docutils literal notranslate"><span class="pre">rve-results</span></code>.</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>gmsh<span class="w"> </span>-3<span class="w"> </span>rve-results/grains.geo<span class="w"> </span>-o<span class="w"> </span>rve-results/fine.msh
 </pre></div>
 </div>
-<p>The workflow is similar to the one described earlier for sphere packing. The only difference being, that the <code class="docutils literal notranslate"><span class="pre">neperOutput</span></code>
-command is not applicable here. The <code class="docutils literal notranslate"><span class="pre">outputStats</span></code> command not only writes out the equivalent diameters, but also the
-major and minor diameters of the ellipsoidal particles and grains.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<ol class="arabic simple">
-<li><p>A good estimation for the RVE side length values can be made by keeping the following point in mind: The
-biggest dimension of the biggest ellipsoid/sphere should fit within the corresponding RVE side length.</p></li>
-<li><p>For comparing the input and output equivalent, major and minor diameter statistics, the command
-<code class="docutils literal notranslate"><span class="pre">outputStats</span></code> can be called. Kanapy writes the diameter values in either <span class="math notranslate nohighlight">\(mm\)</span> or <span class="math notranslate nohighlight">\(\mu m\)</span> scale,
-depending on the user requirement specified in the input file.</p></li>
-<li><p>The <code class="docutils literal notranslate"><span class="pre">outputStats</span></code> command also writes out the L1-error between the input and output diameter distributions</p></li>
-<li><p>The <code class="docutils literal notranslate"><span class="pre">plotStats</span></code> command outputs figures comparing the input and output diameter &amp; aspect ratio distributions.</p></li>
-</ol>
-</div>
-<section id="texture-examples">
-<h4>Texture examples<a class="headerlink" href="#texture-examples" title="Link to this heading"></a></h4>
-<p>Both examples <code class="docutils literal notranslate"><span class="pre">ODF_reconstruction</span></code> and <code class="docutils literal notranslate"><span class="pre">ODF_reconstruction_with_orientation_assignment</span></code> require MATLAB &amp; MTEX to be
-installed in your system. If your kanapy is not configured for texture analysis, please run the following command:</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>conda<span class="w"> </span>activate<span class="w"> </span>knpy
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>setupTexture
+<p>The geometry uses the domain length unit, here micrometres. Each grain
+has a physical volume tag equal to its ID and a name such as
+<code class="docutils literal notranslate"><span class="pre">Grain_12_Phase_0</span></code>. Neighbouring volumes share one surface per interface
+triangle. Gmsh may subdivide triangles while retaining their planes and
+edges. The original interior anchor nodes are discarded. Short edges
+can still force small elements, so inspect element quality before a solve.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Option</p></th>
+<th class="head"><p>Effect</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">mesh_size</span></code></p></td>
+<td><p>Target edge length for geometry export. Defaults to one quarter of the cube root of the mean grain volume. Decrease it for finer elements both inside grains and on their boundaries.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">.geo</span></code></p></td>
+<td><p>Rebuild the volume mesh from closed grain shells. For periodic models, translated surfaces receive matching meshes. Keep the resulting MSH 4.1 periodic node map for solver constraint generation.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">.msh</span></code></p></td>
+<td><p>Save the current four-node tetrahedra directly in ASCII MSH 2.2. This preserves connectivity and grain tags and omits periodic coupling.</p></td>
+</tr>
+</tbody>
+</table>
+<p>For uniform subdivision of an existing nonperiodic mesh, use
+<code class="docutils literal notranslate"><span class="pre">kn.export(model,</span> <span class="pre">&quot;coarse.msh&quot;)</span></code> and run
+<code class="docutils literal notranslate"><span class="pre">gmsh</span> <span class="pre">coarse.msh</span> <span class="pre">-refine</span> <span class="pre">-o</span> <span class="pre">subdivided.msh</span></code>. One pass divides each
+tetrahedron into eight. See the
+<a class="reference external" href="https://gmsh.info/doc/texinfo/gmsh.html">Gmsh reference manual</a>
+for meshing and periodicity options.</p>
+</section>
+<section id="import-the-refined-mesh-and-write-abaqus-input">
+<h3>Import the refined mesh and write Abaqus input<a class="headerlink" href="#import-the-refined-mesh-and-write-abaqus-input" title="Link to this heading"></a></h3>
+<p>Save the original model <strong>after</strong> assigning grain orientations. Gmsh
+stores the grain and phase IDs in the physical volume groups. The
+original model supplies the Bunge angles, angle unit and domain.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">source</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">tet</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">out</span> <span class="o">/</span> <span class="s2">"tet.npz"</span><span class="p">)</span>
+<span class="n">fine</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">tet</span><span class="o">.</span><span class="n">read_gmsh</span><span class="p">(</span><span class="n">out</span> <span class="o">/</span> <span class="s2">"fine.msh"</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">tets</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">fine</span><span class="o">.</span><span class="n">tets</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Periodic copies"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">count_nonzero</span><span class="p">(</span><span class="n">fine</span><span class="o">.</span><span class="n">shifts</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)))</span>
+<span class="n">fine</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">out</span> <span class="o">/</span> <span class="s2">"fine.npz"</span><span class="p">)</span>
+<span class="n">kn</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="n">fine</span><span class="p">,</span> <span class="n">out</span> <span class="o">/</span> <span class="s2">"fine.vtu"</span><span class="p">)</span>
+<span class="n">kn</span><span class="o">.</span><span class="n">tet</span><span class="o">.</span><span class="n">write_abaqus</span><span class="p">(</span><span class="n">fine</span><span class="p">,</span> <span class="n">out</span> <span class="o">/</span> <span class="s2">"fine.inp"</span><span class="p">)</span>
 </pre></div>
 </div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<ol class="arabic simple">
-<li><p>Your MATLAB version must be 2015 and above.</p></li>
-<li><p>The required input files must be placed in the working directory from where the kanapy commands are run.</p></li>
-</ol>
-</div>
+<p>The reader accepts linear tetrahedra in ASCII MSH 4.1 or 4.2 and
+nonperiodic ASCII MSH 2.2. It checks the source grain IDs, phase mapping,
+volumes and centroids. With no source archive, supply <code class="docutils literal notranslate"><span class="pre">domain=box</span></code> and
+an optional <code class="docutils literal notranslate"><span class="pre">orientations=assignment</span></code> keyed by grain ID. A periodic
+model requires saved periodic links. The reader combines intersecting
+seams into one master per node class and checks that seam triangles match.</p>
+<p>The Abaqus writer uses the imported connectivity and creates three
+displacement equations per periodic copy. For assigned orientations it
+defines a local crystal frame for each grain with
+<a class="reference external" href="https://docs.software.vt.edu/abaqusv2026/English/SIMACAEKEYRefMap/simakey-r-orientation.htm">*ORIENTATION</a>
+and references it in the grain’s solid section. Replace the isotropic
+example material to model orientation-dependent behaviour.</p>
 </section>
 </section>
-<section id="workflow-for-odf-reconstruction">
-<h3>Workflow for ODF reconstruction<a class="headerlink" href="#workflow-for-odf-reconstruction" title="Link to this heading"></a></h3>
-<p>This example demonstrates the workflow for reconstructing ODF from experimental EBSD data. The principle involved
-in generating the reduced ODF is described in the sub-section <a class="reference internal" href="applications.html#odf-reconstruction"><span class="std std-ref">ODF reconstruction</span></a>. Kanapy requires the EBSD data
-saved as (.mat) file format. In this regard, an exemplary EBSD file (<cite>ebsd_316L.mat</cite>) is provided in the <code class="docutils literal notranslate"><span class="pre">../kanapy-master/examples/ODF_reconstruction/</span></code> folder.</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>conda<span class="w"> </span>activate<span class="w"> </span>knpy
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span><span class="nb">cd</span><span class="w"> </span>kanapy-master/examples/ODF_reconstruction/
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>reduceODF<span class="w"> </span>-ebsd<span class="w"> </span>ebsd_316L.mat
+<section id="spectral-grid">
+<span id="prepare-a-regular-grid-for-a-spectral-solver"></span><h2>Prepare a regular grid for a spectral solver<a class="headerlink" href="#spectral-grid" title="Link to this heading"></a></h2>
+<p><strong>Keep the morphed grains.</strong> Sample grain IDs at cell centres. This is
+useful when comparing a spectral calculation and a finite element
+calculation on the same physical grains.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">shape</span> <span class="o">=</span> <span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="mi">32</span><span class="p">,</span> <span class="mi">32</span><span class="p">)</span>
+<span class="n">grid</span> <span class="o">=</span> <span class="n">tet</span><span class="o">.</span><span class="n">sample_grid</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span>
+<span class="n">error</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">sampling_errors</span><span class="p">(</span><span class="n">tet</span><span class="p">,</span> <span class="n">grid</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Missing grains"</span><span class="p">,</span> <span class="n">error</span><span class="p">[</span><span class="s2">"lost_ids"</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Largest volume error (µm³)"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">error</span><span class="p">[</span><span class="s2">"residual"</span><span class="p">])))</span>
 </pre></div>
 </div>
-<p>After navigating to the directory where <code class="docutils literal notranslate"><span class="pre">ebsd_316L.mat</span></code> is located, kanapy’s CLI
-command <code class="docutils literal notranslate"><span class="pre">reduceODF</span></code> is executed along with its argument (name of the EBSD (.mat) file). If kanapy’s
-geometry module is executed already, then the number of reduced orientations are read directly. Else kanapy requests
-the user to provide the number of reduced orientations required before calling the MATLAB ODF reconstruction algorithm.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<ol class="arabic simple">
-<li><p>The EBSD (.mat) file is a mandatory requirement for the ODF reconstruction algorithm.</p></li>
-<li><p>Note here the value of the kernel shape parameter (<span class="math notranslate nohighlight">\(\kappa\)</span>) is set to a default value of 0.0873 rad.</p></li>
-</ol>
-</div>
-<p>Alternatly, an initial kernel shape parameter (<span class="math notranslate nohighlight">\(\kappa\)</span>) can be specified as an user input (OR) the grains
-estimated using MTEX can be provided as an input in the (.mat) file format. The value of <span class="math notranslate nohighlight">\(\kappa\)</span> must be in radians,
-if user specified. Else if the grains (.mat) file is provided, then the optimum <span class="math notranslate nohighlight">\(\kappa\)</span> is estimated by kanapy using
-the mean orientation of the grains. In this regard, an exemplary grains file (<code class="docutils literal notranslate"><span class="pre">grains_316L.mat</span></code>) is
-provided in the <code class="docutils literal notranslate"><span class="pre">../kanapy-master/examples/ODF_reconstruction/</span></code> folder. The workflow for this looks like:</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>conda<span class="w"> </span>activate<span class="w"> </span>knpy
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span><span class="nb">cd</span><span class="w"> </span>kanapy-master/examples/ODF_reconstruction/
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>reduceODF<span class="w"> </span>-ebsd<span class="w"> </span>ebsd_316L.mat<span class="w"> </span>-kernel<span class="w"> </span><span class="m">0</span>.096
-<span class="go">                                 (OR)</span>
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>reduceODF<span class="w"> </span>-ebsd<span class="w"> </span>ebsd_316L.mat<span class="w"> </span>-grains<span class="w"> </span>grains_316L.mat
+<p>Increase the resolution if any grain disappears or if volume errors
+are too large. For this example the 32³ grid retained all grains, but
+the largest absolute volume change was about 46 µm³.</p>
+<p><strong>Generate a separate voxel RVE.</strong> Use the same bounded target in µm.
+The voxel generator packs ellipsoids and assigns grid cells to grains.
+The grain count and identities may differ from the tetrahedral example.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">voxel</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">domain</span><span class="o">=</span><span class="n">box</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"voxel"</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">101</span><span class="p">,</span>
+                    <span class="n">options</span><span class="o">=</span><span class="n">kn</span><span class="o">.</span><span class="n">voxel</span><span class="o">.</span><span class="n">Options</span><span class="p">(</span><span class="n">shape</span><span class="o">=</span><span class="n">shape</span><span class="p">,</span> <span class="n">relaxation_steps</span><span class="o">=</span><span class="mi">500</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">voxel</span><span class="o">.</span><span class="n">spacing</span><span class="p">,</span> <span class="n">voxel</span><span class="o">.</span><span class="n">labels</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="n">kn</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="n">voxel</span><span class="p">,</span> <span class="n">out</span> <span class="o">/</span> <span class="s2">"voxel.vtu"</span><span class="p">)</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">voxel</span><span class="p">,</span> <span class="n">cutaway</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">edge_alpha</span><span class="o">=</span><span class="mf">.05</span><span class="p">)</span>
+<span class="n">fig</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">out</span> <span class="o">/</span> <span class="s2">"voxel.png"</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">160</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
 </div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<ol class="arabic simple">
-<li><p>The output files are saved to the <code class="docutils literal notranslate"><span class="pre">/mat_files</span></code> folder under the current working directory.</p></li>
-<li><p>The output (.txt) file contains the following information: <span class="math notranslate nohighlight">\(L_1\)</span> error of ODF reconstruction,
-the initial (<span class="math notranslate nohighlight">\(\kappa\)</span>) and the optimized (<span class="math notranslate nohighlight">\(\kappa^\prime\)</span>) values, and a list of discrete orientations.</p></li>
-<li><p>Additionaly kanapy saves the reduced ODF and the reduced orientations (.mat) files in this folder.</p></li>
-<li><p>Kanapy writes a log file (<code class="docutils literal notranslate"><span class="pre">kanapyTexture.log</span></code>) in the current working directory for possible errors and warnings debugging.</p></li>
-</ol>
-</div>
-</section>
-<section id="workflow-for-odf-reconstruction-with-orientation-assignment">
-<h3>Workflow for ODF reconstruction with orientation assignment<a class="headerlink" href="#workflow-for-odf-reconstruction-with-orientation-assignment" title="Link to this heading"></a></h3>
-<p>This example demonstrates the workflow for reconstructing ODF from experimental EBSD data and then determining the optimal
-assignment of orientations to RVE grains. The principle involved in optimal orientation assignment is described in the
-sub-section <a class="reference internal" href="applications.html#odf-reconstruction-with-orientation-assignment"><span class="std std-ref">ODF reconstruction with orientation assignment</span></a>. In addition to the EBSD data, Kanapy requires
-grain (.mat) file, and the grain boundary shared surface area information as input. In this regard, an exemplary
-EBSD file (<code class="docutils literal notranslate"><span class="pre">ebsd_316L.mat</span></code>), and a grains file (<code class="docutils literal notranslate"><span class="pre">grains_316L.mat</span></code>) are provided in the
-<code class="docutils literal notranslate"><span class="pre">../kanapy-master/examples/ODF_reconstruction_with_orientation_assignment/</span></code> folder. It is important to note that
-the grain boundary shared surface area file is created whilst generating an RVE by kanapy’s geometry module.</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>conda<span class="w"> </span>activate<span class="w"> </span>knpy
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span><span class="nb">cd</span><span class="w"> </span>kanapy-master/examples/ODF_reconstruction_orientation_assignment/
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>genStats<span class="w"> </span>-f<span class="w"> </span>stat_input.json
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>genRVE<span class="w"> </span>-f<span class="w"> </span>stat_input.json
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>pack
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>voxelize
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>outputStats
-<span class="gp gp-VirtualEnv">(knpy)</span> <span class="gp">$ </span>kanapy<span class="w"> </span>reduceODF<span class="w"> </span>-ebsd<span class="w"> </span>ebsd_316L.mat<span class="w"> </span>-grains<span class="w"> </span>grains_316L.mat<span class="w"> </span>-fit_mad<span class="w"> </span>yes
+<p><strong>Controls for <code class="docutils literal notranslate"><span class="pre">kn.voxel.Options</span></code></strong></p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Option</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Effect</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">shape</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(60,</span> <span class="pre">60,</span> <span class="pre">60)</span></code></p></td>
+<td><p>Set the cell counts in x, y and z. Here 32 cells per side give a spacing of 1.25 µm.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">relaxation_steps</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">500</span></code></p></td>
+<td><p>Limit final overlap relaxation. Zero disables it.</p></td>
+</tr>
+</tbody>
+</table>
+<p>Check <code class="docutils literal notranslate"><span class="pre">voxel.microstructure.simbox.packing_relaxation</span></code> for the stop reason
+and remaining contacts. In this example relaxation reached the step limit
+with overlaps. The grid still assigns a single grain ID to each cell.
+Check the grain statistics before accepting the packing.</p>
+<p>Both generators return the same public data attributes. Test for a value
+with <code class="docutils literal notranslate"><span class="pre">is</span> <span class="pre">not</span> <span class="pre">None</span></code> instead of <code class="docutils literal notranslate"><span class="pre">hasattr</span></code>. A reloaded tet archive has no
+live morphing result, and a voxel grid constructed from labels has no
+packing run. Use the grain table for distinct IDs because <code class="docutils literal notranslate"><span class="pre">tet.grain_ids</span></code>
+contains one entry per element while <code class="docutils literal notranslate"><span class="pre">voxel.grain_ids</span></code> lists unique IDs.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">for</span> <span class="n">model</span> <span class="ow">in</span> <span class="p">(</span><span class="n">tet</span><span class="p">,</span> <span class="n">voxel</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">grain_table</span><span class="p">()</span><span class="o">.</span><span class="n">ids</span><span class="p">),</span> <span class="s2">"grains"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">model</span><span class="o">.</span><span class="n">result</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Morphing"</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">status</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">model</span><span class="o">.</span><span class="n">microstructure</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">packing</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">microstructure</span><span class="o">.</span><span class="n">simbox</span><span class="o">.</span><span class="n">packing_relaxation</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Packing converged"</span><span class="p">,</span> <span class="n">packing</span><span class="p">[</span><span class="s2">"converged"</span><span class="p">])</span>
 </pre></div>
 </div>
-<p>After navigating to the directory where the input file <code class="docutils literal notranslate"><span class="pre">ebsd_316L.mat</span></code> is located, generate an RVE by calling kanapy’s
-geometry CLI commands: <code class="docutils literal notranslate"><span class="pre">genStats</span></code>, <code class="docutils literal notranslate"><span class="pre">genRVE</span></code>, <code class="docutils literal notranslate"><span class="pre">pack</span></code> &amp; <code class="docutils literal notranslate"><span class="pre">voxelize</span></code>. To generate the shared surface area file,
-run <code class="docutils literal notranslate"><span class="pre">outputStats</span></code> command. Kanapy will write a <code class="docutils literal notranslate"><span class="pre">shared_surfaceArea.csv</span></code>
-file to the <code class="docutils literal notranslate"><span class="pre">/json_files/</span></code> folder. This file contains the grain boundary shared surface area
-information between neighbouring grains. Now, kanapy’s texture CLI command <code class="docutils literal notranslate"><span class="pre">reduceODF</span></code> can be called along with
-its arguments (name of the EBSD, grains (.mat) files). The key <code class="docutils literal notranslate"><span class="pre">-fit_mad</span></code> must be used with this command to tell
-kanapy that orientation assignment to grains is required. Since kanapy’s geometry module is executed already, kanapy recognizes
-the number of reduced orientations required (=number of grains in the RVE). Else kanapy requests the user to provide
-the number of reduced orientations required before calling the MATLAB functions.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<ol class="arabic simple">
-<li><p>The EBSD, grains (.mat) files and the grain boundary shared surface file are mandatory requirements for the
-orientation assignment algorithm.</p></li>
-<li><p>The <code class="docutils literal notranslate"><span class="pre">shared_surfaceArea.csv</span></code> file is generated by running <code class="docutils literal notranslate"><span class="pre">kanapy</span> <span class="pre">outputStats</span></code>.</p></li>
-</ol>
-</div>
-<p>Additionally an optional input that can be provided is the grain volume information, which is used for weighting the
-orientations after assignment and for estimating the ODF represented by the RVE. Kanapy also writes the grains volume file
-(<code class="docutils literal notranslate"><span class="pre">grainsVolumes.csv</span></code>) to the <code class="docutils literal notranslate"><span class="pre">/json_files/</span></code> folder, when the <code class="docutils literal notranslate"><span class="pre">outputStats</span></code> command is executed after RVE generation.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<ol class="arabic simple">
-<li><p>The <code class="docutils literal notranslate"><span class="pre">grainsVolumes.csv</span></code> file lists the volume of each grain in the ascending order of the grain ID.</p></li>
-<li><p>Kanapy automatically detects the presence of the <code class="docutils literal notranslate"><span class="pre">shared_surfaceArea.csv</span></code> &amp; <code class="docutils literal notranslate"><span class="pre">grainsVolumes.csv</span></code> files,
-if they are present in the <code class="docutils literal notranslate"><span class="pre">/json_files/</span></code> folder.</p></li>
-<li><p>The output files are saved to the <code class="docutils literal notranslate"><span class="pre">/mat_files</span></code> folder under the current working directory.</p></li>
-<li><p>The output (.txt) file contains the following information: <span class="math notranslate nohighlight">\(L_1\)</span> error of ODF reconstruction,
-<span class="math notranslate nohighlight">\(L_1\)</span> error between disorientation angle distributions from the EBSD data and the RVE, the initial
-(<span class="math notranslate nohighlight">\(\kappa\)</span>) and the optimized (<span class="math notranslate nohighlight">\(\kappa^\prime\)</span>) values, and a list of discrete orientations each
-with a specific grain number that it should be assigned to.</p></li>
-<li><p>Additionaly kanapy saves the reduced ODF and the reduced orientations (.mat) files in this folder.</p></li>
-<li><p>Kanapy writes a log file (<code class="docutils literal notranslate"><span class="pre">kanapyTexture.log</span></code>) in the current working directory for possible errors and warnings debugging.</p></li>
-</ol>
-</div>
-</section>
-<section id="visualize-the-packing-simulation">
-<h3>Visualize the packing simulation<a class="headerlink" href="#visualize-the-packing-simulation" title="Link to this heading"></a></h3>
-<p>You can view the data generated by the simulation (after the simulation
-is complete or during the simulation) by launching OVITO and reading in
-the dump files generated by kanapy from the <code class="docutils literal notranslate"><span class="pre">../sphere_packing/dump_files/</span></code> directory.
-The dump file is generated at each timestep of the particle packing simulation. It contains
-the timestep, the number of particles, the simulation box dimensions and the particle’s attributes
-such as its ID, position (x, y, z), axes lengths (a, b, c) and tilt angle (Quaternion format - X, Y, Z, W).
-The OVITO user interface when loaded, should look similar to this:</p>
-<a class="reference internal image-reference" href="_images/UI.png"><img alt="_images/UI.png" src="_images/UI.png" style="width: 750px;" />
-</a>
-<p>By default, OVITO loads the particles as spheres, this option can be changed to visualize ellipsoids.
-The asphericalshapex, asphericalshapey, and asphericalshapez columns need to be mapped to
-Aspherical Shape.X, Aspherical Shape.Y, and Aspherical Shape.Z properties of OVITO when
-importing the dump file. Similarily, the orientationx, orientationy, orientationz, and
-orientationw particle properties need to be mapped to the Orientation.X, Orientation.Y,
-Orientation.Z, and Orientation.W. OVITO cannot set up this mapping automatically, you have
-to do it manually by using the <code class="docutils literal notranslate"><span class="pre">Edit</span> <span class="pre">column</span> <span class="pre">mapping</span></code> button (at the bottom-right corner
-of the GUI) in the file import panel after loading the dump files. The required assignment
-and components are shown here:</p>
-<a class="reference internal image-reference" href="_images/UI_options.png"><img alt="_images/UI_options.png" src="_images/UI_options.png" style="width: 750px;" />
-</a>
-<p>For further viewing customizations refer to OVITO’s <a class="reference external" href="https://ovito.org/manual/">documentation</a>.</p>
-</section>
-</section>
-<section id="multiphase-structures-with-a-matrix-or-dispersed-phase">
-<h2>Multiphase structures with a matrix or dispersed phase<a class="headerlink" href="#multiphase-structures-with-a-matrix-or-dispersed-phase" title="Link to this heading"></a></h2>
-<p>A phase descriptor with <code class="docutils literal notranslate"><span class="pre">'Grain</span> <span class="pre">type':</span> <span class="pre">'Matrix'</span></code> defines material occupying
-voxels left between the grain-bearing phases. It has a phase name and volume
-fraction, but no grain-size distribution and no generated particles. For example:</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="nv">matrix</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">{</span>
-<span class="w">    </span><span class="s1">'Grain type'</span>:<span class="w"> </span><span class="s1">'Matrix'</span>,
-<span class="w">    </span><span class="s1">'Phase'</span>:<span class="w"> </span><span class="o">{</span><span class="s1">'Name'</span>:<span class="w"> </span><span class="s1">'Matrix'</span>,<span class="w"> </span><span class="s1">'Volume fraction'</span>:<span class="w"> </span><span class="m">0</span>.5<span class="o">}</span>,
-<span class="o">}</span>
-<span class="c1"># grain_a and grain_b have normal grain descriptors with fractions 0.2 and 0.3.</span>
-<span class="nv">ms</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>kanapy.Microstructure<span class="o">([</span>grain_a,<span class="w"> </span>grain_b,<span class="w"> </span>matrix<span class="o">])</span>
-ms.init_RVE<span class="o">()</span>
-ms.pack<span class="o">()</span>
-ms.voxelize<span class="o">()</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="n">layout</span><span class="o">=</span><span class="s2">"constrained"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axes</span><span class="p">,</span> <span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">voxel</span><span class="o">.</span><span class="n">labels</span><span class="p">),</span>
+                            <span class="p">(</span><span class="s2">"Sampled tetrahedra"</span><span class="p">,</span> <span class="s2">"Packed voxels"</span><span class="p">)):</span>
+    <span class="n">image</span> <span class="o">=</span> <span class="n">labels</span><span class="p">[:,</span> <span class="p">:,</span> <span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">//</span> <span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">T</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">origin</span><span class="o">=</span><span class="s2">"lower"</span><span class="p">,</span> <span class="n">interpolation</span><span class="o">=</span><span class="s2">"nearest"</span><span class="p">,</span>
+              <span class="n">extent</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">40</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">40</span><span class="p">),</span> <span class="n">cmap</span><span class="o">=</span><span class="s2">"turbo"</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">xlabel</span><span class="o">=</span><span class="s2">"x (µm)"</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s2">"y (µm)"</span><span class="p">)</span>
+<span class="n">fig</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">out</span> <span class="o">/</span> <span class="s2">"sections.png"</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">160</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
 </div>
-<p>Kanapy moves the matrix descriptor to index 0, preserving the relative order of
-all grain-bearing phases. In this example the canonical phase IDs are:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">PHASE0</span></code>: matrix; represented by <code class="docutils literal notranslate"><span class="pre">GRAIN0</span></code>.
-It may be continuous or discontinuous, embedding grains or being embedded in grains as dispersed phase (precipitate or porosity).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">PHASE1</span></code>: grains A; grain numbers start from 1.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">PHASE2</span></code>: grains B; grain numbers start from 1.</p></li>
-</ul>
-<p>All per-phase arrays and Abaqus material lists use this canonical order,
-including <code class="docutils literal notranslate"><span class="pre">ialloy</span></code>, <code class="docutils literal notranslate"><span class="pre">props_file</span></code>, and <code class="docutils literal notranslate"><span class="pre">crystal_plasticity</span></code>. Descriptor
-<code class="docutils literal notranslate"><span class="pre">Phase.Number</span></code> values are updated to match these indices. Without an explicit
-matrix, the descriptor order is retained and phase 0 can contain ordinary grains
-(including a single-phase polycrystal).
-The existing single-descriptor convention (fraction below one implies a matrix)
-remains supported, including when descriptors are loaded from JSON.</p>
-<p>The matrix has zero generated particles. If matrix voxels exist, they form one
-aggregate entry in <code class="docutils literal notranslate"><span class="pre">mesh.grain_dict</span></code> under key 0, mapped to phase 0 in
-<code class="docutils literal notranslate"><span class="pre">mesh.grain_phase_dict</span></code>. Consequently <code class="docutils literal notranslate"><span class="pre">mesh.ngrains_phase[0]</span></code> counts one
-aggregate region, not a generated crystallographic grain. No orientation is
-assigned to <code class="docutils literal notranslate"><span class="pre">GRAIN0</span></code>; its Abaqus section uses <code class="docutils literal notranslate"><span class="pre">PHASE0_MAT</span></code> and requires a
-standard material rather than crystal plasticity. Grain-bearing phases may use
-CP independently:</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>ms.generate_orientations<span class="o">(</span><span class="s1">'random'</span>,<span class="w"> </span><span class="nv">iphase</span><span class="o">=</span><span class="m">1</span><span class="o">)</span>
-ms.generate_orientations<span class="o">(</span><span class="s1">'random'</span>,<span class="w"> </span><span class="nv">iphase</span><span class="o">=</span><span class="m">2</span><span class="o">)</span><span class="w">  </span><span class="c1"># preserves phase 1 orientations</span>
-ms.write_abq<span class="o">(</span>
-<span class="w">    </span><span class="nv">ialloy</span><span class="o">=[</span><span class="m">0</span>,<span class="w"> </span><span class="m">4</span>,<span class="w"> </span><span class="m">5</span><span class="o">]</span>,
-<span class="w">    </span><span class="nv">props_file</span><span class="o">=[</span><span class="s1">'matrix_j2.inc'</span>,<span class="w"> </span><span class="s1">'phase1_cp.inc'</span>,<span class="w"> </span><span class="s1">'phase2_cp.inc'</span><span class="o">]</span>,
-<span class="w">    </span><span class="nv">crystal_plasticity</span><span class="o">=[</span>False,<span class="w"> </span>True,<span class="w"> </span>True<span class="o">]</span>,
-<span class="o">)</span>
+<figure class="align-default" id="id4">
+<img alt="Two grain ID maps on the same square grid at the same height." src="_images/sections.png" />
+<figcaption>
+<p><span class="caption-text">The same grid layer through two independently constructed RVEs.
+Colours label grains within each panel. The transpose places x on
+the horizontal axis and y on the vertical axis.</span><a class="headerlink" href="#id4" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>For a solver-specific input file, preserve the xyz indexing, physical
+spacing and the mapping from grain IDs to phases and orientations.
+<code class="docutils literal notranslate"><span class="pre">voxel.labels</span></code> and <code class="docutils literal notranslate"><span class="pre">grid</span></code> contain grain IDs. Use
+<code class="docutils literal notranslate"><span class="pre">kn.analysis.measure(voxel)</span></code> for the same volume and neighbourhood
+statistics used above. Contact areas on this grid follow voxel faces,
+so compare their sensitivity to the spacing.</p>
+</section>
+<section id="compare-a-generated-rve-with-its-target">
+<h2>Compare a generated RVE with its target<a class="headerlink" href="#compare-a-generated-rve-with-its-target" title="Link to this heading"></a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">kn.analysis.plot_comparison(model,</span> <span class="pre">target)</span></code> for either generator.
+This compares the native three-dimensional grains with the requested
+distributions. For comparison with an EBSD map, use virtual sections as
+in <a class="reference internal" href="applications.html"><span class="doc">Applications</span></a>.</p>
+<p>The following independent example uses a narrow distribution of elongated
+grains. It overlays both methods and measures junctions on the tet mesh.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">kanapy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kn</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">kanapy.tet.surface_quality</span><span class="w"> </span><span class="kn">import</span> <span class="n">junction_statistics</span>
+
+<span class="n">target</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">native_target</span><span class="p">(</span>
+    <span class="p">[</span><span class="mf">.7</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">15.</span><span class="p">],</span> <span class="p">[</span><span class="mf">.1</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">5.</span><span class="p">],</span> <span class="p">[</span><span class="mf">.1</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">],</span>
+    <span class="n">diameter_bounds</span><span class="o">=</span><span class="p">(</span><span class="mf">2.</span><span class="p">,</span> <span class="mf">8.</span><span class="p">),</span> <span class="n">aspect_bounds</span><span class="o">=</span><span class="p">(</span><span class="mf">3.</span><span class="p">,</span> <span class="mf">7.</span><span class="p">))</span>
+<span class="n">box</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">Domain</span><span class="o">.</span><span class="n">cube</span><span class="p">(</span><span class="mf">20.</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s2">"um"</span><span class="p">,</span> <span class="n">periodic</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">models</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">options</span> <span class="ow">in</span> <span class="p">[</span>
+    <span class="p">(</span><span class="s2">"Tet"</span><span class="p">,</span> <span class="n">kn</span><span class="o">.</span><span class="n">tet</span><span class="o">.</span><span class="n">Options</span><span class="p">(</span><span class="n">max_steps</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">count_tolerance</span><span class="o">=</span><span class="mf">.05</span><span class="p">,</span>
+                           <span class="n">sublattice_offset</span><span class="o">=</span><span class="p">(</span><span class="mf">.1</span><span class="p">,</span> <span class="mf">.1</span><span class="p">,</span> <span class="mf">0.</span><span class="p">))),</span>
+    <span class="p">(</span><span class="s2">"Voxel"</span><span class="p">,</span> <span class="n">kn</span><span class="o">.</span><span class="n">voxel</span><span class="o">.</span><span class="n">Options</span><span class="p">(</span><span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">30</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">30</span><span class="p">))),</span>
+<span class="p">]:</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">domain</span><span class="o">=</span><span class="n">box</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">name</span><span class="o">.</span><span class="n">lower</span><span class="p">(),</span>
+                        <span class="n">seed</span><span class="o">=</span><span class="mi">23</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="p">)</span>
+    <span class="n">models</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">model</span>
+    <span class="n">aspect</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">model</span><span class="p">)</span><span class="o">.</span><span class="n">aspect</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">aspect</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">aspect</span><span class="p">),</span>
+          <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">aspect</span> <span class="o">&gt;=</span> <span class="mf">3.</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">aspect</span> <span class="o">&lt;=</span> <span class="mf">7.</span><span class="p">)))</span>
+    <span class="k">if</span> <span class="n">model</span><span class="o">.</span><span class="n">result</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">junction_statistics</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">mesh</span><span class="p">))</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">plot_comparison</span><span class="p">(</span><span class="n">models</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">write_abq_ori</span></code> accepts the same per-phase material lists and CP flags.
-Partially oriented structures preserve their available orientations when written
-to and imported from voxel JSON. Missing orientations for a CP grain must be
-provided before exporting a complete CP deck.</p>
-<p>Phase fractions must be finite and nonnegative and sum to one (within numerical
-tolerance). Only one matrix is supported, with a fraction strictly between zero
-and one. Target fractions describe the particle population; packing and voxel
-resolution affect the realized fractions, available as <code class="docutils literal notranslate"><span class="pre">ms.vf_vox</span></code>. Grain
-statistics omit the matrix while preserving the actual phase IDs of the other
-phases. A phase that loses all grains during voxelization retains its phase ID
-and a zero grain count.</p>
-<p>A runnable example is provided in
-<code class="docutils literal notranslate"><span class="pre">examples/dual_phase_microstructures/three_phase_matrix.py</span></code>.</p>
-<section id="migration-from-matrix-phase1">
-<h3>Migration from matrix PHASE1<a class="headerlink" href="#migration-from-matrix-phase1" title="Link to this heading"></a></h3>
-<p>The matrix convention is now <code class="docutils literal notranslate"><span class="pre">GRAIN0</span></code> / <code class="docutils literal notranslate"><span class="pre">PHASE0</span></code>. This is a breaking change:
-legacy voxel files mapping grain 0 to phase 1 are rejected. For structures using
-the former convention, swap phase IDs 0 and 1 in grain-to-phase mappings, voxel
-phase arrays, phase names, fractions, counts, and material lists. Grain IDs,
-voxel grain labels, and mesh connectivity do not change. Rename matrix material
-references from <code class="docutils literal notranslate"><span class="pre">PHASE1_MAT</span></code> to <code class="docutils literal notranslate"><span class="pre">PHASE0_MAT</span></code> and update grain-bearing phase
-selectors accordingly. Explicit matrix descriptors are reordered automatically;
-external material lists and saved voxel metadata must be migrated by the caller.
-Structures without <code class="docutils literal notranslate"><span class="pre">GRAIN0</span></code> or a matrix descriptor keep their existing IDs.</p>
-<p>For EBSD orientation generation with a matrix, grain phase 1 uses EBSD phase 0,
-phase 2 uses EBSD phase 1, and so on. Override this correspondence with
-<code class="docutils literal notranslate"><span class="pre">ebsd_phase_map={kanapy_phase_id:</span> <span class="pre">ebsd_phase_index}</span></code> when needed.</p>
+<figure class="align-default" id="id5">
+<img alt="Grain diameter, aspect ratio and tilt distributions showing a shortfall in tet elongation." src="_images/aspect-comparison.png" />
+<figcaption>
+<p><span class="caption-text">The dashed curves represent the target laws after applying the bounds.
+Each grain carries equal weight. Undefined projected axes are excluded
+from the tilt curve. The bounds constrain the target, so individual
+reconstructed grains can fall outside them.</span><a class="headerlink" href="#id5" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>The target median aspect ratio is about 5. This run gave medians of 2.87
+for 66 tet grains and 4.48 for 70 voxel grains. The voxel packing reached
+its relaxation limit with residual overlaps. The tet run stopped at the
+iteration limit. Inspect both diagnostics before using either model.</p>
+<p>With these settings, the estimated count of 67 selects a 66-site lattice.
+Its 24 four-grain segments persist through morphing. Changing only
+<code class="docutils literal notranslate"><span class="pre">count_tolerance</span></code> to 0.08 admits a 72-site lattice with no four-grain
+segments in this case. Its median aspect ratio was still only 2.79.
+Check junctions and shape distributions independently.</p>
+<section id="target-driven-initialization">
+<h3>Target-driven initialization<a class="headerlink" href="#target-driven-initialization" title="Link to this heading"></a></h3>
+<p>For the elongated example above, try a wider count window to give the
+generator more freedom to match the weak tilt preference.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">options</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">tet</span><span class="o">.</span><span class="n">Options</span><span class="p">(</span><span class="n">anisotropy</span><span class="o">=</span><span class="mf">1.</span><span class="p">,</span> <span class="n">center_wave</span><span class="o">=</span><span class="mf">.05</span><span class="p">,</span> <span class="n">center_jitter</span><span class="o">=</span><span class="mf">.01</span><span class="p">,</span>
+                         <span class="n">count_tolerance</span><span class="o">=</span><span class="mf">.08</span><span class="p">,</span> <span class="n">sublattice_offset</span><span class="o">=</span><span class="p">(</span><span class="mf">.1</span><span class="p">,</span> <span class="mf">.1</span><span class="p">,</span> <span class="mf">0.</span><span class="p">))</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">domain</span><span class="o">=</span><span class="n">box</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"tet"</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">23</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">history</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">model</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">history</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">step</span><span class="p">[</span><span class="s2">"min_mean_ratio"</span><span class="p">],</span> <span class="n">step</span><span class="p">[</span><span class="s2">"tets_below_01"</span><span class="p">],</span> <span class="n">step</span><span class="p">[</span><span class="s2">"moment_error"</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>With seed 23 the 72-grain mesh had no four-grain segments, a final
+median aspect ratio of 2.86 and an axial moment error of 0.16.
+Tightening the window to 5% produced 64 grains and improved the median
+to 3.12, but increased the axial moment error to 0.98. Compare both
+descriptors before selecting a lattice.</p>
+<p>For periodic models start with zero sublattice offset. Large offsets
+combined with small waves can create slivers. The initializer warns
+when a new option is active and a tetrahedron has mean ratio below 0.1.
+This is a screening threshold. Check the optimized mesh separately.
+The history fields for tetrahedral quality require a positive
+<code class="docutils literal notranslate"><span class="pre">tet_quality_weight</span></code>, as used by default.</p>
+<p>Run <code class="docutils literal notranslate"><span class="pre">examples/RVE_generation/study_tet_initialization.py</span></code> to print
+initial and final diagnostics as CSV. Use <code class="docutils literal notranslate"><span class="pre">--figure</span> <span class="pre">sections.png</span></code> to
+compare finite 316L sections or <code class="docutils literal notranslate"><span class="pre">--sweep</span></code> to vary the amplitudes
+without morphing.</p>
 </section>
+</section>
+<section id="planar-inputs-and-three-principal-lengths">
+<h2>Planar inputs and three principal lengths<a class="headerlink" href="#planar-inputs-and-three-principal-lengths" title="Link to this heading"></a></h2>
+<p>The parameter object accepts named laws or the usual parameter sequences.
+Pass it directly to <code class="docutils literal notranslate"><span class="pre">kn.generate</span></code> and <code class="docutils literal notranslate"><span class="pre">kn.analysis.plot_comparison</span></code>, or
+use <code class="docutils literal notranslate"><span class="pre">parameters.to_target()</span></code> to obtain a JSON-compatible dictionary.
+The original three-array form of <code class="docutils literal notranslate"><span class="pre">native_target</span></code> remains available.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">P</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">MicrostructureParameters</span>
+<span class="n">tilt</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">AxialTilt</span><span class="o">.</span><span class="n">from_mean_angle</span><span class="p">(</span>
+    <span class="n">mean_angle</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">deg2rad</span><span class="p">(</span><span class="mf">30.</span><span class="p">),</span> <span class="n">concentration</span><span class="o">=</span><span class="mf">1.5</span><span class="p">)</span>
+<span class="n">planar</span> <span class="o">=</span> <span class="n">P</span><span class="p">(</span><span class="n">dimension</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">equivalent_diameter</span><span class="o">=</span><span class="p">(</span><span class="mf">.6</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">12.</span><span class="p">),</span>
+           <span class="n">aspect_ratio</span><span class="o">=</span><span class="p">(</span><span class="mf">.2</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">2.</span><span class="p">),</span> <span class="n">tilt_angle</span><span class="o">=</span><span class="n">tilt</span><span class="p">,</span>
+           <span class="n">diameter_bounds</span><span class="o">=</span><span class="p">(</span><span class="mf">3.</span><span class="p">,</span> <span class="mf">25.</span><span class="p">),</span> <span class="n">aspect_bounds</span><span class="o">=</span><span class="p">(</span><span class="mf">1.</span><span class="p">,</span> <span class="mf">4.</span><span class="p">),</span>
+           <span class="n">depth_power</span><span class="o">=</span><span class="mf">0.</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">planar</span><span class="o">.</span><span class="n">equivalent_diameter_3d</span><span class="p">,</span> <span class="n">planar</span><span class="o">.</span><span class="n">aspect_ratio_3d</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The two input laws describe number-weighted <strong>profiles</strong>. They require
+zero location. The same stereological correction as for EBSD reports
+estimates the 3D laws before truncation. The depth exponent varies from
+0 for a prolate assumption to 1 for an oblate assumption. Both cutoffs
+apply to the 3D laws. Use a nonnegative diameter lower bound and an
+aspect lower bound of at least one. Supply finite upper limits.</p>
+<p>The constructor names missing inputs and rejects invalid intervals or
+unsupported point masses. A lower-to-upper ratio above 0.75 triggers a
+warning, as does a retained probability below 0.01%. Narrow distributions
+can be intentional. The voxel generator uses direct sampling for narrow
+intervals, point masses and nonzero depth exponents.</p>
+<p>For measured 3D data, pass <strong>full principal lengths</strong> in µm, one row per
+grain across the three arrays. The samples supply their own support.
+Equal transverse lengths describe prolate grains and equal long lengths
+describe oblate grains.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">axes</span> <span class="o">=</span> <span class="n">P</span><span class="p">(</span><span class="n">major_axis</span><span class="o">=</span><span class="p">[</span><span class="mf">16.</span><span class="p">,</span> <span class="mf">14.</span><span class="p">,</span> <span class="mf">12.</span><span class="p">],</span>
+         <span class="n">intermediate_axis</span><span class="o">=</span><span class="p">[</span><span class="mf">10.</span><span class="p">,</span> <span class="mf">14.</span><span class="p">,</span> <span class="mf">6.</span><span class="p">],</span>
+         <span class="n">minor_axis</span><span class="o">=</span><span class="p">[</span><span class="mf">6.</span><span class="p">,</span> <span class="mf">5.</span><span class="p">,</span> <span class="mf">6.</span><span class="p">],</span> <span class="n">tilt_angle</span><span class="o">=</span><span class="n">tilt</span><span class="p">)</span>
+<span class="n">model_axes</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">axes</span><span class="p">,</span> <span class="n">domain</span><span class="o">=</span><span class="n">box</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"tet"</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">101</span><span class="p">,</span>
+                         <span class="n">options</span><span class="o">=</span><span class="n">kn</span><span class="o">.</span><span class="n">tet</span><span class="o">.</span><span class="n">Options</span><span class="p">(</span><span class="n">max_steps</span><span class="o">=</span><span class="mi">20</span><span class="p">))</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">plot_comparison</span><span class="p">(</span><span class="n">model_axes</span><span class="p">,</span> <span class="n">axes</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>When only three marginal laws are available, the following constructor
+pairs corresponding quantiles. This assumes perfect rank correlation
+for continuous laws. Use measured triplets when their dependence matters.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">laws</span> <span class="o">=</span> <span class="n">P</span><span class="o">.</span><span class="n">from_axis_distributions</span><span class="p">(</span>
+    <span class="n">major_axis</span><span class="o">=</span><span class="p">(</span><span class="mf">.2</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">16.</span><span class="p">),</span> <span class="n">intermediate_axis</span><span class="o">=</span><span class="p">(</span><span class="mf">.2</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">10.</span><span class="p">),</span>
+    <span class="n">minor_axis</span><span class="o">=</span><span class="p">(</span><span class="mf">.2</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">6.</span><span class="p">),</span> <span class="n">tilt_angle</span><span class="o">=</span><span class="n">tilt</span><span class="p">,</span>
+    <span class="n">axis_bounds</span><span class="o">=</span><span class="p">((</span><span class="mf">8.</span><span class="p">,</span> <span class="mf">24.</span><span class="p">),</span> <span class="p">(</span><span class="mf">5.</span><span class="p">,</span> <span class="mf">15.</span><span class="p">),</span> <span class="p">(</span><span class="mf">3.</span><span class="p">,</span> <span class="mf">9.</span><span class="p">)),</span> <span class="n">samples</span><span class="o">=</span><span class="mi">1024</span><span class="p">)</span>
+</pre></div>
+</div>
 </section>
 </section>
 
@@ -636,13 +657,13 @@ phase 2 uses EBSD phase 1, and so on. Override this correspondence with
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="applications.html" class="btn btn-neutral float-left" title="Applications" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="method.html" class="btn btn-neutral float-right" title="Modeling" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="method.html" class="btn btn-neutral float-right" title="Methods and model assumptions" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright This work is published under a CC BY-SA 4.0 license.</p>
+    <p>&#169; Copyright 2019–2026, the Kanapy authors. Documentation text and artwork licensed under CC BY-NC-SA 4.0.</p>
   </div>
 
   Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a

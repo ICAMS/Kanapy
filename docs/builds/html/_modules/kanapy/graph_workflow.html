@@ -1,0 +1,1115 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>kanapy.graph_workflow &mdash; kanapy 7.0.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../_static/kanapy.css?v=bc4f10d8" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            kanapy
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../readme.html">Getting started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../applications.html">Applications</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../usage.html">Usage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../method.html">Methods and model assumptions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../kanapy.html">Code reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../contributing.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../authors.html">Authors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../history.html">History</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../outdated/index.html">Outdated</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">kanapy</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">kanapy.graph_workflow</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for kanapy.graph_workflow</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""</span>
+<span class="sd">In memory EBSD graph workflow objects.</span>
+
+<span class="sd">This module keeps graph construction results as Python objects and makes file</span>
+<span class="sd">outputs explicit choices by the caller.</span>
+<span class="sd">"""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pickle</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span><span class="p">,</span> <span class="n">replace</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Union</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.ebsd.maps</span><span class="w"> </span><span class="kn">import</span> <span class="n">Scan</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.multiphase_plot</span><span class="w"> </span><span class="kn">import</span> <span class="n">plot_multiphase_graph_overlay</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.texture</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">DEFAULT_BOUNDARY_ARTIFACT_FRACTION_MIN</span><span class="p">,</span>
+    <span class="n">DEFAULT_BOUNDARY_ARTIFACT_SIZE_FACTOR</span><span class="p">,</span>
+    <span class="n">DEFAULT_CONNECTIVITY</span><span class="p">,</span>
+    <span class="n">DEFAULT_MAX_MISORIENTATION_DEGREES</span><span class="p">,</span>
+    <span class="n">DEFAULT_MIN_VOLUME_FRACTION</span><span class="p">,</span>
+    <span class="n">DEFAULT_SIMILAR_ORIENTATION_MERGE_DEGREES</span><span class="p">,</span>
+    <span class="n">EBSDmap</span><span class="p">,</span>
+    <span class="n">CONVEX_HULL_MIN_POINTS</span><span class="p">,</span>
+    <span class="n">MIN_GRAIN_SIZE_PIXELS</span><span class="p">,</span>
+    <span class="n">_graph_points_to_image</span><span class="p">,</span>
+<span class="p">)</span>
+
+
+<span class="n">EBSD_GRAPH_FILENAME</span> <span class="o">=</span> <span class="s2">"ebsd_graph.pkl"</span>
+<span class="n">GRAPH_SUMMARY_FILENAME</span> <span class="o">=</span> <span class="s2">"ebsd_graph_summary.json"</span>
+<span class="n">GRAPH_OVERLAY_FILENAME</span> <span class="o">=</span> <span class="s2">"graph_overlay.png"</span>
+<span class="n">GRAPH_IPF_MAP_FILENAME</span> <span class="o">=</span> <span class="s2">"graph_ipf_map.png"</span>
+
+
+<div class="viewcode-block" id="EBSDGraphConfig">
+<a class="viewcode-back" href="../../kanapy.html#kanapy.EBSDGraphConfig">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">EBSDGraphConfig</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Store user configurable thresholds for EBSD graph construction.</span>
+
+<span class="sd">    Defaults match the existing graph workflow while keeping each threshold</span>
+<span class="sd">    visible to callers.</span>
+<span class="sd">    """</span>
+
+    <span class="n">min_phase_pixel_fraction</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DEFAULT_MIN_VOLUME_FRACTION</span>
+    <span class="n">max_misorientation_degrees</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DEFAULT_MAX_MISORIENTATION_DEGREES</span>
+    <span class="n">min_grain_size_pixels</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">MIN_GRAIN_SIZE_PIXELS</span>
+    <span class="n">connectivity</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_CONNECTIVITY</span>
+    <span class="n">boundary_artifact_size_factor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DEFAULT_BOUNDARY_ARTIFACT_SIZE_FACTOR</span>
+    <span class="n">boundary_artifact_fraction_min</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DEFAULT_BOUNDARY_ARTIFACT_FRACTION_MIN</span>
+    <span class="n">convex_hull_min_points</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">CONVEX_HULL_MIN_POINTS</span>
+    <span class="n">similar_orientation_merge_degrees</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">DEFAULT_SIMILAR_ORIENTATION_MERGE_DEGREES</span>
+    <span class="p">)</span>
+    <span class="n">hex_grid_target_spacing</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Validate graph threshold settings.</span>
+
+<span class="sd">        Convex hull construction needs at least three points in two</span>
+<span class="sd">        dimensions.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        None</span>
+<span class="sd">            Successful validation leaves the inputs unchanged.</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            If ``convex_hull_min_points`` is lower than three.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">convex_hull_min_points</span> <span class="o">&lt;</span> <span class="n">CONVEX_HULL_MIN_POINTS</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"convex_hull_min_points must be at least </span><span class="si">{</span><span class="n">CONVEX_HULL_MIN_POINTS</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">hex_grid_target_spacing</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">hex_grid_target_spacing</span> <span class="o">&lt;=</span> <span class="mf">0.0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"hex_grid_target_spacing must be positive"</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="kc">None</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Return graph construction thresholds as plain values.</span>
+
+<span class="sd">        The dictionary is used in summaries and serialized handoff metadata.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        dict</span>
+<span class="sd">            Graph threshold and connectivity settings.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"min_phase_pixel_fraction"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">min_phase_pixel_fraction</span><span class="p">),</span>
+            <span class="s2">"max_misorientation_degrees"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">max_misorientation_degrees</span><span class="p">),</span>
+            <span class="s2">"min_grain_size_pixels"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">min_grain_size_pixels</span><span class="p">),</span>
+            <span class="s2">"connectivity"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">connectivity</span><span class="p">),</span>
+            <span class="s2">"boundary_artifact_size_factor"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">boundary_artifact_size_factor</span>
+            <span class="p">),</span>
+            <span class="s2">"boundary_artifact_fraction_min"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">boundary_artifact_fraction_min</span>
+            <span class="p">),</span>
+            <span class="s2">"convex_hull_min_points"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">convex_hull_min_points</span><span class="p">),</span>
+            <span class="s2">"similar_orientation_merge_degrees"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">similar_orientation_merge_degrees</span>
+            <span class="p">),</span>
+            <span class="s2">"hex_grid_target_spacing"</span><span class="p">:</span> <span class="p">(</span>
+                <span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">hex_grid_target_spacing</span> <span class="ow">is</span> <span class="kc">None</span>
+                <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">hex_grid_target_spacing</span><span class="p">)</span>
+            <span class="p">),</span>
+        <span class="p">}</span></div>
+
+
+
+<div class="viewcode-block" id="EBSDGraphOutputOptions">
+<a class="viewcode-back" href="../../kanapy.html#kanapy.EBSDGraphOutputOptions">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">EBSDGraphOutputOptions</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Store optional graph output settings.</span>
+
+<span class="sd">    No files are written unless their corresponding option is enabled. The</span>
+<span class="sd">    example script opts into the four paper handoff files.</span>
+<span class="sd">    """</span>
+
+    <span class="n">output_dir</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">write_pickle</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">write_summary_json</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">write_graph_overlay</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">write_ipf_map</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">write_step_figures</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">clear_output_dir</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">pickle_filename</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">EBSD_GRAPH_FILENAME</span>
+    <span class="n">summary_filename</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">GRAPH_SUMMARY_FILENAME</span>
+    <span class="n">graph_overlay_filename</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">GRAPH_OVERLAY_FILENAME</span>
+    <span class="n">ipf_map_filename</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">GRAPH_IPF_MAP_FILENAME</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">any_file_output_enabled</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Return whether any graph output file is enabled.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        bool</span>
+<span class="sd">            True when a configured output writes to disk.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">write_pickle</span>
+            <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">write_summary_json</span>
+            <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">write_graph_overlay</span>
+            <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">write_ipf_map</span>
+            <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">write_step_figures</span>
+        <span class="p">)</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">requires_output_dir</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Return whether the configured options need an output directory.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        bool</span>
+<span class="sd">            True when an output directory is required.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">any_file_output_enabled</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">clear_output_dir</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">resolved_output_dir</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Return the configured output directory as a path.</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            If an output directory is required but was not configured.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        pathlib.Path</span>
+<span class="sd">            Resolved output directory path.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">output_dir</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"output_dir is required when graph file output is enabled"</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">output_dir</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="EBSDGraphResult">
+<a class="viewcode-back" href="../../kanapy.html#kanapy.EBSDGraphResult">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">EBSDGraphResult</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Store an EBSD graph handoff in memory.</span>
+
+<span class="sd">    Downstream Python functions can consume this object directly instead of</span>
+<span class="sd">    reading a PKL, JSON, or PNG file.</span>
+<span class="sd">    """</span>
+
+    <span class="n">graph</span><span class="p">:</span> <span class="n">Any</span>
+    <span class="n">phase_data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
+    <span class="n">phase_index</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">phase_name</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">rgb_image</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">npx</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">sh_x</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">sh_y</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">source_input_file</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">config</span><span class="p">:</span> <span class="n">EBSDGraphConfig</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">EBSDGraphConfig</span><span class="p">)</span>
+    <span class="n">elapsed_time_seconds</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">ebsd</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">EBSDmap</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">written_files</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
+    <span class="n">overview_graph</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">overview_rgb_image</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">phase_records</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Keep the full overview when callers construct a result directly.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        None</span>
+<span class="sd">            Initializes phase records, the overview graph and the overview RGB image.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ebsd</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ebsd</span><span class="o">.</span><span class="n">ms_data</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span>
+                <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ebsd</span><span class="p">,</span> <span class="s2">"graph"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">):</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">overview_graph</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">overview_graph</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ebsd</span><span class="o">.</span><span class="n">graph</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">overview_rgb_image</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">image</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">npx</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+            <span class="k">for</span> <span class="n">data</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">ebsd</span><span class="o">.</span><span class="n">ms_data</span><span class="p">:</span>
+                <span class="n">phase_image</span> <span class="o">=</span> <span class="n">_phase_rgb_image</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">npx</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sh_x</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sh_y</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+                <span class="n">image</span><span class="p">[</span><span class="n">data</span><span class="p">[</span><span class="s2">"idx"</span><span class="p">]]</span> <span class="o">=</span> <span class="n">phase_image</span><span class="p">[</span><span class="n">data</span><span class="p">[</span><span class="s2">"idx"</span><span class="p">]]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">overview_rgb_image</span> <span class="o">=</span> <span class="n">image</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sh_x</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sh_y</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">phase_records</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">phase_records</span> <span class="o">=</span> <span class="p">[{</span>
+                <span class="s2">"index"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"index"</span><span class="p">]),</span> <span class="s2">"name"</span><span class="p">:</span> <span class="n">data</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span>
+                <span class="s2">"vf"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"vf"</span><span class="p">]),</span> <span class="s2">"graph"</span><span class="p">:</span> <span class="n">data</span><span class="p">[</span><span class="s2">"graph"</span><span class="p">],</span>
+            <span class="p">}</span> <span class="k">for</span> <span class="n">data</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">ebsd</span><span class="o">.</span><span class="n">ms_data</span><span class="p">]</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">full_graph</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Return all retained grains and their adjacency, including phase boundaries.</span>
+
+<span class="sd">        The existing ``graph`` field remains the selected phase for RVE code.</span>
+<span class="sd">        Results constructed without an EBSD map return their supplied graph.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        networkx.Graph</span>
+<span class="sd">            Complete grain graph, or the selected graph when no map is attached.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">overview_graph</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">overview_graph</span>
+        <span class="n">graph</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ebsd</span><span class="p">,</span> <span class="s2">"graph"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">graph</span> <span class="k">if</span> <span class="n">graph</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">graph</span>
+
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">from_phase_data</span><span class="p">(</span>
+        <span class="bp">cls</span><span class="p">,</span>
+        <span class="n">phase_data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
+        <span class="n">npx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+        <span class="n">sh_x</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+        <span class="n">sh_y</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+        <span class="n">source_input_file</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]],</span>
+        <span class="n">config</span><span class="p">:</span> <span class="n">EBSDGraphConfig</span><span class="p">,</span>
+        <span class="n">elapsed_time_seconds</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">ebsd</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">EBSDmap</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"EBSDGraphResult"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Build a graph result from one ``EBSDmap.ms_data`` phase row.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        phase_data : dict</span>
+<span class="sd">            Phase row containing the generated graph and RGB IPF image.</span>
+<span class="sd">        npx : int</span>
+<span class="sd">            Total number of pixels in the EBSD map.</span>
+<span class="sd">        sh_x : int</span>
+<span class="sd">            Map height in pixels.</span>
+<span class="sd">        sh_y : int</span>
+<span class="sd">            Map width in pixels.</span>
+<span class="sd">        source_input_file : str or pathlib.Path or None</span>
+<span class="sd">            Input EBSD file used to build the graph.</span>
+<span class="sd">        config : EBSDGraphConfig</span>
+<span class="sd">            Graph construction thresholds.</span>
+<span class="sd">        elapsed_time_seconds : float, optional</span>
+<span class="sd">            Runtime for graph construction.</span>
+<span class="sd">        ebsd : EBSDmap, optional</span>
+<span class="sd">            Originating EBSD map object.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        EBSDGraphResult</span>
+<span class="sd">            In memory graph handoff object.</span>
+<span class="sd">        """</span>
+        <span class="n">rgb_image</span> <span class="o">=</span> <span class="n">_phase_rgb_image</span><span class="p">(</span><span class="n">phase_data</span><span class="p">,</span> <span class="n">npx</span><span class="p">,</span> <span class="n">sh_x</span><span class="p">,</span> <span class="n">sh_y</span><span class="p">)</span>
+        <span class="n">source_path</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">source_input_file</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">source_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">source_input_file</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
+            <span class="n">graph</span><span class="o">=</span><span class="n">phase_data</span><span class="p">[</span><span class="s2">"graph"</span><span class="p">],</span>
+            <span class="n">phase_data</span><span class="o">=</span><span class="n">phase_data</span><span class="p">,</span>
+            <span class="n">phase_index</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">phase_data</span><span class="p">[</span><span class="s2">"index"</span><span class="p">]),</span>
+            <span class="n">phase_name</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">phase_data</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]),</span>
+            <span class="n">rgb_image</span><span class="o">=</span><span class="n">rgb_image</span><span class="p">,</span>
+            <span class="n">npx</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">npx</span><span class="p">),</span>
+            <span class="n">sh_x</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">sh_x</span><span class="p">),</span>
+            <span class="n">sh_y</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">sh_y</span><span class="p">),</span>
+            <span class="n">source_input_file</span><span class="o">=</span><span class="n">source_path</span><span class="p">,</span>
+            <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+            <span class="n">elapsed_time_seconds</span><span class="o">=</span><span class="n">elapsed_time_seconds</span><span class="p">,</span>
+            <span class="n">ebsd</span><span class="o">=</span><span class="n">ebsd</span><span class="p">,</span>
+        <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_payload</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Return the full Python payload for optional pickle output.</span>
+
+<span class="sd">        The original graph fields retain the selected phase for downstream</span>
+<span class="sd">        RVE code. Multiphase maps additionally include every retained phase graph</span>
+<span class="sd">        and ``full_graph``, which preserves adjacency across phase boundaries.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        dict</span>
+<span class="sd">            Serializable handoff payload containing the graph object.</span>
+<span class="sd">        """</span>
+        <span class="n">payload</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"graph"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">graph</span><span class="p">,</span>
+            <span class="s2">"phase"</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">"index"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">phase_index</span><span class="p">,</span>
+                <span class="s2">"name"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">phase_name</span><span class="p">,</span>
+            <span class="p">},</span>
+            <span class="s2">"rgb_image"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">rgb_image</span><span class="p">,</span>
+            <span class="s2">"npx"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">npx</span><span class="p">,</span>
+            <span class="s2">"sh_x"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">sh_x</span><span class="p">,</span>
+            <span class="s2">"sh_y"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">sh_y</span><span class="p">,</span>
+            <span class="s2">"source_input_file"</span><span class="p">:</span> <span class="p">(</span>
+                <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source_input_file</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">source_input_file</span> <span class="k">else</span> <span class="kc">None</span>
+            <span class="p">),</span>
+            <span class="s2">"thresholds"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(),</span>
+            <span class="s2">"elapsed_time_seconds"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">elapsed_time_seconds</span><span class="p">,</span>
+            <span class="s2">"graph_node_count"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">number_of_nodes</span><span class="p">(),</span>
+            <span class="s2">"graph_edge_count"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">number_of_edges</span><span class="p">(),</span>
+        <span class="p">}</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">overview_graph</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">payload</span><span class="p">[</span><span class="s2">"full_graph"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">full_graph</span>
+            <span class="n">payload</span><span class="p">[</span><span class="s2">"overview_graph"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">overview_graph</span>
+            <span class="n">payload</span><span class="p">[</span><span class="s2">"overview_rgb_image"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">overview_rgb_image</span>
+            <span class="n">payload</span><span class="p">[</span><span class="s2">"phases"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">phase_records</span>
+        <span class="k">return</span> <span class="n">payload</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">selected_phase_position</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Locate the selected phase within the originating map's retained phases.</span>
+
+<span class="sd">        Orientation generation uses a list position, whereas ``phase_index``</span>
+<span class="sd">        identifies the original phase in the experimental map.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        int</span>
+<span class="sd">            Position in ``ebsd.ms_data`` for downstream orientation generation.</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            If the originating map or its selected phase is unavailable.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">ebsd</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"The originating EBSD map is required to locate the selected phase."</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">position</span><span class="p">,</span> <span class="n">phase</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ebsd</span><span class="o">.</span><span class="n">ms_data</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">phase</span><span class="p">[</span><span class="s2">"index"</span><span class="p">]</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">phase_index</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">position</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"The selected phase is absent from the retained EBSD map."</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_statistics</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Return experimental statistics with units and fitting conventions.</span>
+
+<span class="sd">        Raw NumPy arrays are retained for numerical consumers. Use</span>
+<span class="sd">        ``kanapy.write_stats`` to serialize this dictionary as JSON. Per-grain</span>
+<span class="sd">        Euler angles, when available, use degrees and sequential grain names</span>
+<span class="sd">        in graph node iteration order.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        dict</span>
+<span class="sd">            Phase metadata, raw distributions, fitted parameters and moments,</span>
+<span class="sd">            accompanied by their units and statistical definitions.</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            If the result was built without complete grain statistics.</span>
+<span class="sd">        """</span>
+        <span class="n">keys</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"index"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">,</span> <span class="s2">"vf"</span><span class="p">,</span> <span class="s2">"ngrains"</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">prefix</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"gs"</span><span class="p">,</span> <span class="s2">"ar"</span><span class="p">,</span> <span class="s2">"om"</span><span class="p">):</span>
+            <span class="n">keys</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">_data"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">_param"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">_moments"</span><span class="p">])</span>
+        <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="n">key</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">keys</span> <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">phase_data</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"Complete grain statistics are required; build the graph with "</span>
+                <span class="s2">"include_statistics=True. Missing fields: "</span> <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">missing</span><span class="p">)</span>
+            <span class="p">)</span>
+        <span class="n">experimental</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">phase_data</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">}</span>
+        <span class="k">if</span> <span class="s2">"statistics_available"</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">phase_data</span><span class="p">:</span>
+            <span class="n">experimental</span><span class="p">[</span><span class="s2">"statistics_available"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">phase_data</span><span class="p">[</span><span class="s2">"statistics_available"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="s2">"stats_available"</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">phase_data</span><span class="p">:</span>
+            <span class="n">experimental</span><span class="p">[</span><span class="s2">"stats_available"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">phase_data</span><span class="p">[</span><span class="s2">"stats_available"</span><span class="p">]</span>
+        <span class="n">units</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"length"</span><span class="p">:</span> <span class="s2">"um"</span><span class="p">,</span> <span class="s2">"tilt_angle"</span><span class="p">:</span> <span class="s2">"rad"</span><span class="p">,</span> <span class="s2">"aspect_ratio"</span><span class="p">:</span> <span class="s2">"1"</span><span class="p">}</span>
+        <span class="k">if</span> <span class="s2">"grain_euler_angles"</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">phase_data</span><span class="p">:</span>
+            <span class="n">experimental</span><span class="p">[</span><span class="s2">"grain_euler_angles"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">phase_data</span><span class="p">[</span><span class="s2">"grain_euler_angles"</span><span class="p">]</span>
+            <span class="n">units</span><span class="p">[</span><span class="s2">"grain_euler_angles"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"deg"</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"units"</span><span class="p">:</span> <span class="n">units</span><span class="p">,</span>
+            <span class="s2">"experimental"</span><span class="p">:</span> <span class="n">experimental</span><span class="p">,</span>
+            <span class="s2">"fit_conventions"</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">"gs_param"</span><span class="p">:</span> <span class="s2">"lognormal [sigma, location, scale]"</span><span class="p">,</span>
+                <span class="s2">"ar_param"</span><span class="p">:</span> <span class="s2">"lognormal [sigma, location, scale]"</span><span class="p">,</span>
+                <span class="s2">"om_param"</span><span class="p">:</span> <span class="s2">"von Mises [kappa, location] fitted to 2 * angle - pi"</span><span class="p">,</span>
+                <span class="s2">"geometry_convention"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"geometry_convention"</span><span class="p">),</span>
+                <span class="s2">"gs_ar_moments"</span><span class="p">:</span> <span class="s2">"[exp(median(log(data))), std(log(data))]"</span><span class="p">,</span>
+                <span class="s2">"om_moments"</span><span class="p">:</span> <span class="s2">"[von Mises median, von Mises standard deviation]"</span><span class="p">,</span>
+            <span class="p">},</span>
+        <span class="p">}</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_summary</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Return a compact JSON friendly graph summary.</span>
+
+<span class="sd">        Multiple retained phases are listed separately, while the original</span>
+<span class="sd">        top level fields continue to describe the selected RVE phase.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        dict</span>
+<span class="sd">            JSON serializable graph metadata.</span>
+<span class="sd">        """</span>
+        <span class="n">summary</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"phase_index"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">phase_index</span><span class="p">,</span>
+            <span class="s2">"phase_name"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">phase_name</span><span class="p">,</span>
+            <span class="s2">"graph_node_count"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">number_of_nodes</span><span class="p">(),</span>
+            <span class="s2">"graph_edge_count"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">number_of_edges</span><span class="p">(),</span>
+            <span class="s2">"connectivity"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">connectivity</span><span class="p">),</span>
+            <span class="s2">"grain_method"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"grain_method"</span><span class="p">),</span>
+            <span class="s2">"geometry_convention"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"geometry_convention"</span><span class="p">),</span>
+            <span class="s2">"source_input_file"</span><span class="p">:</span> <span class="p">(</span>
+                <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">source_input_file</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">source_input_file</span> <span class="k">else</span> <span class="kc">None</span>
+            <span class="p">),</span>
+            <span class="s2">"thresholds"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(),</span>
+            <span class="s2">"elapsed_time_seconds"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">elapsed_time_seconds</span><span class="p">,</span>
+        <span class="p">}</span>
+
+        <span class="n">cleanup_graph</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">full_graph</span>
+        <span class="k">if</span> <span class="s2">"isolated_cleanup_records"</span> <span class="ow">in</span> <span class="n">cleanup_graph</span><span class="o">.</span><span class="n">graph</span><span class="p">:</span>
+            <span class="n">records</span> <span class="o">=</span> <span class="n">cleanup_graph</span><span class="o">.</span><span class="n">graph</span><span class="p">[</span><span class="s2">"isolated_cleanup_records"</span><span class="p">]</span>
+            <span class="n">excluded</span> <span class="o">=</span> <span class="p">[</span><span class="n">record</span> <span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">records</span> <span class="k">if</span> <span class="n">record</span><span class="p">[</span><span class="s2">"action"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"exclude"</span><span class="p">]</span>
+            <span class="n">summary</span><span class="p">[</span><span class="s2">"isolated_cleanup"</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s2">"merged_region_count"</span><span class="p">:</span> <span class="nb">sum</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"action"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"merge"</span> <span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">records</span><span class="p">),</span>
+                <span class="s2">"excluded_region_count"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">excluded</span><span class="p">),</span>
+                <span class="s2">"excluded_pixel_count"</span><span class="p">:</span> <span class="nb">sum</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"npix"</span><span class="p">]</span> <span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">excluded</span><span class="p">),</span>
+            <span class="p">}</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">overview_graph</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">full_graph</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">full_graph</span>
+            <span class="n">summary</span><span class="p">[</span><span class="s2">"full_graph_node_count"</span><span class="p">]</span> <span class="o">=</span> <span class="n">full_graph</span><span class="o">.</span><span class="n">number_of_nodes</span><span class="p">()</span>
+            <span class="n">summary</span><span class="p">[</span><span class="s2">"full_graph_edge_count"</span><span class="p">]</span> <span class="o">=</span> <span class="n">full_graph</span><span class="o">.</span><span class="n">number_of_edges</span><span class="p">()</span>
+            <span class="n">summary</span><span class="p">[</span><span class="s2">"phase_boundary_edge_count"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span>
+                <span class="n">full_graph</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="n">a</span><span class="p">][</span><span class="s2">"phase_id"</span><span class="p">]</span> <span class="o">!=</span> <span class="n">full_graph</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="n">b</span><span class="p">][</span><span class="s2">"phase_id"</span><span class="p">]</span>
+                <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">full_graph</span><span class="o">.</span><span class="n">edges</span>
+            <span class="p">)</span>
+            <span class="n">summary</span><span class="p">[</span><span class="s2">"phases"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">for</span> <span class="n">data</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">phase_records</span><span class="p">:</span>
+                <span class="n">summary</span><span class="p">[</span><span class="s2">"phases"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">({</span>
+                    <span class="s2">"index"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"index"</span><span class="p">]),</span> <span class="s2">"name"</span><span class="p">:</span> <span class="n">data</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span>
+                    <span class="s2">"vf"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"vf"</span><span class="p">]),</span>
+                    <span class="s2">"graph_node_count"</span><span class="p">:</span> <span class="n">data</span><span class="p">[</span><span class="s2">"graph"</span><span class="p">]</span><span class="o">.</span><span class="n">number_of_nodes</span><span class="p">(),</span>
+                    <span class="s2">"graph_edge_count"</span><span class="p">:</span> <span class="n">data</span><span class="p">[</span><span class="s2">"graph"</span><span class="p">]</span><span class="o">.</span><span class="n">number_of_edges</span><span class="p">(),</span>
+                <span class="p">})</span>
+
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">written_files</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">summary</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">name</span>
+
+        <span class="k">return</span> <span class="n">summary</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_phase_rgb_image</span><span class="p">(</span>
+    <span class="n">phase_data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
+    <span class="n">npx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">sh_x</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">sh_y</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Return the phase RGB image normalized to zero to one.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    phase_data : dict</span>
+<span class="sd">        Phase data containing an ``rgb_im`` field.</span>
+<span class="sd">    npx : int</span>
+<span class="sd">        Total number of map pixels.</span>
+<span class="sd">    sh_x : int</span>
+<span class="sd">        Map height in pixels.</span>
+<span class="sd">    sh_y : int</span>
+<span class="sd">        Map width in pixels.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    numpy.ndarray</span>
+<span class="sd">        RGB image with shape ``(sh_x, sh_y, 3)``.</span>
+<span class="sd">    """</span>
+    <span class="n">rgb_image</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">phase_data</span><span class="p">[</span><span class="s2">"rgb_im"</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">rgb_image</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="p">(</span><span class="n">npx</span><span class="p">,</span> <span class="mi">3</span><span class="p">):</span>
+        <span class="n">rgb_image</span> <span class="o">=</span> <span class="n">rgb_image</span><span class="o">.</span><span class="n">reshape</span><span class="p">((</span><span class="n">sh_x</span><span class="p">,</span> <span class="n">sh_y</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">rgb_image</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">initial</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">1.0</span><span class="p">:</span>
+        <span class="n">rgb_image</span> <span class="o">=</span> <span class="n">rgb_image</span> <span class="o">/</span> <span class="mf">255.0</span>
+
+    <span class="k">return</span> <span class="n">rgb_image</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">select_major_phase</span><span class="p">(</span><span class="n">ebsd</span><span class="p">:</span> <span class="n">EBSDmap</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Return the retained phase with the largest volume fraction.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    ebsd : EBSDmap</span>
+<span class="sd">        Analyzed EBSD map object.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If no phase passed the configured volume fraction filter.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    tuple</span>
+<span class="sd">        Phase list index and selected phase data dictionary.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">ebsd</span><span class="o">.</span><span class="n">ms_data</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"No EBSD phase passed the volume fraction filter."</span><span class="p">)</span>
+
+    <span class="n">phase_rows</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">enumerate</span><span class="p">(</span><span class="n">ebsd</span><span class="o">.</span><span class="n">ms_data</span><span class="p">))</span>
+    <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="n">phase_rows</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">row</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">][</span><span class="s2">"vf"</span><span class="p">])</span>
+
+
+<div class="viewcode-block" id="write_graph_result_outputs">
+<a class="viewcode-back" href="../../kanapy.html#kanapy.write_graph_result_outputs">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">write_graph_result_outputs</span><span class="p">(</span>
+    <span class="n">result</span><span class="p">:</span> <span class="n">EBSDGraphResult</span><span class="p">,</span>
+    <span class="n">output_options</span><span class="p">:</span> <span class="n">EBSDGraphOutputOptions</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Write selected graph handoff files.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    result : EBSDGraphResult</span>
+<span class="sd">        In memory graph result to serialize or plot.</span>
+<span class="sd">    output_options : EBSDGraphOutputOptions</span>
+<span class="sd">        File output settings.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    dict</span>
+<span class="sd">        Mapping from output kind to written path.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Updates ``result.written_files`` for each output. Enabling ``clear_output_dir`` removes</span>
+<span class="sd">    the existing directory contents before writing.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">output_options</span><span class="o">.</span><span class="n">any_file_output_enabled</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{}</span>
+
+    <span class="n">output_dir</span> <span class="o">=</span> <span class="n">output_options</span><span class="o">.</span><span class="n">resolved_output_dir</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">output_options</span><span class="o">.</span><span class="n">clear_output_dir</span> <span class="ow">and</span> <span class="n">output_dir</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">shutil</span><span class="o">.</span><span class="n">rmtree</span><span class="p">(</span><span class="n">output_dir</span><span class="p">)</span>
+
+    <span class="n">output_dir</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">written_files</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+
+    <span class="k">if</span> <span class="n">output_options</span><span class="o">.</span><span class="n">write_pickle</span><span class="p">:</span>
+        <span class="n">pickle_path</span> <span class="o">=</span> <span class="n">output_dir</span> <span class="o">/</span> <span class="n">output_options</span><span class="o">.</span><span class="n">pickle_filename</span>
+        <span class="k">with</span> <span class="n">pickle_path</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"wb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">file_handle</span><span class="p">:</span>
+            <span class="n">pickle</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span>
+                <span class="n">result</span><span class="o">.</span><span class="n">to_payload</span><span class="p">(),</span>
+                <span class="n">file_handle</span><span class="p">,</span>
+                <span class="n">protocol</span><span class="o">=</span><span class="n">pickle</span><span class="o">.</span><span class="n">HIGHEST_PROTOCOL</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="n">written_files</span><span class="p">[</span><span class="s2">"pickle"</span><span class="p">]</span> <span class="o">=</span> <span class="n">pickle_path</span>
+        <span class="n">result</span><span class="o">.</span><span class="n">written_files</span><span class="p">[</span><span class="s2">"pickle"</span><span class="p">]</span> <span class="o">=</span> <span class="n">pickle_path</span>
+
+    <span class="k">if</span> <span class="n">output_options</span><span class="o">.</span><span class="n">write_graph_overlay</span><span class="p">:</span>
+        <span class="n">overlay_path</span> <span class="o">=</span> <span class="n">output_dir</span> <span class="o">/</span> <span class="n">output_options</span><span class="o">.</span><span class="n">graph_overlay_filename</span>
+        <span class="n">_write_graph_overlay</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">overlay_path</span><span class="p">)</span>
+        <span class="n">written_files</span><span class="p">[</span><span class="s2">"graph_overlay"</span><span class="p">]</span> <span class="o">=</span> <span class="n">overlay_path</span>
+        <span class="n">result</span><span class="o">.</span><span class="n">written_files</span><span class="p">[</span><span class="s2">"graph_overlay"</span><span class="p">]</span> <span class="o">=</span> <span class="n">overlay_path</span>
+
+    <span class="k">if</span> <span class="n">output_options</span><span class="o">.</span><span class="n">write_ipf_map</span><span class="p">:</span>
+        <span class="n">ipf_path</span> <span class="o">=</span> <span class="n">output_dir</span> <span class="o">/</span> <span class="n">output_options</span><span class="o">.</span><span class="n">ipf_map_filename</span>
+        <span class="n">_write_ipf_map</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">ipf_path</span><span class="p">)</span>
+        <span class="n">written_files</span><span class="p">[</span><span class="s2">"ipf_map"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ipf_path</span>
+        <span class="n">result</span><span class="o">.</span><span class="n">written_files</span><span class="p">[</span><span class="s2">"ipf_map"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ipf_path</span>
+
+    <span class="k">if</span> <span class="n">output_options</span><span class="o">.</span><span class="n">write_summary_json</span><span class="p">:</span>
+        <span class="n">summary_path</span> <span class="o">=</span> <span class="n">output_dir</span> <span class="o">/</span> <span class="n">output_options</span><span class="o">.</span><span class="n">summary_filename</span>
+        <span class="k">with</span> <span class="n">summary_path</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"w"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">file_handle</span><span class="p">:</span>
+            <span class="n">json</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">to_summary</span><span class="p">(),</span> <span class="n">file_handle</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+            <span class="n">file_handle</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">written_files</span><span class="p">[</span><span class="s2">"summary_json"</span><span class="p">]</span> <span class="o">=</span> <span class="n">summary_path</span>
+        <span class="n">result</span><span class="o">.</span><span class="n">written_files</span><span class="p">[</span><span class="s2">"summary_json"</span><span class="p">]</span> <span class="o">=</span> <span class="n">summary_path</span>
+
+    <span class="k">return</span> <span class="n">written_files</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_node_center</span><span class="p">(</span>
+    <span class="n">graph</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+    <span class="n">node_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">image_shape</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Return a graph node center in image pixel coordinates.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    graph : networkx.Graph</span>
+<span class="sd">        Microstructure graph containing the node.</span>
+<span class="sd">    node_id : int</span>
+<span class="sd">        Graph node ID.</span>
+<span class="sd">    image_shape : tuple of int</span>
+<span class="sd">        EBSD map shape as ``(rows, columns)``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    tuple or None</span>
+<span class="sd">        Center as ``(x, y)`` image coordinates, or None if no center exists.</span>
+<span class="sd">    """</span>
+    <span class="n">node</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="n">node_id</span><span class="p">]</span>
+    <span class="n">center</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"center"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">center</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">column</span><span class="p">,</span> <span class="n">row</span> <span class="o">=</span> <span class="n">_graph_points_to_image</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="n">center</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">column</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+
+    <span class="n">pixels</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"pixels"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">pixels</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">pixels</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+
+    <span class="n">rows</span><span class="p">,</span> <span class="n">cols</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unravel_index</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">pixels</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">),</span> <span class="n">image_shape</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">cols</span><span class="p">)),</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">rows</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_figure_size_for_image</span><span class="p">(</span><span class="n">image_shape</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Return a figure size that follows the image aspect ratio.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    image_shape : tuple of int</span>
+<span class="sd">        Image shape as ``(rows, columns)`` or ``(rows, columns, channels)``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    tuple</span>
+<span class="sd">        Figure size in inches.</span>
+<span class="sd">    """</span>
+    <span class="n">rows</span><span class="p">,</span> <span class="n">cols</span> <span class="o">=</span> <span class="n">image_shape</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span>
+    <span class="k">return</span> <span class="mf">8.0</span> <span class="o">*</span> <span class="n">cols</span> <span class="o">/</span> <span class="n">rows</span><span class="p">,</span> <span class="mf">8.0</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_format_image_axes</span><span class="p">(</span><span class="n">ax</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">image_shape</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Format an EBSD image axis with compact pixel coordinates.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    ax : matplotlib.axes.Axes</span>
+<span class="sd">        Axis containing an EBSD image.</span>
+<span class="sd">    image_shape : tuple of int</span>
+<span class="sd">        Image shape as ``(rows, columns)`` or ``(rows, columns, channels)``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    None</span>
+<span class="sd">        Adjusts the supplied image axes in place.</span>
+<span class="sd">    """</span>
+    <span class="n">rows</span><span class="p">,</span> <span class="n">cols</span> <span class="o">=</span> <span class="n">image_shape</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_xlim</span><span class="p">(</span><span class="o">-</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">cols</span> <span class="o">-</span> <span class="mf">0.5</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_ylim</span><span class="p">(</span><span class="n">rows</span> <span class="o">-</span> <span class="mf">0.5</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.5</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_save_tight_figure</span><span class="p">(</span><span class="n">fig</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">output_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Save a figure with compact margins.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    fig : matplotlib.figure.Figure</span>
+<span class="sd">        Figure to save.</span>
+<span class="sd">    output_path : pathlib.Path</span>
+<span class="sd">        Output image path.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    None</span>
+<span class="sd">        Saves the supplied figure to disk.</span>
+<span class="sd">    """</span>
+    <span class="n">output_path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">fig</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">output_path</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span> <span class="n">bbox_inches</span><span class="o">=</span><span class="s2">"tight"</span><span class="p">,</span> <span class="n">pad_inches</span><span class="o">=</span><span class="mf">0.03</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_write_ipf_map</span><span class="p">(</span><span class="n">result</span><span class="p">:</span> <span class="n">EBSDGraphResult</span><span class="p">,</span> <span class="n">output_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Write the EBSD IPF map PNG with all retained phases when available.</span>
+
+<span class="sd">    Single phase handoffs retain their existing image and formatting.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    result : EBSDGraphResult</span>
+<span class="sd">        Graph result containing the IPF RGB image.</span>
+<span class="sd">    output_path : pathlib.Path</span>
+<span class="sd">        PNG output path.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    None</span>
+<span class="sd">        Writes the rendered map to the requested image file.</span>
+<span class="sd">    """</span>
+    <span class="n">rgb_image</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">rgb_image</span>
+    <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">overview_rgb_image</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">rgb_image</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">overview_rgb_image</span>
+    <span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="n">_figure_size_for_image</span><span class="p">(</span><span class="n">rgb_image</span><span class="o">.</span><span class="n">shape</span><span class="p">))</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">rgb_image</span><span class="p">,</span> <span class="n">origin</span><span class="o">=</span><span class="s2">"upper"</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"EBSD map"</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">fontfamily</span><span class="o">=</span><span class="s2">"DejaVu Sans"</span><span class="p">,</span> <span class="n">pad</span><span class="o">=</span><span class="mi">14</span><span class="p">)</span>
+    <span class="n">_format_image_axes</span><span class="p">(</span><span class="n">ax</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">rgb_image</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+    <span class="n">fig</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">(</span><span class="n">pad</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
+    <span class="n">_save_tight_figure</span><span class="p">(</span><span class="n">fig</span><span class="p">,</span> <span class="n">output_path</span><span class="p">)</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">fig</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_write_graph_overlay</span><span class="p">(</span><span class="n">result</span><span class="p">:</span> <span class="n">EBSDGraphResult</span><span class="p">,</span> <span class="n">output_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Write the final graph overlay PNG with all retained phases when available.</span>
+
+<span class="sd">    Multiphase maps share the EBSD plotting method so colors, positions and</span>
+<span class="sd">    legend agree with the interactive display.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    result : EBSDGraphResult</span>
+<span class="sd">        Graph result containing the final graph and IPF RGB image.</span>
+<span class="sd">    output_path : pathlib.Path</span>
+<span class="sd">        PNG output path.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    None</span>
+<span class="sd">        Writes the rendered map to the requested image file.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">overview_graph</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">overview_rgb_image</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"The multiphase graph overview requires its RGB image."</span><span class="p">)</span>
+        <span class="n">fig</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">plot_multiphase_graph_overlay</span><span class="p">(</span>
+            <span class="n">result</span><span class="o">.</span><span class="n">overview_graph</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">overview_rgb_image</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">_save_tight_figure</span><span class="p">(</span><span class="n">fig</span><span class="p">,</span> <span class="n">output_path</span><span class="p">)</span>
+        <span class="n">plt</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">fig</span><span class="p">)</span>
+        <span class="k">return</span>
+
+    <span class="n">graph</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">graph</span>
+    <span class="n">image_shape</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">rgb_image</span><span class="o">.</span><span class="n">shape</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span>
+    <span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="n">_figure_size_for_image</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">rgb_image</span><span class="o">.</span><span class="n">shape</span><span class="p">))</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">rgb_image</span><span class="p">,</span> <span class="n">origin</span><span class="o">=</span><span class="s2">"upper"</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">node_a</span><span class="p">,</span> <span class="n">node_b</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">edges</span><span class="p">():</span>
+        <span class="n">center_a</span> <span class="o">=</span> <span class="n">_node_center</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="n">node_a</span><span class="p">,</span> <span class="n">image_shape</span><span class="p">)</span>
+        <span class="n">center_b</span> <span class="o">=</span> <span class="n">_node_center</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="n">node_b</span><span class="p">,</span> <span class="n">image_shape</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">center_a</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">center_b</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">continue</span>
+
+        <span class="n">xa</span><span class="p">,</span> <span class="n">ya</span> <span class="o">=</span> <span class="n">center_a</span>
+        <span class="n">xb</span><span class="p">,</span> <span class="n">yb</span> <span class="o">=</span> <span class="n">center_b</span>
+        <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">([</span><span class="n">xa</span><span class="p">,</span> <span class="n">xb</span><span class="p">],</span> <span class="p">[</span><span class="n">ya</span><span class="p">,</span> <span class="n">yb</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="s2">"black"</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mf">0.7</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">node_id</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+        <span class="n">center</span> <span class="o">=</span> <span class="n">_node_center</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="n">node_id</span><span class="p">,</span> <span class="n">image_shape</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">center</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">continue</span>
+
+        <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">center</span>
+        <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="s2">"ko"</span><span class="p">,</span> <span class="n">markersize</span><span class="o">=</span><span class="mf">2.5</span><span class="p">)</span>
+
+    <span class="n">node_count</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">number_of_nodes</span><span class="p">()</span>
+    <span class="n">edge_count</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">number_of_edges</span><span class="p">()</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"Final graph (</span><span class="si">{</span><span class="n">node_count</span><span class="si">}</span><span class="s2"> nodes, </span><span class="si">{</span><span class="n">edge_count</span><span class="si">}</span><span class="s2"> edges)"</span><span class="p">,</span>
+        <span class="n">fontsize</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span>
+        <span class="n">fontfamily</span><span class="o">=</span><span class="s2">"DejaVu Sans"</span><span class="p">,</span>
+        <span class="n">pad</span><span class="o">=</span><span class="mi">14</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">_format_image_axes</span><span class="p">(</span><span class="n">ax</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">rgb_image</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+    <span class="n">fig</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">(</span><span class="n">pad</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
+    <span class="n">_save_tight_figure</span><span class="p">(</span><span class="n">fig</span><span class="p">,</span> <span class="n">output_path</span><span class="p">)</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">fig</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="load_ebsd_graph">
+<a class="viewcode-back" href="../../kanapy.html#kanapy.load_ebsd_graph">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">load_ebsd_graph</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Load an optional EBSD graph pickle handoff.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    path : str or pathlib.Path</span>
+<span class="sd">        Pickle file to read.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    dict</span>
+<span class="sd">        Graph handoff payload.</span>
+<span class="sd">    """</span>
+    <span class="k">with</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">file_handle</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">pickle</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">file_handle</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="load_graph_result">
+<a class="viewcode-back" href="../../kanapy.html#kanapy.load_graph_result">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">load_graph_result</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">EBSDGraphResult</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Restore a trusted graph handoff with its optional multiphase overview.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    path : str or pathlib.Path</span>
+<span class="sd">        Pickle file previously written by the graph workflow.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    EBSDGraphResult</span>
+<span class="sd">        Selected phase and any complete graph stored in the payload.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If RGB dimensions or selected phase metadata are missing.</span>
+<span class="sd">    """</span>
+    <span class="n">payload</span> <span class="o">=</span> <span class="n">load_ebsd_graph</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="n">image</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">payload</span><span class="p">[</span><span class="s2">"rgb_image"</span><span class="p">])</span>
+    <span class="k">if</span> <span class="n">image</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">3</span> <span class="ow">or</span> <span class="n">image</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">3</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"EBSD graph rgb_image must have shape (rows, columns, 3)."</span><span class="p">)</span>
+    <span class="n">phase</span> <span class="o">=</span> <span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"phase"</span><span class="p">,</span> <span class="p">{})</span>
+    <span class="k">if</span> <span class="n">phase</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"index"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"EBSD graph file is missing the selected phase index."</span><span class="p">)</span>
+    <span class="n">thresholds</span> <span class="o">=</span> <span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"thresholds"</span><span class="p">,</span> <span class="p">{})</span>
+    <span class="n">config</span> <span class="o">=</span> <span class="n">EBSDGraphConfig</span><span class="p">(</span><span class="o">**</span><span class="p">{</span>
+        <span class="n">name</span><span class="p">:</span> <span class="n">thresholds</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">EBSDGraphConfig</span><span class="o">.</span><span class="n">__dataclass_fields__</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">thresholds</span>
+    <span class="p">})</span>
+    <span class="n">source</span> <span class="o">=</span> <span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source_input_file"</span><span class="p">)</span>
+    <span class="n">rows</span><span class="p">,</span> <span class="n">columns</span> <span class="o">=</span> <span class="n">image</span><span class="o">.</span><span class="n">shape</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span>
+    <span class="n">overview</span> <span class="o">=</span> <span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"overview_graph"</span><span class="p">,</span> <span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"full_graph"</span><span class="p">))</span>
+    <span class="n">overview_image</span> <span class="o">=</span> <span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"overview_rgb_image"</span><span class="p">)</span>
+    <span class="n">phase_records</span> <span class="o">=</span> <span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"phases"</span><span class="p">,</span> <span class="p">[])</span>
+    <span class="k">if</span> <span class="n">overview</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="s2">"phases"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">overview</span><span class="o">.</span><span class="n">graph</span><span class="p">:</span>
+        <span class="n">overview</span><span class="o">.</span><span class="n">graph</span><span class="p">[</span><span class="s2">"phases"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"index"</span><span class="p">]),</span> <span class="s2">"name"</span><span class="p">:</span> <span class="n">data</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span> <span class="s2">"vf"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"vf"</span><span class="p">])}</span>
+            <span class="k">for</span> <span class="n">data</span> <span class="ow">in</span> <span class="n">phase_records</span>
+        <span class="p">]</span>
+    <span class="c1"># earlier multiphase exports kept each phase graph but omitted the RGB overview</span>
+    <span class="k">if</span> <span class="n">overview</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">overview_image</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">overview_image</span> <span class="o">=</span> <span class="n">image</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">EBSDGraphResult</span><span class="p">(</span>
+        <span class="n">graph</span><span class="o">=</span><span class="n">payload</span><span class="p">[</span><span class="s2">"graph"</span><span class="p">],</span>
+        <span class="n">phase_data</span><span class="o">=</span><span class="p">{</span><span class="s2">"graph"</span><span class="p">:</span> <span class="n">payload</span><span class="p">[</span><span class="s2">"graph"</span><span class="p">],</span> <span class="s2">"index"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">phase</span><span class="p">[</span><span class="s2">"index"</span><span class="p">]),</span>
+                    <span class="s2">"name"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">phase</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)),</span> <span class="s2">"rgb_im"</span><span class="p">:</span> <span class="n">image</span><span class="p">},</span>
+        <span class="n">phase_index</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">phase</span><span class="p">[</span><span class="s2">"index"</span><span class="p">]),</span> <span class="n">phase_name</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">phase</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)),</span>
+        <span class="n">rgb_image</span><span class="o">=</span><span class="n">image</span><span class="p">,</span> <span class="n">npx</span><span class="o">=</span><span class="n">rows</span> <span class="o">*</span> <span class="n">columns</span><span class="p">,</span> <span class="n">sh_x</span><span class="o">=</span><span class="n">rows</span><span class="p">,</span> <span class="n">sh_y</span><span class="o">=</span><span class="n">columns</span><span class="p">,</span>
+        <span class="n">source_input_file</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="n">source</span><span class="p">)</span> <span class="k">if</span> <span class="n">source</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+        <span class="n">elapsed_time_seconds</span><span class="o">=</span><span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"elapsed_time_seconds"</span><span class="p">),</span>
+        <span class="n">overview_graph</span><span class="o">=</span><span class="n">overview</span><span class="p">,</span> <span class="n">overview_rgb_image</span><span class="o">=</span><span class="n">overview_image</span><span class="p">,</span>
+        <span class="n">phase_records</span><span class="o">=</span><span class="n">phase_records</span><span class="p">,</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="build_ebsd_graph">
+<a class="viewcode-back" href="../../kanapy.html#kanapy.build_ebsd_graph">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">build_ebsd_graph</span><span class="p">(</span>
+    <span class="n">input_file</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">,</span> <span class="n">Scan</span><span class="p">],</span>
+    <span class="n">config</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">EBSDGraphConfig</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">output_options</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">EBSDGraphOutputOptions</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">include_statistics</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EBSDGraphResult</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Build an EBSD graph and return an in memory result object.</span>
+
+<span class="sd">    Complete grain statistics can be included for downstream RVE generation.</span>
+<span class="sd">    The original EBSD map is retained for phase and crystallographic analysis.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    input_file : str, pathlib.Path or Scan</span>
+<span class="sd">        EBSD input file or the original measurements retained by ebsd.read().</span>
+<span class="sd">    config : EBSDGraphConfig, optional</span>
+<span class="sd">        Graph construction thresholds and connectivity.</span>
+<span class="sd">    output_options : EBSDGraphOutputOptions, optional</span>
+<span class="sd">        Optional file output settings.</span>
+<span class="sd">    include_statistics : bool, optional</span>
+<span class="sd">        If True, include grain size, aspect ratio and tilt angle arrays,</span>
+<span class="sd">        fitted parameters and moments in ``result.phase_data``. The full map</span>
+<span class="sd">        remains available as ``result.ebsd``. Default is False.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    FileNotFoundError</span>
+<span class="sd">        If the EBSD input file does not exist.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    EBSDGraphResult</span>
+<span class="sd">        In memory graph result for downstream Python functions.</span>
+<span class="sd">    """</span>
+    <span class="n">graph_config</span> <span class="o">=</span> <span class="n">config</span> <span class="ow">or</span> <span class="n">EBSDGraphConfig</span><span class="p">()</span>
+    <span class="n">graph_output_options</span> <span class="o">=</span> <span class="n">output_options</span> <span class="ow">or</span> <span class="n">EBSDGraphOutputOptions</span><span class="p">()</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">input_file</span><span class="p">,</span> <span class="n">Scan</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">input_file</span><span class="o">.</span><span class="n">_loaded</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Graph reconstruction requires a scan from ebsd.read()"</span><span class="p">)</span>
+        <span class="n">input_path</span> <span class="o">=</span> <span class="n">input_file</span><span class="o">.</span><span class="n">_path</span>
+        <span class="n">source</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">ebsd_data</span><span class="o">=</span><span class="n">input_file</span><span class="o">.</span><span class="n">_loaded</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">graph_config</span><span class="o">.</span><span class="n">hex_grid_target_spacing</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">input_file</span><span class="o">.</span><span class="n">_hex_spacing</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">graph_config</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span><span class="n">graph_config</span><span class="p">,</span> <span class="n">hex_grid_target_spacing</span><span class="o">=</span><span class="n">input_file</span><span class="o">.</span><span class="n">_hex_spacing</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">input_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">input_file</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">input_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"EBSD input file not found: </span><span class="si">{</span><span class="n">input_path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">source</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">fname</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">input_path</span><span class="p">))</span>
+
+    <span class="k">if</span> <span class="n">graph_output_options</span><span class="o">.</span><span class="n">requires_output_dir</span><span class="p">:</span>
+        <span class="n">output_dir</span> <span class="o">=</span> <span class="n">graph_output_options</span><span class="o">.</span><span class="n">resolved_output_dir</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">graph_output_options</span><span class="o">.</span><span class="n">clear_output_dir</span> <span class="ow">and</span> <span class="n">output_dir</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="n">shutil</span><span class="o">.</span><span class="n">rmtree</span><span class="p">(</span><span class="n">output_dir</span><span class="p">)</span>
+        <span class="n">output_dir</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="n">start_time</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+    <span class="n">ebsd</span> <span class="o">=</span> <span class="n">EBSDmap</span><span class="p">(</span>
+        <span class="o">**</span><span class="n">source</span><span class="p">,</span>
+        <span class="n">vf_min</span><span class="o">=</span><span class="n">graph_config</span><span class="o">.</span><span class="n">min_phase_pixel_fraction</span><span class="p">,</span>
+        <span class="n">gs_min</span><span class="o">=</span><span class="n">graph_config</span><span class="o">.</span><span class="n">min_grain_size_pixels</span><span class="p">,</span>
+        <span class="n">max_angle</span><span class="o">=</span><span class="n">graph_config</span><span class="o">.</span><span class="n">max_misorientation_degrees</span><span class="p">,</span>
+        <span class="n">connectivity</span><span class="o">=</span><span class="n">graph_config</span><span class="o">.</span><span class="n">connectivity</span><span class="p">,</span>
+        <span class="n">boundary_artifact_size_factor</span><span class="o">=</span><span class="n">graph_config</span><span class="o">.</span><span class="n">boundary_artifact_size_factor</span><span class="p">,</span>
+        <span class="n">boundary_artifact_fraction_min</span><span class="o">=</span><span class="n">graph_config</span><span class="o">.</span><span class="n">boundary_artifact_fraction_min</span><span class="p">,</span>
+        <span class="n">convex_hull_min_points</span><span class="o">=</span><span class="n">graph_config</span><span class="o">.</span><span class="n">convex_hull_min_points</span><span class="p">,</span>
+        <span class="n">similar_orientation_merge_degrees</span><span class="o">=</span><span class="p">(</span>
+            <span class="n">graph_config</span><span class="o">.</span><span class="n">similar_orientation_merge_degrees</span>
+        <span class="p">),</span>
+        <span class="n">hex_grid_target_spacing</span><span class="o">=</span><span class="n">graph_config</span><span class="o">.</span><span class="n">hex_grid_target_spacing</span><span class="p">,</span>
+        <span class="n">show_plot</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="n">show_grains</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="n">show_hist</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="n">show_graph</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="n">graph_only</span><span class="o">=</span><span class="ow">not</span> <span class="n">include_statistics</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="n">_</span><span class="p">,</span> <span class="n">selected_phase_data</span> <span class="o">=</span> <span class="n">select_major_phase</span><span class="p">(</span><span class="n">ebsd</span><span class="p">)</span>
+    <span class="n">elapsed_time_seconds</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">start_time</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">EBSDGraphResult</span><span class="o">.</span><span class="n">from_phase_data</span><span class="p">(</span>
+        <span class="n">phase_data</span><span class="o">=</span><span class="n">selected_phase_data</span><span class="p">,</span>
+        <span class="n">npx</span><span class="o">=</span><span class="n">ebsd</span><span class="o">.</span><span class="n">npx</span><span class="p">,</span>
+        <span class="n">sh_x</span><span class="o">=</span><span class="n">ebsd</span><span class="o">.</span><span class="n">sh_x</span><span class="p">,</span>
+        <span class="n">sh_y</span><span class="o">=</span><span class="n">ebsd</span><span class="o">.</span><span class="n">sh_y</span><span class="p">,</span>
+        <span class="n">source_input_file</span><span class="o">=</span><span class="n">input_path</span><span class="p">,</span>
+        <span class="n">config</span><span class="o">=</span><span class="n">graph_config</span><span class="p">,</span>
+        <span class="n">elapsed_time_seconds</span><span class="o">=</span><span class="n">elapsed_time_seconds</span><span class="p">,</span>
+        <span class="n">ebsd</span><span class="o">=</span><span class="n">ebsd</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="n">write_options</span> <span class="o">=</span> <span class="n">graph_output_options</span>
+    <span class="k">if</span> <span class="n">graph_output_options</span><span class="o">.</span><span class="n">clear_output_dir</span><span class="p">:</span>
+        <span class="n">write_options</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span><span class="n">graph_output_options</span><span class="p">,</span> <span class="n">clear_output_dir</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+    <span class="n">write_graph_result_outputs</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">write_options</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">result</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright This work is published under a CC BY-NC-SA 4.0 license.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

@@ -20,7 +20,7 @@
 #
 import os
 import sys
-sys.path.insert(0, os.path.abspath('..'))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src')))
 
 import kanapy
         
@@ -33,24 +33,25 @@ import kanapy
 
 # Add any Sphinx extension module names here, as strings. They can be
 # extensions coming with Sphinx (named 'sphinx.ext.*') or your custom ones.
-extensions = ['sphinx.ext.autodoc', 'sphinx.ext.viewcode', 
-              'sphinx.ext.githubpages', 'sphinx.ext.autosectionlabel']
+extensions = ['myst_parser', 'sphinx.ext.autodoc', 'sphinx.ext.viewcode',
+              'sphinx.ext.githubpages', 'sphinx.ext.napoleon']
                      
-# Add any paths that contain templates here, relative to this directory.
-templates_path = ['_templates']
+# Show public members in the order used in the implementation.
+autodoc_member_order = 'bysource'
+autodoc_typehints = 'none'
 
-# The suffix(es) of source filenames.
-# You can specify multiple suffix as a list of string:
-#
-# source_suffix = ['.rst', '.md']
-source_suffix = '.rst'
+# MyST pages can use Sphinx cross-references, autodoc and dollar math.
+source_suffix = {'.md': 'markdown'}
+myst_enable_extensions = ['dollarmath']
 
 # The master toctree document.
 master_doc = 'index'
 
 # General information about the project.
 project = u'kanapy'
-copyright = u'This work is published under a CC BY-SA 4.0 license'
+# The HTML theme supplies the "© Copyright" prefix and final period.
+copyright = ('2019–2026, the Kanapy authors. '
+             'Documentation text and artwork licensed under CC BY-NC-SA 4.0')
 author = u"Mahesh R.G Prasad, Abhishek Biswas, Golsa Tolooei Eshlaghi, Ronak Shoghi, Napat Vajragupta, " +\
          u"Yousef Rezek, Hrushikesh Uday Bhimavarapu, Jun Xue, Alexander Hartmaier"
 
@@ -73,7 +74,13 @@ language = 'en'
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
 # This patterns also effect to html_static_path and html_extra_path
-exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
+exclude_patterns = [
+    '_build', 'builds', 'Thumbs.db', '.DS_Store',
+    # Standalone research notes, architecture briefs and agent instructions.
+    'skills', 'apd_background_mesh.md', 'gb_morphing_methods.md',
+    'kanapy_architecture.md', 'kanapy_v7_migration.md',
+    'packing_relaxation.md', 'voxelization.md',
+]
 
 # The name of the Pygments (syntax highlighting) style to use.
 pygments_style = 'sphinx'
@@ -87,18 +94,15 @@ todo_include_todos = False
 # The theme to use for HTML and HTML Help pages.  See the documentation for
 # a list of builtin themes.
 #
-html_theme = "sphinx_rtd_theme" #'alabaster'
-
-# Theme options are theme-specific and customize the look and feel of a
-# theme further.  For a list of options available for each theme, see the
-# documentation.
-#
-# html_theme_options = {}
+html_theme = "sphinx_rtd_theme"
+html_logo = "figs/kanapy_logo_web.png"
+html_theme_options = {"logo_only": True}
 
 # Add any paths that contain custom static files (such as style sheets) here,
 # relative to this directory. They are copied after the builtin static files,
 # so a file named "default.css" will overwrite the builtin "default.css".
-html_static_path = ['source/_static']
+html_static_path = ['_static']
+html_css_files = ['kanapy.css']
 
 
 # -- Options for HTMLHelp output ---------------------------------------

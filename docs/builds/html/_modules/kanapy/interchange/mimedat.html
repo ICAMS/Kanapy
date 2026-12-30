@@ -1,0 +1,282 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>kanapy.interchange.mimedat &mdash; kanapy 7.0.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/kanapy.css?v=bc4f10d8" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            kanapy
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../readme.html">Getting started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../applications.html">Applications</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../usage.html">Usage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../method.html">Methods and model assumptions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../kanapy.html">Code reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../contributing.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../authors.html">Authors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../history.html">History</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../outdated/index.html">Outdated</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">kanapy</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">kanapy.interchange.mimedat</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for kanapy.interchange.mimedat</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""MiMeDat reference-state export from native grids and sampled FE models.</span>
+
+<span class="sd">The pinned module v1.0.0 requires time_point. Also emit time for earlier</span>
+<span class="sd">readers. Angles are Bunge triples in the assignment's unit. Keep this unit</span>
+<span class="sd">and domain.unit in the enclosing dataset, outside the closed grid object.</span>
+<span class="sd">"""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">lru_cache</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">importlib.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">files</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">numbers</span><span class="w"> </span><span class="kn">import</span> <span class="n">Real</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+
+<span class="nd">@lru_cache</span><span class="p">(</span><span class="n">maxsize</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_validator</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""Load the MiMeDat microstructure schema.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Draft202012Validator</span>
+<span class="sd">        Validator compiled from the bundled microstructure schema.</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">jsonschema</span><span class="w"> </span><span class="kn">import</span> <span class="n">Draft202012Validator</span>
+    <span class="n">schema</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">files</span><span class="p">(</span><span class="n">__package__</span><span class="p">)</span><span class="o">.</span><span class="n">joinpath</span><span class="p">(</span><span class="s1">'Microstructure_Module.json'</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="s1">'utf8'</span><span class="p">))</span>
+    <span class="n">Draft202012Validator</span><span class="o">.</span><span class="n">check_schema</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">Draft202012Validator</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="validate">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.interchange.mimedat.validate">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">validate</span><span class="p">(</span><span class="n">states</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Check schema and reference-grid consistency for Kanapy snapshot arrays.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    states : list</span>
+<span class="sd">        Snapshot records with grid, grain and voxel data.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    None</span>
+<span class="sd">        Successful validation leaves the inputs unchanged.</span>
+<span class="sd">    """</span>
+    <span class="n">error</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">_validator</span><span class="p">()</span><span class="o">.</span><span class="n">iter_errors</span><span class="p">(</span><span class="n">states</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">error</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">error</span><span class="o">.</span><span class="n">json_path</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">error</span><span class="o">.</span><span class="n">message</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">states</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected at least one snapshot'</span><span class="p">)</span>
+    <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">states</span><span class="p">,</span> <span class="n">allow_nan</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">previous</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.</span>
+    <span class="k">for</span> <span class="n">state</span> <span class="ow">in</span> <span class="n">states</span><span class="p">:</span>
+        <span class="n">time</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s1">'time_point'</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">time</span> <span class="o">&lt;=</span> <span class="n">previous</span> <span class="ow">or</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'time'</span><span class="p">)</span> <span class="o">!=</span> <span class="n">time</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected matching time and time_point in increasing order'</span><span class="p">)</span>
+        <span class="n">previous</span> <span class="o">=</span> <span class="n">time</span>
+        <span class="n">grid</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s1">'grid'</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">grid</span><span class="p">[</span><span class="s1">'status'</span><span class="p">]</span> <span class="o">!=</span> <span class="s1">'undeformed'</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Only undeformed grids are supported'</span><span class="p">)</span>
+        <span class="n">h</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">grid</span><span class="p">[</span><span class="s1">'grid_spacing'</span><span class="p">])</span>
+        <span class="n">shape</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">grid</span><span class="p">[</span><span class="s1">'grid_size'</span><span class="p">])</span> <span class="o">/</span> <span class="n">h</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">shape</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">rint</span><span class="p">(</span><span class="n">shape</span><span class="p">),</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">1e-12</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Grid size must be an integral multiple of spacing'</span><span class="p">)</span>
+        <span class="n">shape</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">rint</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+        <span class="n">voxels</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s1">'voxels'</span><span class="p">]</span>
+        <span class="k">if</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">voxels</span><span class="p">)</span> <span class="o">!=</span> <span class="n">np</span><span class="o">.</span><span class="n">prod</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span> <span class="ow">or</span>
+                <span class="nb">len</span><span class="p">({</span><span class="n">v</span><span class="p">[</span><span class="s1">'voxel_id'</span><span class="p">]</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">voxels</span><span class="p">})</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">voxels</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Incomplete grid or duplicate voxel IDs'</span><span class="p">)</span>
+        <span class="n">index</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">v</span><span class="p">[</span><span class="s1">'voxel_index'</span><span class="p">]</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">voxels</span><span class="p">])</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">index</span> <span class="o">&gt;</span> <span class="n">shape</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">index</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">voxels</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Duplicate or out-of-range voxel index'</span><span class="p">)</span>
+        <span class="n">origins</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">v</span><span class="p">[</span><span class="s1">'centroid_coordinates'</span><span class="p">]</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">voxels</span><span class="p">])</span> <span class="o">-</span> <span class="p">(</span><span class="n">index</span><span class="o">-</span><span class="mf">.5</span><span class="p">)</span><span class="o">*</span><span class="n">h</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">origins</span><span class="p">,</span> <span class="n">origins</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">1e-12</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="n">h</span><span class="o">*</span><span class="mf">1e-9</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Inconsistent voxel centroids'</span><span class="p">)</span>
+        <span class="n">grains</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'grains'</span><span class="p">,</span> <span class="p">[])</span>
+        <span class="n">phases</span> <span class="o">=</span> <span class="p">{</span><span class="n">g</span><span class="p">[</span><span class="s1">'grain_id'</span><span class="p">]:</span> <span class="n">g</span><span class="p">[</span><span class="s1">'phase_id'</span><span class="p">]</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">grains</span><span class="p">}</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">grains</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">phases</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">grains</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Missing or duplicate grain IDs'</span><span class="p">)</span>
+        <span class="n">volume</span> <span class="o">=</span> <span class="n">h</span><span class="o">.</span><span class="n">prod</span><span class="p">()</span>
+        <span class="n">counts</span> <span class="o">=</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">phases</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">voxels</span><span class="p">:</span>
+            <span class="n">gid</span> <span class="o">=</span> <span class="n">v</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'grain_id'</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">phases</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">gid</span><span class="p">)</span> <span class="o">!=</span> <span class="n">v</span><span class="p">[</span><span class="s1">'phase_id'</span><span class="p">]:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Unknown grain or phase mismatch at voxel </span><span class="si">{</span><span class="n">v</span><span class="p">[</span><span class="s2">"voxel_id"</span><span class="p">]</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+            <span class="n">counts</span><span class="p">[</span><span class="n">gid</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">if</span> <span class="s1">'voxel_volume'</span> <span class="ow">in</span> <span class="n">v</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">v</span><span class="p">[</span><span class="s1">'voxel_volume'</span><span class="p">],</span> <span class="n">volume</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Inconsistent voxel volume'</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">grains</span><span class="p">:</span>
+            <span class="n">expected</span> <span class="o">=</span> <span class="n">counts</span><span class="p">[</span><span class="n">g</span><span class="p">[</span><span class="s1">'grain_id'</span><span class="p">]]</span><span class="o">*</span><span class="n">volume</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">expected</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">g</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'grain_volume'</span><span class="p">,</span> <span class="n">expected</span><span class="p">),</span> <span class="n">expected</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Inconsistent sampled grain volume'</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="snapshots">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.interchange.mimedat.snapshots">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">snapshots</span><span class="p">(</span><span class="n">rve</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">time</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">orientations</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">voxel_orientations</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Build one undeformed snapshot. Explicit shape is required for a tet RVE.</span>
+
+<span class="sd">    Voxels are numbered from one in xyz C order. Optional local rotations</span>
+<span class="sd">    have shape ``(*shape, 3)`` in the same angle convention as grain assignments.</span>
+<span class="sd">    Use validate() on serialized arrays for the full offline schema audit.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    rve : RVE</span>
+<span class="sd">        Native voxel or tetrahedral model.</span>
+<span class="sd">    time : float</span>
+<span class="sd">        Physical time assigned to the snapshot.</span>
+<span class="sd">    shape : array_like, optional</span>
+<span class="sd">        Numbers of grid cells along x, y and z.</span>
+<span class="sd">    orientations : OrientationAssignment, optional</span>
+<span class="sd">        Grain orientations indexed by grain and phase ID.</span>
+<span class="sd">    voxel_orientations : ndarray, optional</span>
+<span class="sd">        Per-voxel Euler triplets on the sampling grid.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    list</span>
+<span class="sd">        Single validated snapshot with calibrated grid and indexed grain records.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="n">Real</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">time</span><span class="p">)</span> <span class="ow">or</span> <span class="n">time</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected nonnegative finite time'</span><span class="p">)</span>
+    <span class="n">table</span> <span class="o">=</span> <span class="n">rve</span><span class="o">.</span><span class="n">grain_table</span><span class="p">()</span>
+    <span class="n">assignment</span> <span class="o">=</span> <span class="n">orientations</span> <span class="k">if</span> <span class="n">orientations</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">rve</span><span class="o">.</span><span class="n">orientations</span>
+    <span class="k">if</span> <span class="n">assignment</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Missing orientations for grains </span><span class="si">{</span><span class="n">table</span><span class="o">.</span><span class="n">ids</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+    <span class="n">angles</span> <span class="o">=</span> <span class="n">assignment</span><span class="o">.</span><span class="n">aligned</span><span class="p">(</span><span class="n">table</span><span class="p">)</span>
+    <span class="n">domain</span> <span class="o">=</span> <span class="n">rve</span><span class="o">.</span><span class="n">domain</span>
+    <span class="n">native_labels</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">rve</span><span class="p">,</span> <span class="s1">'labels'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">shape</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">native_labels</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Set shape for tet sampling'</span><span class="p">)</span>
+        <span class="n">shape</span> <span class="o">=</span> <span class="n">native_labels</span><span class="o">.</span><span class="n">shape</span>
+    <span class="n">spacing</span> <span class="o">=</span> <span class="n">domain</span><span class="o">.</span><span class="n">spacing</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span>
+    <span class="n">shape</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">shape</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">native_labels</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">shape</span> <span class="o">==</span> <span class="n">native_labels</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
+        <span class="n">labels</span> <span class="o">=</span> <span class="n">native_labels</span>
+    <span class="k">elif</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">rve</span><span class="p">,</span> <span class="s1">'sample_grid'</span><span class="p">):</span>
+        <span class="n">labels</span> <span class="o">=</span> <span class="n">rve</span><span class="o">.</span><span class="n">sample_grid</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">points</span> <span class="o">=</span> <span class="n">domain</span><span class="o">.</span><span class="n">origin</span> <span class="o">+</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">moveaxis</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">indices</span><span class="p">(</span><span class="n">shape</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">+</span><span class="mf">.5</span><span class="p">)</span><span class="o">*</span><span class="n">spacing</span>
+        <span class="n">labels</span> <span class="o">=</span> <span class="n">rve</span><span class="o">.</span><span class="n">sample_labels</span><span class="p">(</span><span class="n">points</span><span class="p">)</span>
+    <span class="n">labels</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">labels</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">labels</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">shape</span> <span class="ow">or</span> <span class="n">labels</span><span class="o">.</span><span class="n">dtype</span><span class="o">.</span><span class="n">kind</span> <span class="ow">not</span> <span class="ow">in</span> <span class="s1">'iu'</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected an xyz grid of integer grain IDs'</span><span class="p">)</span>
+    <span class="n">ids</span><span class="p">,</span> <span class="n">counts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">return_counts</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">lost</span> <span class="o">=</span> <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">ids</span><span class="p">,</span> <span class="n">ids</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">lost</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Sampling lost grains </span><span class="si">{</span><span class="n">table</span><span class="o">.</span><span class="n">ids</span><span class="p">[</span><span class="n">lost</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span><span class="si">}</span><span class="s1"> with volume '</span>
+                         <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">table</span><span class="o">.</span><span class="n">volumes</span><span class="p">[</span><span class="n">lost</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s1"> </span><span class="si">{</span><span class="n">domain</span><span class="o">.</span><span class="n">unit</span><span class="si">}</span><span class="s1">^3. Refine the grid.'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">ids</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Unknown grain ID on sampled grid'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">voxel_orientations</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">local</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">voxel_orientations</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">local</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">shape</span><span class="o">+</span><span class="p">(</span><span class="mi">3</span><span class="p">,)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">local</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected one finite Euler triple per sampled voxel'</span><span class="p">)</span>
+    <span class="n">volume</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">spacing</span><span class="o">.</span><span class="n">prod</span><span class="p">())</span>
+    <span class="n">row</span> <span class="o">=</span> <span class="p">{</span><span class="nb">int</span><span class="p">(</span><span class="n">g</span><span class="p">):</span> <span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">g</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">ids</span><span class="p">)}</span>
+    <span class="n">grains</span> <span class="o">=</span> <span class="p">[</span><span class="nb">dict</span><span class="p">(</span><span class="n">grain_id</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">g</span><span class="p">),</span> <span class="n">phase_id</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">phase_ids</span><span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="n">g</span><span class="p">]]),</span>
+                   <span class="n">grain_volume</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">n</span><span class="o">*</span><span class="n">volume</span><span class="p">),</span> <span class="n">orientation</span><span class="o">=</span><span class="n">angles</span><span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="n">g</span><span class="p">]]</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>
+              <span class="k">for</span> <span class="n">g</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">counts</span><span class="p">)]</span>
+    <span class="n">voxels</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ndindex</span><span class="p">(</span><span class="n">shape</span><span class="p">),</span> <span class="mi">1</span><span class="p">):</span>
+        <span class="n">gid</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">labels</span><span class="p">[</span><span class="n">index</span><span class="p">])</span>
+        <span class="n">ori</span> <span class="o">=</span> <span class="n">angles</span><span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="n">gid</span><span class="p">]]</span> <span class="k">if</span> <span class="n">voxel_orientations</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">local</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+        <span class="n">voxels</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">voxel_id</span><span class="o">=</span><span class="n">i</span><span class="p">,</span> <span class="n">grain_id</span><span class="o">=</span><span class="n">gid</span><span class="p">,</span> <span class="n">phase_id</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">phase_ids</span><span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="n">gid</span><span class="p">]]),</span>
+                           <span class="n">voxel_index</span><span class="o">=</span><span class="p">[</span><span class="n">a</span><span class="o">+</span><span class="mi">1</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">index</span><span class="p">],</span> <span class="n">voxel_volume</span><span class="o">=</span><span class="n">volume</span><span class="p">,</span>
+                           <span class="n">centroid_coordinates</span><span class="o">=</span><span class="p">(</span><span class="n">domain</span><span class="o">.</span><span class="n">origin</span><span class="o">+</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">index</span><span class="p">)</span><span class="o">+</span><span class="mf">.5</span><span class="p">)</span><span class="o">*</span><span class="n">spacing</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span>
+                           <span class="n">orientation</span><span class="o">=</span><span class="n">ori</span><span class="o">.</span><span class="n">tolist</span><span class="p">()))</span>
+    <span class="n">grid</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">status</span><span class="o">=</span><span class="s1">'undeformed'</span><span class="p">,</span> <span class="n">grid_size</span><span class="o">=</span><span class="n">domain</span><span class="o">.</span><span class="n">size</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span> <span class="n">grid_spacing</span><span class="o">=</span><span class="n">spacing</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>
+    <span class="k">return</span> <span class="p">[</span><span class="nb">dict</span><span class="p">(</span><span class="n">time</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">time</span><span class="p">),</span> <span class="n">time_point</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">time</span><span class="p">),</span> <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">grains</span><span class="o">=</span><span class="n">grains</span><span class="p">,</span> <span class="n">voxels</span><span class="o">=</span><span class="n">voxels</span><span class="p">)]</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright This work is published under a CC BY-NC-SA 4.0 license.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

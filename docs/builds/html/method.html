@@ -6,21 +6,23 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Modeling &mdash; kanapy 6.5.4 documentation</title>
+  <title>Methods and model assumptions &mdash; kanapy 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/kanapy.css?v=c5398b8f" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=8315fef2"></script>
+      <script src="_static/documentation_options.js?v=efe5be6f"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
       <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="Code documentation" href="kanapy.html" />
+    <link rel="next" title="Code reference" href="kanapy.html" />
     <link rel="prev" title="Usage" href="usage.html" /> 
 </head>
 
@@ -32,8 +34,9 @@
 
           
           
-          <a href="index.html" class="icon icon-home">
-            kanapy
+          <a href="index.html">
+            
+              <img src="_static/kanapy_logo_web.png" class="logo" alt="Logo"/>
           </a>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
@@ -44,39 +47,30 @@
 </div>
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
               <ul class="current">
-<li class="toctree-l1"><a class="reference internal" href="readme.html">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="readme.html">Getting started</a></li>
 <li class="toctree-l1"><a class="reference internal" href="applications.html">Applications</a></li>
 <li class="toctree-l1"><a class="reference internal" href="usage.html">Usage</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">Modeling</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#geometry">Geometry</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#two-layered-collision-detection">Two layered collision detection</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="#layer-1-octree-data-structure">Layer 1: Octree data structure</a></li>
-<li class="toctree-l4"><a class="reference internal" href="#layer-2-bounding-sphere-hierarchy">Layer 2: Bounding sphere hierarchy</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Methods and model assumptions</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#reconstruct-ebsd-grains">Reconstruct EBSD grains</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#from-a-planar-map-to-a-volume-target">From a planar map to a volume target</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#three-measured-principal-lengths">Three measured principal lengths</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="#overlap-detection">Overlap detection</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#particle-ellipsoid-packing">Particle (Ellipsoid) packing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#grain-boundary-morphing">Grain-boundary morphing</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#anisotropic-sites-and-transverse-waves">Anisotropic sites and transverse waves</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#fitting-the-distributions">Fitting the distributions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#admissible-movement-and-stopping">Admissible movement and stopping</a></li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="#texture">Texture</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#odf-reconstruction-with-discrete-orientations">ODF reconstruction with discrete orientations</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#orientation-assignment-process">Orientation assignment process</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#grids-for-spectral-solvers">Grids for spectral solvers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#comparing-native-measurements-and-sections">Comparing native measurements and sections</a></li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="#ebsd-reading">EBSD reading</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#initial-region-construction">Initial region construction</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#graph-construction-and-node-data">Graph construction and node data</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#boundary-artifact-cleanup">Boundary artifact cleanup</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#graph-plotting">Graph plotting</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#example-script">Example script</a></li>
-</ul>
-</li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="kanapy.html">Code documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="kanapy.html">Code reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="contributing.html">Contributing</a></li>
 <li class="toctree-l1"><a class="reference internal" href="authors.html">Authors</a></li>
 <li class="toctree-l1"><a class="reference internal" href="history.html">History</a></li>
+<li class="toctree-l1"><a class="reference internal" href="outdated/index.html">Outdated</a></li>
 </ul>
 
         </div>
@@ -93,9 +87,9 @@
           <div role="navigation" aria-label="Page navigation">
   <ul class="wy-breadcrumbs">
       <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
-      <li class="breadcrumb-item active">Modeling</li>
+      <li class="breadcrumb-item active">Methods and model assumptions</li>
       <li class="wy-breadcrumbs-aside">
-            <a href="_sources/method.rst.txt" rel="nofollow"> View page source</a>
+            <a href="_sources/method.md.txt" rel="nofollow"> View page source</a>
       </li>
   </ul>
   <hr/>
@@ -103,145 +97,311 @@
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
              
-  <section id="modeling">
-<h1>Modeling<a class="headerlink" href="#modeling" title="Link to this heading"></a></h1>
-<section id="geometry">
-<h2>Geometry<a class="headerlink" href="#geometry" title="Link to this heading"></a></h2>
-<p>Grains in polycrystalline microstructures can be approximated by ellipsoids. To generate synthetic microstructures, packing the particles (ellipsoids) which follow a particular size distribution into a pre-defined domain becomes the objective. The general framework employed in this regard is the collision detection and response system for particles under random motion in the box. Each particle <span class="math notranslate nohighlight">\(i\)</span> in the domain is defined as an ellipsoid in the three-dimensional Euclidean space <span class="math notranslate nohighlight">\(\mathbb{R}^3\)</span>, and random position and velocity vectors <span class="math notranslate nohighlight">\(\mathbf{r}^i\)</span>, <span class="math notranslate nohighlight">\(\mathbf{v}^i\)</span> are assigned to it. During their motion, the particles interact with each other and with the simulation box. The interaction between particles can be modeled by breaking it down into stages of collision detection and response, and the interaction between the particles and the simulation box can be modeled by evaluating if the particle crosses the boundaries of the box. If periodicity is enabled periodic images on the opposite boundaries of the box are created, otherwise the particle position and velocity vectors have to be updated to mimic the bouncing back effect.</p>
-<section id="two-layered-collision-detection">
-<h3>Two layered collision detection<a class="headerlink" href="#two-layered-collision-detection" title="Link to this heading"></a></h3>
-<p>For <span class="math notranslate nohighlight">\(n\)</span> ellipsoids in the domain, the order of computational complexity would be <span class="math notranslate nohighlight">\(O(n^2)\)</span>, since each ellipsoid in the domain is checked for collision with every other ellipsoid. A two-layered collision detection scheme is implemented to overcome this limitation. The outer layer uses an Octree data structure to segregate the ellipsoids into sub-domains; this process is done recursively until there are only a few ellipsoids left in each sub-domain. The inner layer consists of a bounding spheres hierarchy, wherein ellipsoids of each Octree sub-domain are tested for collision only when their corresponding bounding spheres overlap. This effectively reduces the number of collision checks and thus the order of computational complexity to <span class="math notranslate nohighlight">\(O(nlog(n))\)</span>. The general framework of collision detection response systems with two-layer spatial-partitioning data structures has the following features:</p>
-<ul class="simple">
-<li><p>Recursively decompose the given domain into sub-domains based on the Octree data structure.</p></li>
-<li><p>Perform collision tests between bounding spheres of ellipsoids belonging to the same sub-domain.</p></li>
-<li><p>Test for ellipsoid overlap condition only if the bounding spheres overlap.</p></li>
-<li><p>Update the position and the velocity vectors <span class="math notranslate nohighlight">\(\mathbf{r}\)</span> and <span class="math notranslate nohighlight">\(\mathbf{v}\)</span> based on the collision response.</p></li>
-<li><p>Test for collision with the simulation domain and create periodic images on the opposite boundaries or mimick the bouncing against the wall effect.</p></li>
-</ul>
-<section id="layer-1-octree-data-structure">
-<h4>Layer 1: Octree data structure<a class="headerlink" href="#layer-1-octree-data-structure" title="Link to this heading"></a></h4>
-<p>To ensure efficient collision checks an Octree data structure is initialized on the simulation box. With pre-defined limits for Octree sub-division and particle assignment, the Octree trunk gets divided into sub-branches recursively. Thus, by only performing collision checks between particles belonging to a particular sub-branch, the overall simulation time is reduced.</p>
-<figure class="align-center" id="id1">
-<img alt="_images/octree.png" src="_images/octree.png" />
-<figcaption>
-<p><span class="caption-text"><strong>Figure</strong>: Simulation domain and its successive sub-branches on two levels, where particles are represented by red filled circles (left).
-Octree data structure depicting three levels of sub-divisions of the tree trunk (right).</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
-</figcaption>
-</figure>
-</section>
-<section id="layer-2-bounding-sphere-hierarchy">
-<h4>Layer 2: Bounding sphere hierarchy<a class="headerlink" href="#layer-2-bounding-sphere-hierarchy" title="Link to this heading"></a></h4>
-<figure class="align-center" id="id2">
-<img alt="_images/layers.png" src="_images/layers.png" />
-<figcaption>
-<p><span class="caption-text"><strong>Figure</strong>: Upper layer consists of the Octree sub-branch with particles (left), and lower layer is defined by
-bounding spheres for particles <span class="math notranslate nohighlight">\(i, j\)</span> with radii <span class="math notranslate nohighlight">\(a^i, a^j\)</span> respectively (right).</span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
-</figcaption>
-</figure>
-</section>
-</section>
-<section id="overlap-detection">
-<h3>Overlap detection<a class="headerlink" href="#overlap-detection" title="Link to this heading"></a></h3>
-<p>The actual overlap of two static ellipsoids is determined by the algebraic separation condition developed by <a class="reference external" href="https://www.sciencedirect.com/science/article/pii/S0167839601000498">Wang (2001)</a>. Consider two ellipsoids <span class="math notranslate nohighlight">\(\mathcal{A}: \mathbf{X}^T \mathbf{A} \mathbf{X} = 0\)</span> and <span class="math notranslate nohighlight">\(\mathcal{B}: \mathbf{X}^T \mathbf{B} \mathbf{X} = 0\)</span> in <span class="math notranslate nohighlight">\(\mathbb{R}^3\)</span>, where <span class="math notranslate nohighlight">\(\mathbf{X} = [x, y, z, 1]^T\)</span>, the characteristic equation is given as,</p>
-<div class="math notranslate nohighlight">
-\[f(\lambda) = det(\lambda \: \mathbf{A} + \mathbf{B}) = 0\]</div>
-<p>Wang et al. have established that the equation has at least two negative roots, and depending on the nature of the remaining two roots, the separation conditions are given as,</p>
-<ul class="simple">
-<li><p><span class="math notranslate nohighlight">\(\mathbf{A}\)</span> and <span class="math notranslate nohighlight">\(\mathbf{B}\)</span> are separated if <span class="math notranslate nohighlight">\(f(\lambda) = 0\)</span> has two distinct positive roots.</p></li>
-<li><p><span class="math notranslate nohighlight">\(\mathbf{A}\)</span> and <span class="math notranslate nohighlight">\(\mathbf{B}\)</span> touch externally if <span class="math notranslate nohighlight">\(f(\lambda) = 0\)</span> has a positive double root.</p></li>
-<li><p><span class="math notranslate nohighlight">\(\mathbf{A}\)</span> and <span class="math notranslate nohighlight">\(\mathbf{B}\)</span> overlap for all other cases.</p></li>
-</ul>
-</section>
-<section id="particle-ellipsoid-packing">
-<h3>Particle (Ellipsoid) packing<a class="headerlink" href="#particle-ellipsoid-packing" title="Link to this heading"></a></h3>
-<p>The user-defined simulation box size and the ellipsoid size distribution are used for creating the simulation box and ellipsoids. The simulation begins by randomly placing ellipsoids of null volume inside the box, and each ellipsoid is given a random velocity vector for movement. As the simulation proceeds, the ellipsoids grow in size along their axes and also collide with one another updating their position and velocities. The simulation terminates once all the ellipsoids have reached their defined volumes; the process is depicted pictorially in the figure below.</p>
-<figure class="align-center" id="id3">
-<img alt="_images/packing.png" src="_images/packing.png" />
-<figcaption>
-<p><span class="caption-text"><strong>Figure</strong>: Ellipsoid packing simulation with partice interactions at three different timesteps.</span><a class="headerlink" href="#id3" title="Link to this image"></a></p>
-</figcaption>
-</figure>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Since the application is microstructure generation, where all grains have a predefined tilt angle, the
-angular velocity vector <span class="math notranslate nohighlight">\((\mathbf{w})\)</span> is not considered for the ellipsoids and thus their orientations are constrained.</p>
-</div>
-</section>
-</section>
-<section id="texture">
-<h2>Texture<a class="headerlink" href="#texture" title="Link to this heading"></a></h2>
-<p>In this section a brief summary of the Orientation Distribution Function (ODF) reconstruction is presented. A detailed description of this can be found in <a class="reference external" href="https://scripts.iucr.org/cgi-bin/paper?ks5643">Biswas (2020)</a> as a <span class="math notranslate nohighlight">\(L_1\)</span> minimization scheme. Furthermore, an orientation assignment algorithm is presented which takes the grain boundary texture into consideration during the assignment process.</p>
-<section id="odf-reconstruction-with-discrete-orientations">
-<h3>ODF reconstruction with discrete orientations<a class="headerlink" href="#odf-reconstruction-with-discrete-orientations" title="Link to this heading"></a></h3>
-<p>Crystallographic texture can be represented in the form of a continuous functions called ODF i.e., <span class="math notranslate nohighlight">\(f:SO(3) \rightarrow \mathbb{R}\)</span>. With the availability of Electron Back Scatter Diffraction (EBSD) equipment, the polycrystalline materials are easily characterized in the form of measured crystallographic orientations <span class="math notranslate nohighlight">\(g_i, \ i=1,...,N\)</span>.</p>
-<p>The measured orientations <span class="math notranslate nohighlight">\(g_i\)</span> are used to estimate the ODF by a kernel density estimation <a class="reference external" href="https://www.sciencedirect.com/science/article/pii/S0047259X13000419">Hielscher (2013)</a>. A bell shaped kernel function <span class="math notranslate nohighlight">\(\psi: \ [0,\pi] \rightarrow \mathbb{R}\)</span> is placed at each <span class="math notranslate nohighlight">\(g_i\)</span>, which when combined together estimates the ODF as</p>
-<div class="math notranslate nohighlight">
-\[f(g) = \frac{1}{N}\sum_{i=1}^{N} \psi_{\kappa} (\omega (g_i, g) ), \quad g \in SO(3)\]</div>
-<p>where <span class="math notranslate nohighlight">\(\omega(g_i , g)\)</span> is the disorientation angle between the orientations <span class="math notranslate nohighlight">\(g_i\)</span> and <span class="math notranslate nohighlight">\(g\)</span>. It is vital to note here that the estimated ODF <span class="math notranslate nohighlight">\(f\)</span> heavily depends on the choice of the kernel function <span class="math notranslate nohighlight">\(\psi\)</span>. Keeping this in mind, the de la Vall'ee Poussin kernel <span class="math notranslate nohighlight">\(\psi_\kappa\)</span> is used for ODf reconstruction within Kanapy. Please refer to <a class="reference external" href="https://onlinelibrary.wiley.com/doi/abs/10.1002/1521-3951%28199704%29200%3A2%3C367%3A%3AAID-PSSB367%3E3.0.CO%3B2-I">Schaeben (1997)</a> for a detailed description of the de la Vall'ee Poussin kernel function as well as its advantages.</p>
-<p>Within the numerical modeling framework for polycrystalline materials, the micromechanical modeling requires a reduced number <span class="math notranslate nohighlight">\(N^\prime\)</span> of discrete orientations <span class="math notranslate nohighlight">\({g^\prime}_i\)</span> to be assigned to grains in the RVE. The ODF of the reduced number of orientations is given as,</p>
-<div class="math notranslate nohighlight">
-\[{f^\prime}(g) = \frac{1}{N^\prime}\sum_{i=1}^{N^\prime} \psi_{\kappa^\prime} (\omega ({g^\prime}_i, g) ), \quad g \in SO(3)\]</div>
-<p>Since <span class="math notranslate nohighlight">\(N^\prime \ll N\)</span>, the the kernel shape parameter <span class="math notranslate nohighlight">\(\kappa\)</span> must be optimized (<span class="math notranslate nohighlight">\(\kappa^\prime\)</span>) such that the ODF estimated from <span class="math notranslate nohighlight">\({g^\prime}_i\)</span> should be close to the input ODF <span class="math notranslate nohighlight">\(f\)</span>. To quantify the difference between them an <span class="math notranslate nohighlight">\(L_1\)</span> error can be defined on the fixed <span class="math notranslate nohighlight">\(SO(3)\)</span> grid as</p>
-<div class="math notranslate nohighlight">
-\[\parallel f(g) - {f^\prime} (q) \parallel_{1} = \int_{SO(3)} \big | f(q) - {f^\prime} (q) \big | \text{d} \hspace{2pt} q\]</div>
-</section>
-<section id="orientation-assignment-process">
-<h3>Orientation assignment process<a class="headerlink" href="#orientation-assignment-process" title="Link to this heading"></a></h3>
-<p>In addition to the crystallographic texture, polycrystalline material also have grain boundary texture which is represented in the form of the misorientation distribution function (MDF). Similar to ODF, MDF can be estimated on <span class="math notranslate nohighlight">\(\Delta \phi:SO(3) \rightarrow \mathbb{R}\)</span> due to the disorientation (<span class="math notranslate nohighlight">\(\Delta g_i, \ i=1,...,N_g\)</span>) at grain boundary segments. These can be used to assign the discrete orientations obtained after ODF reconstruction to the grains in the RVE generated by Kanapy’s geometry module. Both the orientations and the disorientations play different roles in the mechanical behavior of the material, a detailed discussion of which can be found in <a class="reference external" href="https://onlinelibrary.wiley.com/doi/full/10.1002/adem.201900275">Biswas (2019)</a>.</p>
-<p>Other than the crystallographic orientation of the grains, the dimension of the grain boundary is also a key aspect. Therefore, to incorporate the effect of the grain boundary dimension, <span class="math notranslate nohighlight">\(\Delta g\)</span> at each segment is weighted as per the segment dimension, as suggested in <a class="reference external" href="https://www.cambridge.org/de/academic/subjects/engineering/materials-science/texture-and-anisotropy-preferred-orientations-polycrystals-and-their-effect-materials-properties?format=PB&amp;isbn=9780521794206">Kocks (2000)</a>. Since the EBSD data is a 2D image this weighting factor is estimated as <span class="math notranslate nohighlight">\(w_i = s_i/S\)</span>, where <span class="math notranslate nohighlight">\(s_i\)</span> is corresponding segment length and <span class="math notranslate nohighlight">\(S = \sum_i^{N_g} s_i\)</span>.</p>
-<p>The disorientation <span class="math notranslate nohighlight">\(\Delta g\)</span> can be represented in axis-angle notation. And within Kanapy’s algorithms we focus on the angle (<span class="math notranslate nohighlight">\(\omega\)</span>) part of <span class="math notranslate nohighlight">\(\Delta g\)</span>, commonly referred to as the disorientation angle. To imitate the statistical distribution from experiments, a Monte-Carlo scheme is suggested in <a class="reference external" href="https://www.sciencedirect.com/science/article/pii/S1359645499001378">Miodownik (1999)</a>. This is used here in a <span class="math notranslate nohighlight">\(L_1\)</span> minimization framework similar to the ODF reconstruction discussed earlier.</p>
-<p>The assignment algorithm begins by randomly assigning orientations obtained from ODF reconstruction to the grains in the RVE. The disorientation angle distribution is estimated in the present configuration including the weights (due to the corresponding grain boundaries) and the <span class="math notranslate nohighlight">\(L_1\)</span> error is estimated. The orientations are then exchanged between two grains modifying the configuration. The <span class="math notranslate nohighlight">\(L_1\)</span> error is estimated for the modified configuration, and compared with that of the previous configuration. If the error is minimized between the two configurations, then the orientations are retained, else the orientations are flipped to revert back to the previous configuration.</p>
-</section>
-</section>
-<section id="ebsd-reading">
-<h2>EBSD reading<a class="headerlink" href="#ebsd-reading" title="Link to this heading"></a></h2>
-<p>Kanapy can read two dimensional EBSD maps and convert the measured pixel orientations into a graph representation of the microstructure. The graph is intended to describe the grain structure on the EBSD map after region segmentation, graph cleanup, and node merging. It can also be plotted directly on the EBSD inverse pole figure map for visual inspection.</p>
-<p>The EBSD workflow is handled by <a class="reference internal" href="kanapy.html#kanapy.texture.EBSDmap" title="kanapy.texture.EBSDmap"><code class="xref py py-class docutils literal notranslate"><span class="pre">kanapy.texture.EBSDmap</span></code></a>. During map reading, Kanapy stores the EBSD pixel orientations, separates the retained phases, and builds graph data for the selected phase. For each phase, the graph data contains the final graph, diagnostic information from the initial graph, and merge information from the cleanup procedure.</p>
-<section id="initial-region-construction">
-<h3>Initial region construction<a class="headerlink" href="#initial-region-construction" title="Link to this heading"></a></h3>
-<p>Initial EBSD regions are identified by local pixel to pixel misorientation. The procedure is implemented in <a class="reference internal" href="kanapy.html#kanapy.texture.find_similar_regions_by_misorientation" title="kanapy.texture.find_similar_regions_by_misorientation"><code class="xref py py-func docutils literal notranslate"><span class="pre">kanapy.texture.find_similar_regions_by_misorientation()</span></code></a>. Starting from each unassigned pixel, a breadth first search grows a region by adding neighboring pixels whose local misorientation is below the selected threshold. The misorientation calculation uses the crystal symmetry of the current phase.</p>
-<p>For the two dimensional EBSD graph path, neighboring pixels are evaluated with 4-neighbor connectivity. This gives each pixel direct horizontal and vertical neighbors on the EBSD map. The resulting labeled regions form the initial graph nodes.</p>
-</section>
-<section id="graph-construction-and-node-data">
-<h3>Graph construction and node data<a class="headerlink" href="#graph-construction-and-node-data" title="Link to this heading"></a></h3>
-<p>The labeled EBSD regions are converted into graph nodes by <a class="reference internal" href="kanapy.html#kanapy.texture.build_graph_from_labeled_pixels" title="kanapy.texture.build_graph_from_labeled_pixels"><code class="xref py py-func docutils literal notranslate"><span class="pre">kanapy.texture.build_graph_from_labeled_pixels()</span></code></a>. Each graph node represents one connected labeled region. Node attributes include the pixel list, the node center, the number of pixels, the original pixel rotations, and the mean node orientation.</p>
-<p>The mean orientation of a node is computed by <a class="reference internal" href="kanapy.html#kanapy.texture.mean_orientation_data" title="kanapy.texture.mean_orientation_data"><code class="xref py py-func docutils literal notranslate"><span class="pre">kanapy.texture.mean_orientation_data()</span></code></a>. Pixel quaternions are normalized, symmetry equivalent orientations are aligned to a reference orientation, and the <code class="docutils literal notranslate"><span class="pre">q</span></code> versus <code class="docutils literal notranslate"><span class="pre">-q</span></code> quaternion ambiguity is handled before averaging. The final mean quaternion is obtained from the dominant eigenvector of the quaternion accumulator matrix.</p>
-<p>Graph edges are added between neighboring labeled regions. Label <code class="docutils literal notranslate"><span class="pre">0</span></code> is treated as background and is not used as a graph node.</p>
-</section>
-<section id="boundary-artifact-cleanup">
-<h3>Boundary artifact cleanup<a class="headerlink" href="#boundary-artifact-cleanup" title="Link to this heading"></a></h3>
-<p>Some small regions can appear mainly along grain boundaries. Kanapy computes node boundary information with <a class="reference internal" href="kanapy.html#kanapy.texture.get_node_boundary_stats" title="kanapy.texture.get_node_boundary_stats"><code class="xref py py-func docutils literal notranslate"><span class="pre">kanapy.texture.get_node_boundary_stats()</span></code></a>. For each node, the function checks local neighboring pixels and reports boundary pixel fraction, neighboring labels, map edge contact, bounding box size, and bounding box fill fraction.</p>
-<p>Small boundary artifact nodes can be merged with <a class="reference internal" href="kanapy.html#kanapy.texture.merge_boundary_artifact_nodes" title="kanapy.texture.merge_boundary_artifact_nodes"><code class="xref py py-func docutils literal notranslate"><span class="pre">kanapy.texture.merge_boundary_artifact_nodes()</span></code></a>. The merge target is chosen from neighboring nodes by comparing the node orientations. After node merging, the mean orientation of the merged node is recomputed from the original pixel orientations.</p>
-</section>
-<section id="graph-plotting">
-<h3>Graph plotting<a class="headerlink" href="#graph-plotting" title="Link to this heading"></a></h3>
-<p>The final EBSD graph can be plotted on the EBSD inverse pole figure map by setting <code class="docutils literal notranslate"><span class="pre">show_graph=True</span></code> when creating an <a class="reference internal" href="kanapy.html#kanapy.texture.EBSDmap" title="kanapy.texture.EBSDmap"><code class="xref py py-class docutils literal notranslate"><span class="pre">kanapy.texture.EBSDmap</span></code></a> object. The graph overlay is produced by <a class="reference internal" href="kanapy.html#kanapy.texture.EBSDmap.plot_graph_overlay" title="kanapy.texture.EBSDmap.plot_graph_overlay"><code class="xref py py-meth docutils literal notranslate"><span class="pre">kanapy.texture.EBSDmap.plot_graph_overlay()</span></code></a>. Node centers are shown as black points and graph edges are shown as black lines.</p>
-<p>Example usage:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">kanapy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">knpy</span>
+  <section class="tex2jax_ignore mathjax_ignore" id="methods-and-model-assumptions">
+<h1>Methods and model assumptions<a class="headerlink" href="#methods-and-model-assumptions" title="Link to this heading"></a></h1>
+<p>Kanapy supports two ways to construct an RVE. The tetrahedral method adjusts
+the shape of grains in a shared surface mesh. The voxel method packs
+ellipsoids and assigns grid cells to grains. You can measure both models
+using the same grain statistics. See <a class="reference internal" href="applications.html"><span class="doc">Applications</span></a> for the choice of
+discretization and <a class="reference internal" href="usage.html"><span class="doc">Usage</span></a> for executable examples.</p>
+<section id="reconstruct-ebsd-grains">
+<h2>Reconstruct EBSD grains<a class="headerlink" href="#reconstruct-ebsd-grains" title="Link to this heading"></a></h2>
+<p>For scans from <code class="docutils literal notranslate"><span class="pre">kn.ebsd.read()</span></code>, <code class="docutils literal notranslate"><span class="pre">kn.ebsd.segment(scan)</span></code> runs the
+established <code class="docutils literal notranslate"><span class="pre">build_ebsd_graph</span></code> workflow on the loaded measurements.
+It uses the original confidence indices, phase information and grid.
+The defaults retain phases occupying at least 3% of the measurements
+and use a five-degree local misorientation threshold. Supply
+<code class="docutils literal notranslate"><span class="pre">config=kn.EBSDGraphConfig(...)</span></code> for the cleanup options below.
+An explicit <code class="docutils literal notranslate"><span class="pre">misorientation_deg</span></code> or <code class="docutils literal notranslate"><span class="pre">min_phase_fraction</span></code> overrides the
+corresponding configuration value.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">method=&quot;local&quot;</span></code> to reproduce the earlier connected components
+segmentation. This is the default for <code class="docutils literal notranslate"><span class="pre">from_samples</span></code> or a custom
+crystal backend. It connects side-sharing valid pixels of the same
+phase within a local misorientation threshold and skips graph cleanup.
+Filtering small profiles in a measurement plan leaves their pixels in
+the map and their neighbours unchanged.</p>
+<p>The graph workflow can merge boundary artefacts, regions with invalid
+convex hulls, similarly oriented neighbours and small grains, in that
+order. Merging changes the segmentation and therefore the statistics.
+The first passes operate within each phase. A subsequent pass handles
+qualifying regions with no remaining same-phase neighbour. It can absorb
+them into a neighbouring phase or exclude them if no shared side exists.
+Inspect <code class="docutils literal notranslate"><span class="pre">grains.graph_result.ebsd.isolated_cleanup_records</span></code> to assess the effect on
+small phases. For a hexagonal scan, check the rectangular resampling
+spacing before interpreting lengths and areas.</p>
+<p><strong>Controls in <code class="docutils literal notranslate"><span class="pre">kn.EBSDGraphConfig</span></code></strong></p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Setting</p></th>
+<th class="head"><p>Interpretation</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">min_phase_pixel_fraction</span></code></p></td>
+<td><p>Fraction of pixels needed to retain a phase. Check small phases before filtering.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">connectivity</span></code></p></td>
+<td><p>Four uses shared sides. Eight includes diagonal neighbours during segmentation and graph construction.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">max_misorientation_degrees</span></code></p></td>
+<td><p>Initial local threshold between neighbouring pixels.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">similar_orientation_merge_degrees</span></code></p></td>
+<td><p>Subsequent merge threshold for mean grain orientations.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">min_grain_size_pixels</span></code></p></td>
+<td><p>Small grains can be absorbed into their largest same-phase neighbour.</p></td>
+</tr>
+</tbody>
+</table>
+<p>Run the following example from the repository root to inspect how the
+cleaned graph follows the grain boundaries in the 316L map.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">kanapy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">kn</span>
 
-<span class="n">ebsd</span> <span class="o">=</span> <span class="n">knpy</span><span class="o">.</span><span class="n">EBSDmap</span><span class="p">(</span><span class="s2">"p558_250x_1.ang"</span><span class="p">,</span> <span class="n">show_graph</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">config</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">EBSDGraphConfig</span><span class="p">(</span>
+    <span class="n">min_phase_pixel_fraction</span><span class="o">=</span><span class="mf">0.03</span><span class="p">,</span>
+    <span class="n">max_misorientation_degrees</span><span class="o">=</span><span class="mf">5.0</span><span class="p">,</span>
+    <span class="n">min_grain_size_pixels</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+    <span class="n">connectivity</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+    <span class="n">similar_orientation_merge_degrees</span><span class="o">=</span><span class="mf">5.0</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">scan</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">ebsd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"examples/fixtures/ebsd_316L_500x500.ang"</span><span class="p">)</span>
+<span class="n">grains</span> <span class="o">=</span> <span class="n">kn</span><span class="o">.</span><span class="n">ebsd</span><span class="o">.</span><span class="n">segment</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">grains</span><span class="o">.</span><span class="n">graph_result</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">phase_index</span><span class="p">,</span> <span class="n">grains</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">number_of_nodes</span><span class="p">())</span>
+<span class="n">grains</span><span class="o">.</span><span class="n">plot_graph_overlay</span><span class="p">(</span>
+    <span class="n">iphase</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">save_path</span><span class="o">=</span><span class="s2">"graph_overlay.png"</span><span class="p">,</span> <span class="n">show</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span>
 </pre></div>
 </div>
-<p>The same plotting method can also save the graph image to file when an output path is provided.</p>
+<figure class="align-default" id="id1">
+<a class="reference internal image-reference" href="_images/graph_overlay.png"><img alt="Grain centres and neighbour connections on the 316L orientation map." src="_images/graph_overlay.png" style="width: 85%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">Each node represents a reconstructed grain. Edges connect neighbours.
+Inspect long edges and thin regions to find questionable merges.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p><code class="docutils literal notranslate"><span class="pre">result.graph</span></code> selects the retained phase with the largest original
+pixel fraction. <code class="docutils literal notranslate"><span class="pre">result.full_graph</span></code> also includes interfaces between
+phases. <code class="docutils literal notranslate"><span class="pre">result.phase_index</span></code> is the original phase ID. To draw just one
+phase, pass its position in <code class="docutils literal notranslate"><span class="pre">result.ebsd.ms_data</span></code> as <code class="docutils literal notranslate"><span class="pre">iphase</span></code>.</p>
+<p>The complete graph is also available as <code class="docutils literal notranslate"><span class="pre">grains.graph</span></code>. For a graph-only
+run use <code class="docutils literal notranslate"><span class="pre">kn.ebsd.build_ebsd_graph(scan)</span></code>. Graph pixels use the original
+row-column order. The calibrated <code class="docutils literal notranslate"><span class="pre">grains.labels</span></code> raster uses increasing
+specimen x and y. On hexagonal maps the graph can resample at a different
+pitch from the raw scan. Use the spacing on <code class="docutils literal notranslate"><span class="pre">grains.labels</span></code> for analysis.</p>
+<p>For <code class="docutils literal notranslate"><span class="pre">report</span> <span class="pre">=</span> <span class="pre">grains.measure()</span></code>, <code class="docutils literal notranslate"><span class="pre">report.image.parent_ids[profile_id]</span></code>
+gives the graph grain ID. Profiles use side connectivity. A grain connected
+only across a diagonal can produce multiple profiles. Diagonal graph edges
+carry no shared side length.</p>
+<p>The graph workflow can fit grain statistics using convex hull areas
+and fitted ellipses. The shared measurement workflow integrates labelled
+pixel areas and spatial moments. Use the same estimator for the EBSD
+map and simulated sections when comparing distributions.</p>
 </section>
-<section id="example-script">
-<h3>Example script<a class="headerlink" href="#example-script" title="Link to this heading"></a></h3>
-<p>The graph workflow example is provided in <code class="docutils literal notranslate"><span class="pre">examples/EBSD_graph_analysis</span></code>.</p>
-<dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">run_ebsd_analysis_with_graph.py</span></code></dt><dd><p>Builds an in memory <code class="xref py py-class docutils literal notranslate"><span class="pre">kanapy.graph_workflow.EBSDGraphResult</span></code> object and writes only the explicitly enabled graph handoff files. This example uses the graph only path and does not run grain statistics extraction or the legacy interactive plotting workflow. The output is written to <code class="docutils literal notranslate"><span class="pre">2D_graph_result</span></code>.</p>
-</dd>
-</dl>
-<p>The graph workflow can be called directly from Python by using <code class="xref py py-func docutils literal notranslate"><span class="pre">kanapy.graph_workflow.build_ebsd_graph()</span></code>. The main data transfer object is <code class="xref py py-class docutils literal notranslate"><span class="pre">kanapy.graph_workflow.EBSDGraphResult</span></code>; PKL, JSON, and PNG files are written only when enabled through <code class="xref py py-class docutils literal notranslate"><span class="pre">kanapy.graph_workflow.EBSDGraphOutputOptions</span></code>. Users who need the classic EBSD statistics and interactive Kanapy plots can still create <a class="reference internal" href="kanapy.html#kanapy.texture.EBSDmap" title="kanapy.texture.EBSDmap"><code class="xref py py-class docutils literal notranslate"><span class="pre">kanapy.texture.EBSDmap</span></code></a> directly with the usual plotting flags.</p>
-<p>The example keeps graph step figures and local zoom diagnostics disabled by default. These outputs are mainly useful for debugging or preparing publication figures, while routine workflows usually need only the final graph handoff files.</p>
-<p>The graph workflow example produces:</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>2D_graph_result/ebsd_graph.pkl
-2D_graph_result/ebsd_graph_summary.json
-2D_graph_result/graph_overlay.png
-2D_graph_result/graph_ipf_map.png
+<section id="from-a-planar-map-to-a-volume-target">
+<h2>From a planar map to a volume target<a class="headerlink" href="#from-a-planar-map-to-a-volume-target" title="Link to this heading"></a></h2>
+<p>A section intersects larger grains more often, and the distance between a
+cut and the grain centre changes the observed profile diameter. Several
+three-dimensional structures can therefore fit the same EBSD map.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">kn.analysis.native_target</span></code> takes three-dimensional laws directly.
+Diameter and aspect ratio use lognormal parameters in the order
+<code class="docutils literal notranslate"><span class="pre">[sigma,</span> <span class="pre">location,</span> <span class="pre">scale]</span></code>. For zero location, scale is the median
+before truncation. Bounds condition the distributions.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">kn.analysis.infer_3d</span></code> estimates parent distributions from the selected
+profiles of one phase. Its log-moment approximation assumes independent
+lognormal size and aspect distributions, an in-plane major axis, and
+ellipsoid axes proportional to <span class="math notranslate nohighlight">\(r:1:r^b\)</span>. Here <span class="math notranslate nohighlight">\(r\)</span> is the
+aspect ratio and <code class="docutils literal notranslate"><span class="pre">depth_power</span></code> sets <span class="math notranslate nohighlight">\(b\)</span> between zero and one.
+Check <code class="docutils literal notranslate"><span class="pre">target[&quot;provenance&quot;][&quot;variance_clipped&quot;]</span></code>. A true value means
+the correction yielded a negative log-diameter variance and the model
+used zero instead. Try several plausible depths and compare virtual cuts.</p></li>
+<li><p>Morphological tilt is axial. Directions separated by half a turn describe
+the same major axis. The von Mises parameters are concentration and phase
+for <span class="math notranslate nohighlight">\(2\theta-\pi\)</span> in radians. Crystal texture describes a separate
+rotation between sample and crystal frames.</p></li>
+</ul>
+<section id="three-measured-principal-lengths">
+<h3>Three measured principal lengths<a class="headerlink" href="#three-measured-principal-lengths" title="Link to this heading"></a></h3>
+<p>For paired full lengths <span class="math notranslate nohighlight">\(A \ge B \ge C &gt; 0\)</span>, Kanapy computes the
+empirical diameter <span class="math notranslate nohighlight">\(D=(ABC)^{1/3}\)</span> and aspect <span class="math notranslate nohighlight">\(A/C\)</span>. The
+grain count uses the mean ellipsoid volume <span class="math notranslate nohighlight">\(\pi E[ABC]/6\)</span>.
+Packing resamples complete triplets with the intermediate axis along z
+and the major and minor axes in the xy plane. The tilt law sets the
+in-plane direction. The final voxel boundaries can change all three lengths.</p>
+<p>The tet solver scales each grain’s covariance axes to preserve volume.
+For covariance eigenvalues <span class="math notranslate nohighlight">\(\lambda_i\)</span>, the full lengths are</p>
+<div class="math notranslate nohighlight">
+\[L_i = D \frac{\sqrt{\lambda_i}}{(\lambda_1\lambda_2\lambda_3)^{1/6}}.\]</div>
+<p>In addition to diameter and aspect, the solver matches each length
+distribution by rank. The mean of the three half mean squared log
+residuals receives the aspect weight. The default prolate penalty is
+disabled for explicit triplets. This objective constrains the marginal
+distributions and does not enforce a particular three-axis correlation
+or assign target rows to individual grains.</p>
+</section>
+</section>
+<section id="grain-boundary-morphing">
+<h2>Grain-boundary morphing<a class="headerlink" href="#grain-boundary-morphing" title="Link to this heading"></a></h2>
+<p>By default the tetrahedral generator starts with a nearly cubic body-centred
+array of sites. Its Voronoi tessellation supplies shared interfaces and
+junctions. The requested count guides the search for an admissible array.
+<code class="docutils literal notranslate"><span class="pre">count_tolerance</span></code> favours a cubic arrangement within the specified relative
+deviation. If none qualifies, the generator falls back to a nearest count.
+Check the realized count with <code class="docutils literal notranslate"><span class="pre">len(model.grain_table().ids)</span></code>.</p>
+<p>A relative shift of the two sublattices changes the tessellation before
+optimization. Subsequent node jitter and morphing preserve connectivity.
+For example, increasing the number of optimization steps cannot remove an
+existing four-grain line. If the junction pattern is unsuitable, inspect
+another initial arrangement. Periodic cells require at least 16 requested
+grains and at least two repeats per axis. The mesh represents whole grains
+using translated images of boundary nodes.</p>
+<section id="anisotropic-sites-and-transverse-waves">
+<h3>Anisotropic sites and transverse waves<a class="headerlink" href="#anisotropic-sites-and-transverse-waves" title="Link to this heading"></a></h3>
+<p>For positive <code class="docutils literal notranslate"><span class="pre">anisotropy</span></code> the generator estimates preferred log pitches
+from the bounded median aspect ratio <span class="math notranslate nohighlight">\(r\)</span> and the von Mises parameters
+<span class="math notranslate nohighlight">\((\kappa,\mu)\)</span> of the doubled angle. Let</p>
+<div class="math notranslate nohighlight">
+\[(C,S)=-\frac{I_1(\kappa)}{I_0(\kappa)}(\cos\mu,\sin\mu),\qquad
+u=\mathrm{anisotropy}\,\log(\min(r,3)).\]</div>
+<p>The diagonal of the mean log stretch is
+<span class="math notranslate nohighlight">\(u((1+C)/2,(1-C)/2,b)\)</span> for depth exponent <span class="math notranslate nohighlight">\(b\)</span>.
+Subtracting its mean gives the preferred relative log pitches.
+The search compares axis permutations within the count window, preferring
+complete pairs of sublattices with at most a 3:1 ratio of repeat counts.
+On finite domains the default unshifted outer sites lie on the walls.
+Cells are clipped to the box even if their sites move outside it.</p>
+<p>Voronoi distances use a common positive definite metric. Coordinates
+are scaled by inverse pitch, with 10% of the residual log-pitch error
+applied as a correction bounded by 0.04 per axis. The normalized xy
+metric entry is <span class="math notranslate nohighlight">\(-uS\)</span> clipped to the interval [-0.35, 0.35].
+These empirical limits moderate distortion of the initial cells.
+The bias is global. Integer repeat counts can over-align a small array
+when the target tilt law is broad.</p>
+<p>After the sublattice shift and before tessellation, the x displacement
+is <span class="math notranslate nohighlight">\(p_x[A\sin(2\pi y/L)+J\xi_x]\)</span> with cyclic permutations for y
+and z. Here <span class="math notranslate nohighlight">\(p_x\)</span> is the pitch, <span class="math notranslate nohighlight">\(L\)</span> is the box length,
+<span class="math notranslate nohighlight">\(A\)</span> is <code class="docutils literal notranslate"><span class="pre">center_wave</span></code>, <span class="math notranslate nohighlight">\(J\)</span> is <code class="docutils literal notranslate"><span class="pre">center_jitter</span></code> and the
+<span class="math notranslate nohighlight">\(\xi\)</span> are independent uniform draws on [-1, 1]. All displacements
+use the same input coordinates. Periodic sites wrap across box faces.
+These perturbations can split four-grain lines into short triple lines.</p>
+</section>
+<section id="fitting-the-distributions">
+<h3>Fitting the distributions<a class="headerlink" href="#fitting-the-distributions" title="Link to this heading"></a></h3>
+<p>For a grain of volume <span class="math notranslate nohighlight">\(V\)</span>, the equivalent sphere diameter is
+<span class="math notranslate nohighlight">\(D=(6V/\pi)^{1/3}\)</span>. The ratio of major to minor axes is
+<span class="math notranslate nohighlight">\(r=\sqrt{\lambda_{\max}/\lambda_{\min}}\)</span>, where the eigenvalues
+come from the covariance of spatial positions within the grain.</p>
+<p>The solver ranks diameter and aspect independently. For either positive
+quantity <span class="math notranslate nohighlight">\(x\)</span>, it compares the sorted values of <span class="math notranslate nohighlight">\(N\)</span> grains
+with the target quantile function <span class="math notranslate nohighlight">\(Q\)</span> through</p>
+<div class="math notranslate nohighlight">
+\[E_x = \frac{1}{2N}\sum_{i=1}^{N}
+      \left[\log x_{(i)} -
+      \log Q\left(\frac{i-1/2}{N}\right)\right]^2.\]</div>
+<p>Let <span class="math notranslate nohighlight">\(a \ge b \ge c\)</span> denote the three moment-equivalent semi-axes.
+The reported aspect ratio remains <span class="math notranslate nohighlight">\(a/c\)</span>. To distinguish an elongated
+grain from a flattened grain, the solver can mix two losses using
+<span class="math notranslate nohighlight">\(p\)</span> (<code class="docutils literal notranslate"><span class="pre">prolate_weight</span></code>).</p>
+<div class="math notranslate nohighlight">
+\[E_{\mathrm{aspect}} = (1-p) E_{a/c} +
+p \left[E_{a/b} + \frac{1}{2N}\sum_i \left(
+w_b \log^2(b_i/c_i) + w_z u_{iz}^2 \right)\right].\]</div>
+<p>Both ratios are ranked independently against the same target quantiles.
+The weights <span class="math notranslate nohighlight">\(w_b\)</span> and <span class="math notranslate nohighlight">\(w_z\)</span> control the transverse axes and
+inclination, respectively. The major unit vector has normal component
+<span class="math notranslate nohighlight">\(u_{iz}\)</span>. As the two largest eigenvalues coincide, the inclination
+cost transitions smoothly to its maximum to avoid relying on an arbitrary
+eigenvector. The existing tilt term still measures direction within the plane.</p>
+<p>These are marginal losses. A good fit can coexist with a different
+size–aspect correlation or a different neighbour count. The tilt term
+matches the first circular moment of doubled angles and penalizes poorly
+resolved principal axes. Additional terms control triangle shape, short
+junction segments and bending within each grain boundary.</p>
+</section>
+<section id="admissible-movement-and-stopping">
+<h3>Admissible movement and stopping<a class="headerlink" href="#admissible-movement-and-stopping" title="Link to this heading"></a></h3>
+<p>Each oriented face triangle and a fixed point inside its grain form a
+tetrahedron. Internal triangles serve two grains with opposite orientations.
+The optimizer decreases the weighted objective while protecting positive
+signed tetrahedral volumes throughout each step. Fixed anchors limit how
+far the geometry can change. Positive volumes alone do not guarantee
+adequate element quality for a mechanical simulation.</p>
+<p>For element volume <span class="math notranslate nohighlight">\(V_e\)</span> and six edge lengths <span class="math notranslate nohighlight">\(l_j\)</span>, the
+mean ratio <span class="math notranslate nohighlight">\(q=12(3V_e)^{2/3}/\sum_j l_j^2\)</span> is one for a regular
+tetrahedron and tends to zero for a sliver. The solver adds half the
+weighted mean of <span class="math notranslate nohighlight">\(\min(0,\log(q/0.2))^2\)</span> over all tetrahedra.
+This soft penalty supplements the determinant guard. When enabled,
+<code class="docutils literal notranslate"><span class="pre">min_mean_ratio</span></code> and <code class="docutils literal notranslate"><span class="pre">tets_below_01</span></code> in each history entry describe
+the actual minimum and the number below 0.1. These thresholds are screening
+choices. Check the exported mesh against the requirements of your solver.</p>
+<p><strong>Reading a newly generated tetrahedral model’s <code class="docutils literal notranslate"><span class="pre">result.status</span></code></strong></p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Status</p></th>
+<th class="head"><p>Interpretation and next check</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">stationary</span></code></p></td>
+<td><p>The scaled projected gradient met its tolerance. Inspect the remaining descriptor errors.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">max_steps</span></code></p></td>
+<td><p>The iteration budget was used. Review the energy trend before increasing it.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">geometry_limited</span></code></p></td>
+<td><p>Geometric constraints restricted the step. Check small elements and the initial site arrangement.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">stagnated</span></code></p></td>
+<td><p>The accepted displacement became tiny. Compare the gradient and recent losses.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">line_search_failed</span></code></p></td>
+<td><p>Backtracking ended without an acceptable step. Inspect <code class="docutils literal notranslate"><span class="pre">result.rejections</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+<p>For low-level controls, see <code class="docutils literal notranslate"><span class="pre">bcc_mesh</span></code> and <code class="docutils literal notranslate"><span class="pre">morph</span></code> in <a class="reference internal" href="kanapy.html"><span class="doc">Code reference</span></a>.
+The high-level generator uses its own weights and geometry thresholds.
+For a small nonperiodic reference, run the independent geometry audit from
+the repository root.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>python<span class="w"> </span>examples/RVE_generation/verify_gb_morphing.py<span class="w"> </span>--report<span class="w"> </span>audit.json
 </pre></div>
 </div>
-<p>The overlay image shows the final graph node centers and graph edges on the EBSD inverse pole figure map.</p>
+<p>The default fixture contains the initial mesh and ten accepted steps.
+The audit checks tetrahedral geometry and compares the initial and final
+descriptor losses with independent measurements. This fixture tests the
+algorithm. It does not certify a different RVE.</p>
 </section>
+</section>
+<section id="grids-for-spectral-solvers">
+<h2>Grids for spectral solvers<a class="headerlink" href="#grids-for-spectral-solvers" title="Link to this heading"></a></h2>
+<p>The voxel generator samples bounded descriptors in micrometres, packs
+ellipsoids and relaxes overlaps. The default anisotropic power diagram
+assigns each voxel centre to a grain. For matrix or inclusion workflows
+and particles with internal geometry, <code class="docutils literal notranslate"><span class="pre">Microstructure.voxelize</span></code> can
+switch to the earlier growth method. Inspect packing warnings and the final
+label field. Small grains can disappear on a coarse grid.</p>
+<p>To compare solvers on the same geometry, sample an existing tet mesh on
+successively finer grids. Use <code class="docutils literal notranslate"><span class="pre">kn.analysis.sampling_errors</span></code> to check the
+volume change and missing labels. A separate packing run draws a new
+realization even if the statistical target is identical.</p>
+</section>
+<section id="comparing-native-measurements-and-sections">
+<h2>Comparing native measurements and sections<a class="headerlink" href="#comparing-native-measurements-and-sections" title="Link to this heading"></a></h2>
+<p>The native measurements integrate tetrahedra or cuboidal voxels in physical
+coordinates. A voxel contributes its internal variance <span class="math notranslate nohighlight">\(h^2/12\)</span> along
+each direction with spacing <span class="math notranslate nohighlight">\(h\)</span>. Native interface areas use triangular
+facets for tetrahedra and shared cell faces for voxels. Stair steps on an
+inclined interface can inflate the grid-based area.</p>
+<p>For planar validation, use the same physical spacing, validity mask,
+minimum profile size and edge exclusion for the measured and virtual maps.
+<code class="docutils literal notranslate"><span class="pre">Report.selected</span></code> marks the rows used to estimate distributions. Contacts
+and two-point counts still use the valid pixels. A profile diameter
+<span class="math notranslate nohighlight">\(\sqrt{4A/\pi}\)</span> describes an area <span class="math notranslate nohighlight">\(A\)</span> in the plane. Compare it
+with another planar diameter. Use several cuts and independent realizations
+to assess how sensitive the cumulative curves are to the sampled region.</p>
 </section>
 </section>
 
@@ -250,13 +410,13 @@ angular velocity vector <span class="math notranslate nohighlight">\((\mathbf{w}
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="usage.html" class="btn btn-neutral float-left" title="Usage" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="kanapy.html" class="btn btn-neutral float-right" title="Code documentation" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="kanapy.html" class="btn btn-neutral float-right" title="Code reference" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright This work is published under a CC BY-SA 4.0 license.</p>
+    <p>&#169; Copyright 2019–2026, the Kanapy authors. Documentation text and artwork licensed under CC BY-NC-SA 4.0.</p>
   </div>
 
   Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a

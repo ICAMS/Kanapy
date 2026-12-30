@@ -19,6 +19,7 @@ dependencies:
   - pytest-cov
   - packaging
   - sphinx
+  - myst-parser
   - sphinx_rtd_theme
   - tqdm
   - seaborn

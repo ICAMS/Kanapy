@@ -1,0 +1,492 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>kanapy.ebsd.segmentation &mdash; kanapy 7.0.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/kanapy.css?v=bc4f10d8" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            kanapy
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../readme.html">Getting started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../applications.html">Applications</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../usage.html">Usage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../method.html">Methods and model assumptions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../kanapy.html">Code reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../contributing.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../authors.html">Authors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../history.html">History</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../outdated/index.html">Outdated</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">kanapy</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+          <li class="breadcrumb-item"><a href="../ebsd.html">kanapy.ebsd</a></li>
+      <li class="breadcrumb-item active">kanapy.ebsd.segmentation</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for kanapy.ebsd.segmentation</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Phase-aware segmentation with a pluggable misorientation service."""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">replace</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.sparse</span><span class="w"> </span><span class="kn">import</span> <span class="n">coo_matrix</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.sparse.csgraph</span><span class="w"> </span><span class="kn">import</span> <span class="n">connected_components</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.._contracts</span><span class="w"> </span><span class="kn">import</span> <span class="n">LabelMap2D</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.._crystal</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_backend</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.maps</span><span class="w"> </span><span class="kn">import</span> <span class="n">Scan</span>
+
+
+<div class="viewcode-block" id="Reconstruction">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.ebsd.Reconstruction">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Reconstruction</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Pixel labels and donor measurements. Original scan remains unchanged."""</span>
+    <span class="n">labels</span><span class="p">:</span> <span class="n">LabelMap2D</span>
+    <span class="n">scan</span><span class="p">:</span> <span class="n">Scan</span>
+    <span class="n">source_indices</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">graph_result</span><span class="p">:</span> <span class="nb">object</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">graph</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Cleaned NetworkX graph across all retained phases, or None for local.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        networkx.Graph or None</span>
+<span class="sd">            All retained grains and their contacts, or None for local segmentation.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">graph_result</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">graph_result</span><span class="o">.</span><span class="n">full_graph</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_analysis</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Require a graph-backed reconstruction for legacy plotting.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        EBSDmap</span>
+<span class="sd">            Analysis attached to the graph result.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">graph_result</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Plotting requires graph reconstruction from ebsd.read()'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">graph_result</span><span class="o">.</span><span class="n">ebsd</span>
+
+<div class="viewcode-block" id="Reconstruction.plot_histograms">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.ebsd.Reconstruction.plot_histograms">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">plot_histograms</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">iphase</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Plot legacy hull-based diameter, aspect and tilt fits by retained phase index.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        iphase : int, optional</span>
+<span class="sd">            Position in the list of retained phases.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        None</span>
+<span class="sd">            Draws the plot without returning a figure handle.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_analysis</span><span class="p">()</span><span class="o">.</span><span class="n">plot_histograms</span><span class="p">(</span><span class="n">iphase</span><span class="o">=</span><span class="n">iphase</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Reconstruction.plot_mo_map">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.ebsd.Reconstruction.plot_mo_map">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">plot_mo_map</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Plot the orientation angle relative to the reference for each phase.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        None</span>
+<span class="sd">            Draws the plot without returning a figure handle.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_analysis</span><span class="p">()</span><span class="o">.</span><span class="n">plot_mo_map</span><span class="p">()</span></div>
+
+
+<div class="viewcode-block" id="Reconstruction.plot_ipf_map">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.ebsd.Reconstruction.plot_ipf_map">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">plot_ipf_map</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">iphase</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Plot IPF colours of all retained phases or one phase by position.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        iphase : int, optional</span>
+<span class="sd">            Position in the list of retained phases.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        tuple</span>
+<span class="sd">            Matplotlib figure and axes containing the plot.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_analysis</span><span class="p">()</span><span class="o">.</span><span class="n">plot_ipf_map</span><span class="p">(</span><span class="n">iphase</span><span class="o">=</span><span class="n">iphase</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Reconstruction.plot_segmentation">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.ebsd.Reconstruction.plot_segmentation">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">plot_segmentation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">show_mo</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">show_ipf</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Overlay the cleaned grain boundaries on the selected maps.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        show_mo : bool, optional</span>
+<span class="sd">            Draw boundaries over the orientation angle map.</span>
+<span class="sd">        show_ipf : bool, optional</span>
+<span class="sd">            Draw boundaries over the IPF colour map.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        None</span>
+<span class="sd">            Draws the plot without returning a figure handle.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_analysis</span><span class="p">()</span><span class="o">.</span><span class="n">plot_segmentation</span><span class="p">(</span><span class="n">show_mo</span><span class="o">=</span><span class="n">show_mo</span><span class="p">,</span> <span class="n">show_ipf</span><span class="o">=</span><span class="n">show_ipf</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Reconstruction.plot_pf">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.ebsd.Reconstruction.plot_pf">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">plot_pf</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">vector</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Plot pole figures for the retained phases.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        vector : array_like, optional</span>
+<span class="sd">            Three components of the pole direction.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        None</span>
+<span class="sd">            Draws the plot without returning a figure handle.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_analysis</span><span class="p">()</span><span class="o">.</span><span class="n">plot_pf</span><span class="p">(</span><span class="n">vector</span><span class="o">=</span><span class="n">vector</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Reconstruction.plot_ipf_key">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.ebsd.Reconstruction.plot_ipf_key">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">plot_ipf_key</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Show the crystallographic IPF colour keys.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        None</span>
+<span class="sd">            Draws the plot without returning a figure handle.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_analysis</span><span class="p">()</span><span class="o">.</span><span class="n">showIPF</span><span class="p">()</span></div>
+
+
+    <span class="n">showIPF</span> <span class="o">=</span> <span class="n">plot_ipf_key</span>
+
+<div class="viewcode-block" id="Reconstruction.plot_graph">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.ebsd.Reconstruction.plot_graph">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">plot_graph</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Plot the NetworkX graph for each phase.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        None</span>
+<span class="sd">            Draws the plot without returning a figure handle.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_analysis</span><span class="p">()</span><span class="o">.</span><span class="n">plot_graph</span><span class="p">()</span></div>
+
+
+<div class="viewcode-block" id="Reconstruction.plot_graph_overlay">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.ebsd.Reconstruction.plot_graph_overlay">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">plot_graph_overlay</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">iphase</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Overlay grain adjacency on the IPF map.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        iphase : int, optional</span>
+<span class="sd">            Position in the list of retained phases.</span>
+<span class="sd">        **kwargs : object</span>
+<span class="sd">            Overlay settings including marker_size, show_ids, save_path and show.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        tuple</span>
+<span class="sd">            Matplotlib figure and axes containing the plot.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_analysis</span><span class="p">()</span><span class="o">.</span><span class="n">plot_graph_overlay</span><span class="p">(</span><span class="n">iphase</span><span class="o">=</span><span class="n">iphase</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Reconstruction.measure">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.ebsd.Reconstruction.measure">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">measure</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">plan</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Measure reconstructed profiles under the specified sampling plan.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        plan : Plan2D, optional</span>
+<span class="sd">            Window, censoring, minimum profile size and pair statistics.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        Report</span>
+<span class="sd">            Profile geometry, contacts and selection for the reconstructed map.</span>
+<span class="sd">        """</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">..analysis</span><span class="w"> </span><span class="kn">import</span> <span class="n">measure</span>
+        <span class="k">return</span> <span class="n">measure</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">labels</span><span class="p">,</span> <span class="n">plan</span><span class="o">=</span><span class="n">plan</span><span class="p">)</span></div>
+</div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_donors</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">min_phase_fraction</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Find retained donor measurements for omitted phase pixels.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    scan : Scan</span>
+<span class="sd">        Calibrated measurements returned by the EBSD reader.</span>
+<span class="sd">    min_phase_fraction : float</span>
+<span class="sd">        Minimum measured pixel fraction required to retain a phase.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    ndarray</span>
+<span class="sd">        Measurement index for each raster position after phase reassignment.</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.phase_assignment</span><span class="w"> </span><span class="kn">import</span> <span class="n">nearest_phase_sources</span>
+
+    <span class="n">field</span> <span class="o">=</span> <span class="n">scan</span><span class="o">.</span><span class="n">orientations</span>
+    <span class="n">ids</span><span class="p">,</span> <span class="n">counts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">field</span><span class="o">.</span><span class="n">phase_ids</span><span class="p">[</span><span class="n">field</span><span class="o">.</span><span class="n">valid</span><span class="p">],</span> <span class="n">return_counts</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">retained</span> <span class="o">=</span> <span class="n">ids</span><span class="p">[</span><span class="n">counts</span> <span class="o">&gt;=</span> <span class="n">min_phase_fraction</span><span class="o">*</span><span class="n">field</span><span class="o">.</span><span class="n">phase_ids</span><span class="o">.</span><span class="n">size</span><span class="p">]</span>
+    <span class="n">keep</span> <span class="o">=</span> <span class="n">field</span><span class="o">.</span><span class="n">valid</span> <span class="o">&amp;</span> <span class="n">np</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">field</span><span class="o">.</span><span class="n">phase_ids</span><span class="p">,</span> <span class="n">retained</span><span class="p">)</span>
+    <span class="n">donors</span> <span class="o">=</span> <span class="n">scan</span><span class="o">.</span><span class="n">source_indices</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">skipped</span> <span class="o">=</span> <span class="p">(</span><span class="n">field</span><span class="o">.</span><span class="n">valid</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">keep</span><span class="p">)[</span><span class="n">donors</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">skipped</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">keep</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'No phase survives the phase fraction threshold'</span><span class="p">)</span>
+        <span class="n">query</span> <span class="o">=</span> <span class="n">scan</span><span class="o">.</span><span class="n">origin</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span><span class="o">+</span><span class="n">np</span><span class="o">.</span><span class="n">argwhere</span><span class="p">(</span><span class="n">skipped</span><span class="p">)</span><span class="o">*</span><span class="n">scan</span><span class="o">.</span><span class="n">spacing</span><span class="o">+</span><span class="mf">.5</span><span class="o">*</span><span class="n">scan</span><span class="o">.</span><span class="n">spacing</span>
+        <span class="n">donors</span><span class="p">[</span><span class="n">skipped</span><span class="p">]</span> <span class="o">=</span> <span class="n">nearest_phase_sources</span><span class="p">(</span><span class="n">scan</span><span class="o">.</span><span class="n">xy</span><span class="p">,</span> <span class="n">field</span><span class="o">.</span><span class="n">phase_ids</span><span class="p">,</span>
+                                                 <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">keep</span><span class="p">),</span> <span class="n">query</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">donors</span>
+
+
+<div class="viewcode-block" id="segment">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.ebsd.segment">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">segment</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">misorientation_deg</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s1">'orix'</span><span class="p">,</span> <span class="n">min_phase_fraction</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+            <span class="n">method</span><span class="o">=</span><span class="s1">'auto'</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Reconstruct grains and return calibrated labels and plotting methods.</span>
+
+<span class="sd">    File scans use the cleaned build_ebsd_graph workflow with its defaults</span>
+<span class="sd">    (5 degrees and 3% phase fraction). Pass an EBSDGraphConfig to change</span>
+<span class="sd">    cleanup rules. Explicit angle and fraction override those in config.</span>
+<span class="sd">    The graph uses the original loaded measurements, including confidence.</span>
+
+<span class="sd">    method='local' retains the local connected components algorithm with</span>
+<span class="sd">    a default minimum phase fraction of zero. It is selected automatically</span>
+<span class="sd">    for from_samples or a custom crystal backend. It has no graph plots.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    scan : Scan</span>
+<span class="sd">        Calibrated measurements returned by the EBSD reader.</span>
+<span class="sd">    misorientation_deg : float, optional</span>
+<span class="sd">        Maximum neighbour misorientation in degrees for local segmentation.</span>
+<span class="sd">    backend : str or CrystalBackend, optional</span>
+<span class="sd">        Crystallographic service instance or the orix backend name.</span>
+<span class="sd">    min_phase_fraction : float, optional</span>
+<span class="sd">        Minimum measured pixel fraction required to retain a phase.</span>
+<span class="sd">    method : str, optional</span>
+<span class="sd">        Reconstruction strategy, auto, graph or local.</span>
+<span class="sd">    config : EBSDGraphConfig, optional</span>
+<span class="sd">        Phase selection, segmentation and grain cleanup settings.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Reconstruction</span>
+<span class="sd">        Calibrated labels, source indices and graph result when available.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">method</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'auto'</span><span class="p">,</span> <span class="s1">'graph'</span><span class="p">,</span> <span class="s1">'local'</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected method='auto', 'graph' or 'local'"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s1">'auto'</span><span class="p">:</span>
+        <span class="n">method</span> <span class="o">=</span> <span class="s1">'graph'</span> <span class="k">if</span> <span class="n">scan</span><span class="o">.</span><span class="n">_loaded</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">backend</span> <span class="o">==</span> <span class="s1">'orix'</span> <span class="k">else</span> <span class="s1">'local'</span>
+    <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s1">'local'</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">config</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Graph configuration requires graph reconstruction'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">_local</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="mf">5.</span> <span class="k">if</span> <span class="n">misorientation_deg</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">misorientation_deg</span><span class="p">,</span>
+                      <span class="n">backend</span><span class="p">,</span> <span class="mf">0.</span> <span class="k">if</span> <span class="n">min_phase_fraction</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">min_phase_fraction</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">backend</span> <span class="o">!=</span> <span class="s1">'orix'</span> <span class="ow">or</span> <span class="n">scan</span><span class="o">.</span><span class="n">_loaded</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Graph reconstruction requires orix and a scan from ebsd.read()'</span><span class="p">)</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..graph_workflow</span><span class="w"> </span><span class="kn">import</span> <span class="n">EBSDGraphConfig</span><span class="p">,</span> <span class="n">build_ebsd_graph</span>
+    <span class="n">config</span> <span class="o">=</span> <span class="n">EBSDGraphConfig</span><span class="p">()</span> <span class="k">if</span> <span class="n">config</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">config</span>
+    <span class="k">if</span> <span class="n">misorientation_deg</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">config</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">max_misorientation_degrees</span><span class="o">=</span><span class="n">misorientation_deg</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">min_phase_fraction</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">config</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">min_phase_pixel_fraction</span><span class="o">=</span><span class="n">min_phase_fraction</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">config</span><span class="o">.</span><span class="n">max_misorientation_degrees</span> <span class="o">&lt;=</span> <span class="mi">180</span> <span class="ow">and</span>
+            <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">config</span><span class="o">.</span><span class="n">min_phase_pixel_fraction</span> <span class="o">&lt;=</span> <span class="mi">1</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected an angle in [0,180] and a phase fraction in [0,1]'</span><span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">build_ebsd_graph</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span> <span class="n">include_statistics</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">_from_graph</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_from_graph</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">result</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Map the final legacy pixel ownership to increasing specimen x and y.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    scan : Scan</span>
+<span class="sd">        Calibrated measurements returned by the EBSD reader.</span>
+<span class="sd">    result : EBSDGraphResult</span>
+<span class="sd">        Completed graph analysis including all retained phases.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Reconstruction</span>
+<span class="sd">        Labels in specimen coordinates with the original graph attached.</span>
+<span class="sd">    """</span>
+    <span class="n">graph</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">full_graph</span>
+    <span class="n">ebsd</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">ebsd</span>
+    <span class="n">source</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">graph</span><span class="p">[</span><span class="s1">'label_map'</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">ebsd</span><span class="o">.</span><span class="n">hex_grid</span><span class="p">:</span>
+        <span class="c1"># Legacy resampling creates a row-major y,x grid. Its default</span>
+        <span class="c1"># spacing can differ from the equal-area grid of the raw Scan.</span>
+        <span class="n">indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">size</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="o">.</span><span class="n">T</span>
+        <span class="n">spacing</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">ebsd</span><span class="o">.</span><span class="n">dx</span><span class="p">,</span> <span class="n">ebsd</span><span class="o">.</span><span class="n">dy</span><span class="p">])</span>
+        <span class="n">origin</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="n">ebsd</span><span class="o">.</span><span class="n">grid_origin_x</span><span class="p">,</span> <span class="n">ebsd</span><span class="o">.</span><span class="n">grid_origin_y</span><span class="p">,</span> <span class="mf">0.</span><span class="p">]</span>
+        <span class="n">origin</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span> <span class="o">-=</span> <span class="mf">.5</span><span class="o">*</span><span class="n">spacing</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">indices</span> <span class="o">=</span> <span class="n">scan</span><span class="o">.</span><span class="n">source_indices</span>
+        <span class="n">spacing</span><span class="p">,</span> <span class="n">origin</span> <span class="o">=</span> <span class="n">scan</span><span class="o">.</span><span class="n">spacing</span><span class="p">,</span> <span class="n">scan</span><span class="o">.</span><span class="n">origin</span>
+    <span class="n">labels</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">ravel</span><span class="p">()[</span><span class="n">indices</span><span class="p">]</span>
+    <span class="c1"># Absorption across a phase boundary changes ownership. Derive the</span>
+    <span class="c1"># final phase from the surviving node, not the original measurement.</span>
+    <span class="n">phase</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">labels</span><span class="o">.</span><span class="n">max</span><span class="p">())</span><span class="o">+</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">node</span><span class="p">,</span> <span class="n">attrs</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">nodes</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+        <span class="n">phase</span><span class="p">[</span><span class="n">node</span><span class="p">]</span> <span class="o">=</span> <span class="n">attrs</span><span class="p">[</span><span class="s1">'phase_id'</span><span class="p">]</span>
+    <span class="n">image</span> <span class="o">=</span> <span class="n">LabelMap2D</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">phase</span><span class="p">[</span><span class="n">labels</span><span class="p">],</span> <span class="n">labels</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">spacing</span><span class="p">,</span> <span class="n">origin</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="n">scan</span><span class="o">.</span><span class="n">unit</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">Reconstruction</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">scan</span><span class="p">,</span> <span class="n">ebsd</span><span class="o">.</span><span class="n">_analysis_source_indices</span><span class="p">[</span><span class="n">indices</span><span class="p">],</span> <span class="n">result</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_local</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">misorientation_deg</span><span class="p">,</span> <span class="n">backend</span><span class="p">,</span> <span class="n">min_phase_fraction</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Join adjacent pixels by phase and local misorientation.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    scan : Scan</span>
+<span class="sd">        Calibrated measurements returned by the EBSD reader.</span>
+<span class="sd">    misorientation_deg : float</span>
+<span class="sd">        Maximum neighbour misorientation in degrees for local segmentation.</span>
+<span class="sd">    backend : str or CrystalBackend</span>
+<span class="sd">        Crystallographic service instance or the orix backend name.</span>
+<span class="sd">    min_phase_fraction : float</span>
+<span class="sd">        Minimum measured pixel fraction required to retain a phase.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Reconstruction</span>
+<span class="sd">        Side-connected labels and donor indices without graph cleanup.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">misorientation_deg</span> <span class="o">&lt;=</span> <span class="mi">180</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">min_phase_fraction</span> <span class="o">&lt;=</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected an angle in [0,180] and a phase fraction in [0,1]'</span><span class="p">)</span>
+    <span class="n">service</span> <span class="o">=</span> <span class="n">get_backend</span><span class="p">(</span><span class="n">backend</span><span class="p">)</span>
+    <span class="n">field</span> <span class="o">=</span> <span class="n">scan</span><span class="o">.</span><span class="n">orientations</span>
+    <span class="n">donors</span> <span class="o">=</span> <span class="n">_donors</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">min_phase_fraction</span><span class="p">)</span>
+    <span class="n">valid</span> <span class="o">=</span> <span class="n">field</span><span class="o">.</span><span class="n">valid</span><span class="p">[</span><span class="n">donors</span><span class="p">]</span>
+    <span class="n">phase</span> <span class="o">=</span> <span class="n">field</span><span class="o">.</span><span class="n">phase_ids</span><span class="p">[</span><span class="n">donors</span><span class="p">]</span>
+    <span class="n">pixel</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">phase</span><span class="o">.</span><span class="n">size</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">phase</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+    <span class="n">src</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="n">pixel</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">ravel</span><span class="p">(),</span> <span class="n">pixel</span><span class="p">[:,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">ravel</span><span class="p">()]</span>
+    <span class="n">dst</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="n">pixel</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span><span class="o">.</span><span class="n">ravel</span><span class="p">(),</span> <span class="n">pixel</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:]</span><span class="o">.</span><span class="n">ravel</span><span class="p">()]</span>
+    <span class="n">same</span> <span class="o">=</span> <span class="p">(</span><span class="n">valid</span><span class="o">.</span><span class="n">flat</span><span class="p">[</span><span class="n">src</span><span class="p">]</span> <span class="o">&amp;</span> <span class="n">valid</span><span class="o">.</span><span class="n">flat</span><span class="p">[</span><span class="n">dst</span><span class="p">]</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">phase</span><span class="o">.</span><span class="n">flat</span><span class="p">[</span><span class="n">src</span><span class="p">]</span> <span class="o">==</span> <span class="n">phase</span><span class="o">.</span><span class="n">flat</span><span class="p">[</span><span class="n">dst</span><span class="p">]))</span>
+    <span class="n">src</span><span class="p">,</span> <span class="n">dst</span> <span class="o">=</span> <span class="n">src</span><span class="p">[</span><span class="n">same</span><span class="p">],</span> <span class="n">dst</span><span class="p">[</span><span class="n">same</span><span class="p">]</span>
+    <span class="n">join</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">src</span><span class="p">),</span> <span class="nb">bool</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">pid</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">phase</span><span class="o">.</span><span class="n">flat</span><span class="p">[</span><span class="n">src</span><span class="p">]):</span>
+        <span class="n">edges</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">phase</span><span class="o">.</span><span class="n">flat</span><span class="p">[</span><span class="n">src</span><span class="p">]</span> <span class="o">==</span> <span class="n">pid</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">start</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">edges</span><span class="p">),</span> <span class="mi">16384</span><span class="p">):</span>
+            <span class="n">batch</span> <span class="o">=</span> <span class="n">edges</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">start</span><span class="o">+</span><span class="mi">16384</span><span class="p">]</span>
+            <span class="n">angles</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">service</span><span class="o">.</span><span class="n">misorientation</span><span class="p">(</span>
+                <span class="n">field</span><span class="o">.</span><span class="n">quaternions</span><span class="p">[</span><span class="n">donors</span><span class="o">.</span><span class="n">flat</span><span class="p">[</span><span class="n">src</span><span class="p">[</span><span class="n">batch</span><span class="p">]]],</span>
+                <span class="n">field</span><span class="o">.</span><span class="n">quaternions</span><span class="p">[</span><span class="n">donors</span><span class="o">.</span><span class="n">flat</span><span class="p">[</span><span class="n">dst</span><span class="p">[</span><span class="n">batch</span><span class="p">]]],</span> <span class="n">field</span><span class="o">.</span><span class="n">symmetries</span><span class="p">[</span><span class="n">pid</span><span class="p">]))</span>
+            <span class="k">if</span> <span class="n">angles</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">batch</span><span class="o">.</span><span class="n">shape</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">angles</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Invalid misorientation array from crystal backend'</span><span class="p">)</span>
+            <span class="n">join</span><span class="p">[</span><span class="n">batch</span><span class="p">]</span> <span class="o">=</span> <span class="n">angles</span> <span class="o">&lt;=</span> <span class="n">np</span><span class="o">.</span><span class="n">deg2rad</span><span class="p">(</span><span class="n">misorientation_deg</span><span class="p">)</span>
+    <span class="n">graph</span> <span class="o">=</span> <span class="n">coo_matrix</span><span class="p">((</span><span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">join</span><span class="o">.</span><span class="n">sum</span><span class="p">(),</span> <span class="nb">bool</span><span class="p">),</span> <span class="p">(</span><span class="n">src</span><span class="p">[</span><span class="n">join</span><span class="p">],</span> <span class="n">dst</span><span class="p">[</span><span class="n">join</span><span class="p">])),</span>
+                       <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="n">phase</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">phase</span><span class="o">.</span><span class="n">size</span><span class="p">))</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">components</span> <span class="o">=</span> <span class="n">connected_components</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="n">directed</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">labels</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">pixel</span><span class="p">)</span>
+    <span class="n">labels</span><span class="p">[</span><span class="n">valid</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">components</span><span class="p">[</span><span class="n">valid</span><span class="o">.</span><span class="n">ravel</span><span class="p">()],</span> <span class="n">return_inverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span><span class="o">+</span><span class="mi">1</span>
+    <span class="n">image</span> <span class="o">=</span> <span class="n">LabelMap2D</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">valid</span><span class="p">,</span> <span class="n">phase</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">valid</span><span class="p">,</span> <span class="n">scan</span><span class="o">.</span><span class="n">spacing</span><span class="p">,</span>
+                       <span class="n">scan</span><span class="o">.</span><span class="n">origin</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="n">scan</span><span class="o">.</span><span class="n">unit</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">Reconstruction</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">scan</span><span class="p">,</span> <span class="n">donors</span><span class="p">)</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright This work is published under a CC BY-NC-SA 4.0 license.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

@@ -1,0 +1,429 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>kanapy.texture.distribution &mdash; kanapy 7.0.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/kanapy.css?v=bc4f10d8" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            kanapy
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../readme.html">Getting started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../applications.html">Applications</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../usage.html">Usage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../method.html">Methods and model assumptions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../kanapy.html">Code reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../contributing.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../authors.html">Authors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../history.html">History</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../outdated/index.html">Outdated</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">kanapy</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+          <li class="breadcrumb-item"><a href="../texture.html">kanapy.texture</a></li>
+      <li class="breadcrumb-item active">kanapy.texture.distribution</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for kanapy.texture.distribution</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Weighted phase textures and reduction to realised RVE grains."""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.special</span><span class="w"> </span><span class="kn">import</span> <span class="n">betaln</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.._contracts</span><span class="w"> </span><span class="kn">import</span> <span class="n">GrainTable</span><span class="p">,</span> <span class="n">OrientationAssignment</span><span class="p">,</span> <span class="n">OrientationField</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.._crystal</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_backend</span><span class="p">,</span> <span class="n">left_multiply</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_kernel_power</span><span class="p">(</span><span class="n">halfwidth_deg</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Convert angular half-width to the de la Vallée Poussin exponent.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    halfwidth_deg : float</span>
+<span class="sd">        Half-width in degrees.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    float</span>
+<span class="sd">        Exponent k with cos(halfwidth/2)**(2*k) equal to one half.</span>
+<span class="sd">    """</span>
+    <span class="n">angle</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">deg2rad</span><span class="p">(</span><span class="n">halfwidth_deg</span><span class="p">)</span><span class="o">/</span><span class="mi">2</span>
+    <span class="k">if</span> <span class="n">halfwidth_deg</span> <span class="o">&gt;</span> <span class="mi">90</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">.5</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">angle</span><span class="p">)))</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">.5</span><span class="p">)</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">log1p</span><span class="p">(</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">angle</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="PhaseODF">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.texture.PhaseODF">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PhaseODF</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Discrete weighted support with a symmetry-averaged cosine-power kernel."""</span>
+    <span class="n">quaternions</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">weights</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">symmetry</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">halfwidth_deg</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">operators</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+
+<div class="viewcode-block" id="PhaseODF.evaluate">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.texture.PhaseODF.evaluate">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">quaternions</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Density relative to normalized Haar measure (random density equals one).</span>
+
+<span class="sd">        For a uniform unit quaternion the squared scalar part has law</span>
+<span class="sd">        Beta(1/2, 3/2). Its k-th moment normalizes the angular kernel</span>
+<span class="sd">        cos(theta/2)**(2*k). Opposite quaternion signs are equivalent.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        quaternions : array_like</span>
+<span class="sd">            Scalar-first unit quaternions with final dimension four.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        ndarray</span>
+<span class="sd">            Orientation density with the leading dimensions of the query array.</span>
+<span class="sd">        """</span>
+        <span class="n">query</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">quaternions</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">query</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">:]</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">4</span><span class="p">,)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">),</span> <span class="mf">1.</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-7</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected unit query quaternions'</span><span class="p">)</span>
+        <span class="n">query</span> <span class="o">=</span> <span class="n">query</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">query</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">start</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">query</span><span class="p">),</span> <span class="mi">32</span><span class="p">):</span>
+            <span class="n">batch</span> <span class="o">=</span> <span class="n">query</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">start</span><span class="o">+</span><span class="mi">32</span><span class="p">]</span>
+            <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">weights</span><span class="p">),</span> <span class="mi">2048</span><span class="p">):</span>
+                <span class="n">kernel</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_kernel</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">quaternions</span><span class="p">[</span><span class="n">j</span><span class="p">:</span><span class="n">j</span><span class="o">+</span><span class="mi">2048</span><span class="p">])</span>
+                <span class="n">result</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">start</span><span class="o">+</span><span class="nb">len</span><span class="p">(</span><span class="n">batch</span><span class="p">)]</span> <span class="o">+=</span> <span class="n">kernel</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">weights</span><span class="p">[</span><span class="n">j</span><span class="p">:</span><span class="n">j</span><span class="o">+</span><span class="mi">2048</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">shape</span><span class="p">(</span><span class="n">quaternions</span><span class="p">)[:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_kernel</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">query</span><span class="p">,</span> <span class="n">support</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Evaluate the angular kernel against all symmetry equivalents.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        query : ndarray</span>
+<span class="sd">            Scalar-first query quaternions.</span>
+<span class="sd">        support : ndarray</span>
+<span class="sd">            Kernel centre quaternions.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        ndarray</span>
+<span class="sd">            Symmetry-averaged kernel value for each query and support pair.</span>
+<span class="sd">        """</span>
+        <span class="n">k</span> <span class="o">=</span> <span class="n">_kernel_power</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">halfwidth_deg</span><span class="p">)</span>
+        <span class="n">scale</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">betaln</span><span class="p">(</span><span class="mf">.5</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">)</span><span class="o">-</span><span class="n">betaln</span><span class="p">(</span><span class="n">k</span><span class="o">+</span><span class="mf">.5</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">))</span>
+        <span class="n">images</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">([</span><span class="n">left_multiply</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">op</span><span class="p">)</span> <span class="k">for</span> <span class="n">op</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">operators</span><span class="p">])</span>
+        <span class="n">dot</span> <span class="o">=</span> <span class="n">images</span> <span class="o">@</span> <span class="n">support</span><span class="o">.</span><span class="n">T</span>
+        <span class="n">kernels</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="mf">1.</span><span class="p">,</span> <span class="n">dot</span><span class="o">*</span><span class="n">dot</span><span class="p">)</span><span class="o">**</span><span class="n">k</span>
+        <span class="k">return</span> <span class="n">scale</span> <span class="o">*</span> <span class="n">kernels</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">operators</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">query</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">support</span><span class="p">))</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="ReducedTexture">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.texture.ReducedTexture">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ReducedTexture</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""One volume-aware support point per grain and probe errors per phase."""</span>
+    <span class="n">assignment</span><span class="p">:</span> <span class="n">OrientationAssignment</span>
+    <span class="n">volumes</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">weighting</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">probe_error</span><span class="p">:</span> <span class="nb">dict</span></div>
+
+
+
+<div class="viewcode-block" id="fit">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.texture.fit">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">fit</span><span class="p">(</span><span class="n">orientations</span><span class="p">:</span> <span class="n">OrientationField</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighting</span><span class="o">=</span><span class="s1">'pixel_area'</span><span class="p">,</span> <span class="n">grain_ids</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">halfwidth_deg</span><span class="o">=</span><span class="mf">10.</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s1">'orix'</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Fit one ODF per indexed phase of a uniform pixel grid.</span>
+
+<span class="sd">    For weighting='grain', give each grain equal total weight divided</span>
+<span class="sd">    over its measured pixels. Zero and masked IDs are excluded in this mode.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    orientations : OrientationField</span>
+<span class="sd">        Valid measured rotations with per-phase crystal symmetry.</span>
+<span class="sd">    weighting : str, optional</span>
+<span class="sd">        Weight by pixel_area or grain.</span>
+<span class="sd">    grain_ids : array_like, optional</span>
+<span class="sd">        Grain ID of each measurement for grain weighting.</span>
+<span class="sd">    halfwidth_deg : float, optional</span>
+<span class="sd">        Kernel half-width in degrees.</span>
+<span class="sd">    backend : str or CrystalBackend, optional</span>
+<span class="sd">        Crystallographic service instance or the orix backend name.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    dict</span>
+<span class="sd">        Phase IDs mapped to fitted orientation distributions.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">halfwidth_deg</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mf">.001</span> <span class="o">&lt;=</span> <span class="n">halfwidth_deg</span> <span class="o">&lt;</span> <span class="mf">180.</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected a halfwidth in degrees between 0.001 and 180'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">weighting</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'pixel_area'</span><span class="p">,</span> <span class="s1">'grain'</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected weighting='pixel_area' or 'grain'"</span><span class="p">)</span>
+    <span class="n">service</span> <span class="o">=</span> <span class="n">get_backend</span><span class="p">(</span><span class="n">backend</span><span class="p">)</span>
+    <span class="n">valid</span> <span class="o">=</span> <span class="n">orientations</span><span class="o">.</span><span class="n">valid</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">weighting</span> <span class="o">==</span> <span class="s1">'grain'</span><span class="p">:</span>
+        <span class="n">labels</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">grain_ids</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">labels</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">valid</span><span class="o">.</span><span class="n">shape</span> <span class="ow">or</span> <span class="n">labels</span><span class="o">.</span><span class="n">dtype</span><span class="o">.</span><span class="n">kind</span> <span class="ow">not</span> <span class="ow">in</span> <span class="s1">'iu'</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">labels</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Grain weighting requires aligned grain_ids'</span><span class="p">)</span>
+        <span class="n">valid</span> <span class="o">&amp;=</span> <span class="n">labels</span> <span class="o">&gt;</span> <span class="mi">0</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">valid</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'No valid orientations'</span><span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">phase</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">orientations</span><span class="o">.</span><span class="n">phase_ids</span><span class="p">[</span><span class="n">valid</span><span class="p">]):</span>
+        <span class="n">mask</span> <span class="o">=</span> <span class="n">valid</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">orientations</span><span class="o">.</span><span class="n">phase_ids</span> <span class="o">==</span> <span class="n">phase</span><span class="p">)</span>
+        <span class="n">q</span> <span class="o">=</span> <span class="n">orientations</span><span class="o">.</span><span class="n">quaternions</span><span class="p">[</span><span class="n">mask</span><span class="p">]</span>
+        <span class="n">weights</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">q</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">weighting</span> <span class="o">==</span> <span class="s1">'grain'</span><span class="p">:</span>
+            <span class="n">_</span><span class="p">,</span> <span class="n">rows</span><span class="p">,</span> <span class="n">counts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">labels</span><span class="p">[</span><span class="n">mask</span><span class="p">],</span> <span class="n">return_inverse</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">return_counts</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">weights</span> <span class="o">/=</span> <span class="n">counts</span><span class="p">[</span><span class="n">rows</span><span class="p">]</span>
+        <span class="n">symmetry</span> <span class="o">=</span> <span class="n">orientations</span><span class="o">.</span><span class="n">symmetries</span><span class="p">[</span><span class="n">phase</span><span class="p">]</span>
+        <span class="n">result</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">phase</span><span class="p">)]</span> <span class="o">=</span> <span class="n">PhaseODF</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">weights</span><span class="o">/</span><span class="n">weights</span><span class="o">.</span><span class="n">sum</span><span class="p">(),</span> <span class="n">symmetry</span><span class="p">,</span>
+                                      <span class="n">halfwidth_deg</span><span class="p">,</span> <span class="n">service</span><span class="o">.</span><span class="n">operators</span><span class="p">(</span><span class="n">symmetry</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">result</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_probe_error</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="n">fitted</span><span class="p">,</span> <span class="n">weights</span><span class="p">,</span> <span class="n">rows</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Relative L2 difference at sampled probes, not a global ODF distance.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    reference : array_like</span>
+<span class="sd">        Reference density at probe orientations.</span>
+<span class="sd">    fitted : ndarray</span>
+<span class="sd">        Kernel responses on the same probes.</span>
+<span class="sd">    weights : array_like</span>
+<span class="sd">        Weights assigned to the reduced support.</span>
+<span class="sd">    rows : array_like</span>
+<span class="sd">        Selected support indices.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    float</span>
+<span class="sd">        Relative Euclidean norm of the density discrepancy.</span>
+<span class="sd">    """</span>
+    <span class="n">prediction</span> <span class="o">=</span> <span class="n">fitted</span><span class="p">[</span><span class="n">rows</span><span class="p">]</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">weights</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">prediction</span><span class="o">-</span><span class="n">reference</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">reference</span><span class="p">))</span>
+
+
+<div class="viewcode-block" id="reduce">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.texture.reduce">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">reduce</span><span class="p">(</span><span class="n">odf</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">grains</span><span class="p">:</span> <span class="n">GrainTable</span><span class="p">,</span> <span class="n">weighting</span><span class="o">=</span><span class="s1">'volume'</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s1">'orix'</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Stratify each phase's empirical CDF using actual grain mass intervals.</span>
+
+<span class="sd">    Select among eight seeded candidate draws using density error at up to</span>
+<span class="sd">    sixteen reference orientations. This diagnostic is local to these probes.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    odf : dict</span>
+<span class="sd">        Fitted phase orientation distributions.</span>
+<span class="sd">    grains : GrainTable</span>
+<span class="sd">        Grain identities, phases and volumes for the RVE.</span>
+<span class="sd">    weighting : str, optional</span>
+<span class="sd">        Weight by grain volume or equally by grain.</span>
+<span class="sd">    seed : int, optional</span>
+<span class="sd">        Seed controlling the random sequence.</span>
+<span class="sd">    backend : str or CrystalBackend, optional</span>
+<span class="sd">        Crystallographic service instance or the orix backend name.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    ReducedTexture</span>
+<span class="sd">        Phase-matched orientation support, grain weights and error measures.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">weighting</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'volume'</span><span class="p">,</span> <span class="s1">'grain'</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected weighting='volume' or 'grain'"</span><span class="p">)</span>
+    <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+    <span class="n">service</span> <span class="o">=</span> <span class="n">get_backend</span><span class="p">(</span><span class="n">backend</span><span class="p">)</span>
+    <span class="n">euler</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">grains</span><span class="o">.</span><span class="n">ids</span><span class="p">),</span> <span class="mi">3</span><span class="p">))</span>
+    <span class="n">errors</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">phase</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">grains</span><span class="o">.</span><span class="n">phase_ids</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">phase</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">odf</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'No fitted texture for phase </span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="n">model</span> <span class="o">=</span> <span class="n">odf</span><span class="p">[</span><span class="n">phase</span><span class="p">]</span>
+        <span class="n">ids</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">grains</span><span class="o">.</span><span class="n">phase_ids</span> <span class="o">==</span> <span class="n">phase</span><span class="p">)</span>
+        <span class="n">ids</span> <span class="o">=</span> <span class="n">ids</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">grains</span><span class="o">.</span><span class="n">ids</span><span class="p">[</span><span class="n">ids</span><span class="p">])]</span>
+        <span class="n">mass</span> <span class="o">=</span> <span class="n">grains</span><span class="o">.</span><span class="n">volumes</span><span class="p">[</span><span class="n">ids</span><span class="p">]</span> <span class="k">if</span> <span class="n">weighting</span> <span class="o">==</span> <span class="s1">'volume'</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">))</span>
+        <span class="n">mass</span> <span class="o">=</span> <span class="n">mass</span><span class="o">/</span><span class="n">mass</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+        <span class="n">cdf</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">weights</span><span class="p">)</span>
+        <span class="n">cdf</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.</span>
+        <span class="n">proposals</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">8</span><span class="p">):</span>
+            <span class="n">order</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">permutation</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">))</span>
+            <span class="n">u</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">mass</span><span class="p">[</span><span class="n">order</span><span class="p">])</span> <span class="o">-</span> <span class="n">mass</span><span class="p">[</span><span class="n">order</span><span class="p">]</span><span class="o">*</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">))</span>
+            <span class="n">chosen</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">),</span> <span class="nb">int</span><span class="p">)</span>
+            <span class="n">chosen</span><span class="p">[</span><span class="n">order</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">cdf</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">1.</span><span class="p">))</span>
+            <span class="n">proposals</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">chosen</span><span class="p">)</span>
+        <span class="n">q</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">quaternions</span>
+        <span class="n">probes</span> <span class="o">=</span> <span class="n">q</span><span class="p">[</span><span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">q</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="nb">min</span><span class="p">(</span><span class="mi">16</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">q</span><span class="p">)),</span> <span class="n">p</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">weights</span><span class="p">)]</span>
+        <span class="n">reference</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">probes</span><span class="p">)</span>
+        <span class="c1"># Reuse the symmetric kernel matrix across trials, including repeats.</span>
+        <span class="n">samples</span><span class="p">,</span> <span class="n">inverse</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">proposals</span><span class="p">)</span><span class="o">.</span><span class="n">ravel</span><span class="p">(),</span> <span class="n">return_inverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">fitted</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">_kernel</span><span class="p">(</span><span class="n">probes</span><span class="p">,</span> <span class="n">q</span><span class="p">[</span><span class="n">samples</span><span class="p">])</span><span class="o">.</span><span class="n">T</span>
+        <span class="n">scores</span> <span class="o">=</span> <span class="p">[</span><span class="n">_probe_error</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="n">fitted</span><span class="p">,</span> <span class="n">mass</span><span class="p">,</span> <span class="n">rows</span><span class="p">)</span>
+                  <span class="k">for</span> <span class="n">rows</span> <span class="ow">in</span> <span class="n">inverse</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">proposals</span><span class="p">),</span> <span class="o">-</span><span class="mi">1</span><span class="p">)]</span>
+        <span class="n">winner</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">scores</span><span class="p">))</span>
+        <span class="n">euler</span><span class="p">[</span><span class="n">ids</span><span class="p">]</span> <span class="o">=</span> <span class="n">service</span><span class="o">.</span><span class="n">to_euler</span><span class="p">(</span><span class="n">q</span><span class="p">[</span><span class="n">proposals</span><span class="p">[</span><span class="n">winner</span><span class="p">]])</span>
+        <span class="n">errors</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">phase</span><span class="p">)]</span> <span class="o">=</span> <span class="n">scores</span><span class="p">[</span><span class="n">winner</span><span class="p">]</span>
+    <span class="n">assignment</span> <span class="o">=</span> <span class="n">OrientationAssignment</span><span class="p">(</span><span class="n">grains</span><span class="o">.</span><span class="n">ids</span><span class="p">,</span> <span class="n">grains</span><span class="o">.</span><span class="n">phase_ids</span><span class="p">,</span> <span class="n">euler</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">ReducedTexture</span><span class="p">(</span><span class="n">assignment</span><span class="p">,</span> <span class="n">grains</span><span class="o">.</span><span class="n">volumes</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="n">weighting</span><span class="p">,</span> <span class="n">errors</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="assign">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.texture.assign">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">assign</span><span class="p">(</span><span class="n">reduced</span><span class="p">:</span> <span class="n">ReducedTexture</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">grains</span><span class="p">:</span> <span class="n">GrainTable</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Randomize only equal-mass, same-phase slots to preserve the achieved fit.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    reduced : ReducedTexture</span>
+<span class="sd">        Reduced orientations and their phase membership.</span>
+<span class="sd">    grains : GrainTable</span>
+<span class="sd">        Grain identities, phases and volumes for the RVE.</span>
+<span class="sd">    seed : int, optional</span>
+<span class="sd">        Seed controlling the random sequence.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    OrientationAssignment</span>
+<span class="sd">        Euler triplets aligned to the destination grain and phase IDs.</span>
+<span class="sd">    """</span>
+    <span class="n">source</span> <span class="o">=</span> <span class="n">reduced</span><span class="o">.</span><span class="n">assignment</span>
+    <span class="n">angles</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">aligned</span><span class="p">(</span><span class="n">grains</span><span class="p">)</span>
+    <span class="n">groups</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="n">reduced</span><span class="o">.</span><span class="n">weighting</span> <span class="o">==</span> <span class="s1">'volume'</span><span class="p">:</span>
+        <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">grains</span><span class="o">.</span><span class="n">ids</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">reduced</span><span class="o">.</span><span class="n">volumes</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">ids</span><span class="p">)],</span> <span class="n">grains</span><span class="o">.</span><span class="n">volumes</span><span class="p">[</span><span class="n">order</span><span class="p">]):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Grain volumes changed since texture reduction'</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">grains</span><span class="o">.</span><span class="n">ids</span><span class="p">):</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="n">grains</span><span class="o">.</span><span class="n">phase_ids</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">grains</span><span class="o">.</span><span class="n">volumes</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">if</span> <span class="n">reduced</span><span class="o">.</span><span class="n">weighting</span> <span class="o">==</span> <span class="s1">'volume'</span> <span class="k">else</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="n">groups</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+    <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">indices</span> <span class="ow">in</span> <span class="n">groups</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+        <span class="n">angles</span><span class="p">[</span><span class="n">indices</span><span class="p">]</span> <span class="o">=</span> <span class="n">angles</span><span class="p">[</span><span class="n">rng</span><span class="o">.</span><span class="n">permutation</span><span class="p">(</span><span class="n">indices</span><span class="p">)]</span>
+    <span class="k">return</span> <span class="n">OrientationAssignment</span><span class="p">(</span><span class="n">grains</span><span class="o">.</span><span class="n">ids</span><span class="p">,</span> <span class="n">grains</span><span class="o">.</span><span class="n">phase_ids</span><span class="p">,</span> <span class="n">angles</span><span class="p">,</span> <span class="n">source</span><span class="o">.</span><span class="n">unit</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="ipf_colors">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.texture.ipf_colors">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">ipf_colors</span><span class="p">(</span><span class="n">assignment</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">symmetries</span><span class="p">,</span> <span class="n">direction</span><span class="o">=</span><span class="p">(</span><span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">1.</span><span class="p">),</span> <span class="n">backend</span><span class="o">=</span><span class="s1">'orix'</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""RGB per assignment row for a common specimen direction and phase groups.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    assignment : OrientationAssignment</span>
+<span class="sd">        Grain rotations and phase identifiers.</span>
+<span class="sd">    symmetries : dict</span>
+<span class="sd">        Point group name for each phase.</span>
+<span class="sd">    direction : array_like, optional</span>
+<span class="sd">        Nonzero specimen direction for inverse pole figure colouring.</span>
+<span class="sd">    backend : str or CrystalBackend, optional</span>
+<span class="sd">        Crystallographic service instance or the orix backend name.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    ndarray</span>
+<span class="sd">        RGB triplets in assignment order.</span>
+<span class="sd">    """</span>
+    <span class="n">service</span> <span class="o">=</span> <span class="n">get_backend</span><span class="p">(</span><span class="n">backend</span><span class="p">)</span>
+    <span class="n">colors</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">assignment</span><span class="o">.</span><span class="n">euler</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">phase</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">assignment</span><span class="o">.</span><span class="n">phase_ids</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">phase</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">symmetries</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Missing symmetry for phase </span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="n">mask</span> <span class="o">=</span> <span class="n">assignment</span><span class="o">.</span><span class="n">phase_ids</span> <span class="o">==</span> <span class="n">phase</span>
+        <span class="n">q</span> <span class="o">=</span> <span class="n">service</span><span class="o">.</span><span class="n">from_euler</span><span class="p">(</span><span class="n">assignment</span><span class="o">.</span><span class="n">euler</span><span class="p">[</span><span class="n">mask</span><span class="p">],</span> <span class="n">unit</span><span class="o">=</span><span class="n">assignment</span><span class="o">.</span><span class="n">unit</span><span class="p">)</span>
+        <span class="n">colors</span><span class="p">[</span><span class="n">mask</span><span class="p">]</span> <span class="o">=</span> <span class="n">service</span><span class="o">.</span><span class="n">ipf_colors</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">symmetries</span><span class="p">[</span><span class="n">phase</span><span class="p">],</span> <span class="n">direction</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">colors</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright This work is published under a CC BY-NC-SA 4.0 license.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

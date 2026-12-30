@@ -1,0 +1,362 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>kanapy.tet.gb_abaqus &mdash; kanapy 7.0.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/kanapy.css?v=bc4f10d8" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            kanapy
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../readme.html">Getting started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../applications.html">Applications</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../usage.html">Usage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../method.html">Methods and model assumptions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../kanapy.html">Code reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../contributing.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../authors.html">Authors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../history.html">History</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../outdated/index.html">Outdated</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">kanapy</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+          <li class="breadcrumb-item"><a href="../tet.html">kanapy.tet</a></li>
+      <li class="breadcrumb-item active">kanapy.tet.gb_abaqus</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for kanapy.tet.gb_abaqus</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Small-strain Abaqus/Standard decks for conforming linear tetrahedra."""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">TetRVE</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_periodic_pairs</span><span class="p">(</span><span class="n">mesh</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Check that the node map gives direct, nonzero lattice translations.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    mesh : VoronoiSurfaceMesh</span>
+<span class="sd">        Triangulated grain boundaries and junction topology.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    tuple</span>
+<span class="sd">        Copy indices, master node indices and integer cell translations.</span>
+<span class="sd">    """</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">surface</span><span class="o">.</span><span class="n">points</span>
+    <span class="n">master</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">periodic</span><span class="o">.</span><span class="n">master</span><span class="p">)</span>
+    <span class="n">shifts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">periodic</span><span class="o">.</span><span class="n">shifts</span><span class="p">)</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">master</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">),)</span> <span class="ow">or</span> <span class="n">master</span><span class="o">.</span><span class="n">dtype</span><span class="o">.</span><span class="n">kind</span> <span class="ow">not</span> <span class="ow">in</span> <span class="s1">'iu'</span>
+            <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">master</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">master</span> <span class="o">&gt;=</span> <span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">))</span>
+            <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">master</span><span class="p">[</span><span class="n">master</span><span class="p">],</span> <span class="n">master</span><span class="p">)</span>
+            <span class="ow">or</span> <span class="n">shifts</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">x</span><span class="o">.</span><span class="n">shape</span> <span class="ow">or</span> <span class="n">shifts</span><span class="o">.</span><span class="n">dtype</span><span class="o">.</span><span class="n">kind</span> <span class="ow">not</span> <span class="ow">in</span> <span class="s1">'iu'</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Invalid periodic node map'</span><span class="p">)</span>
+    <span class="n">copies</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">master</span> <span class="o">!=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)))</span>
+    <span class="k">if</span> <span class="p">(</span><span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">copies</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">shifts</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)))</span>
+            <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">master</span><span class="p">[</span><span class="n">mesh</span><span class="o">.</span><span class="n">surface</span><span class="o">.</span><span class="n">triangles</span><span class="p">],</span>
+                                  <span class="n">master</span><span class="p">[</span><span class="n">mesh</span><span class="o">.</span><span class="n">periodic</span><span class="o">.</span><span class="n">opposite</span><span class="p">[:,</span> <span class="p">::</span><span class="o">-</span><span class="mi">1</span><span class="p">]])</span>
+            <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">matrix_rank</span><span class="p">(</span><span class="n">shifts</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">))</span> <span class="o">!=</span> <span class="mi">3</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected consistent periodic translations spanning three axes'</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">copies</span><span class="p">,</span> <span class="n">master</span><span class="p">,</span> <span class="n">shifts</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_write_equations</span><span class="p">(</span><span class="n">stream</span><span class="p">,</span> <span class="n">pairs</span><span class="p">,</span> <span class="n">controls</span><span class="p">):</span>
+    <span class="c1"># Abaqus/Standard eliminates the first DOF. No copy may appear on the</span>
+    <span class="c1"># right hand side of another equation, even where several seams meet.</span>
+<span class="w">    </span><span class="sd">"""Write displacement coupling equations for periodic node copies.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    stream : object</span>
+<span class="sd">        Open text stream for the Abaqus deck.</span>
+<span class="sd">    pairs : tuple</span>
+<span class="sd">        Copy indices, master mapping and lattice shifts.</span>
+<span class="sd">    controls : array_like</span>
+<span class="sd">        Abaqus control node numbers for the three cell translations.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    None</span>
+<span class="sd">        Writes periodic coupling equations to the supplied stream.</span>
+<span class="sd">    """</span>
+    <span class="n">copies</span><span class="p">,</span> <span class="n">master</span><span class="p">,</span> <span class="n">shifts</span> <span class="o">=</span> <span class="n">pairs</span>
+    <span class="k">for</span> <span class="n">copy</span> <span class="ow">in</span> <span class="n">copies</span><span class="p">:</span>
+        <span class="n">jump</span> <span class="o">=</span> <span class="p">[(</span><span class="n">node</span><span class="p">,</span> <span class="o">-</span><span class="nb">int</span><span class="p">(</span><span class="n">n</span><span class="p">))</span> <span class="k">for</span> <span class="n">node</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">controls</span><span class="p">,</span> <span class="n">shifts</span><span class="p">[</span><span class="n">copy</span><span class="p">])</span> <span class="k">if</span> <span class="n">n</span><span class="p">]</span>
+        <span class="n">terms</span> <span class="o">=</span> <span class="p">[(</span><span class="n">copy</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="n">master</span><span class="p">[</span><span class="n">copy</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span> <span class="o">*</span><span class="n">jump</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">dof</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">):</span>
+            <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s1">'*Equation</span><span class="se">\n</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">terms</span><span class="p">)</span><span class="si">}</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">terms</span><span class="p">),</span> <span class="mi">4</span><span class="p">):</span>
+                <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">node</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">dof</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">coeff</span><span class="si">}</span><span class="s1">.'</span>
+                                       <span class="k">for</span> <span class="n">node</span><span class="p">,</span> <span class="n">coeff</span> <span class="ow">in</span> <span class="n">terms</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="mi">4</span><span class="p">])</span> <span class="o">+</span> <span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="write_abaqus">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.tet.write_abaqus">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">write_abaqus</span><span class="p">(</span><span class="n">mesh</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">anchors</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">macro_gradient</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                 <span class="n">young</span><span class="o">=</span><span class="mf">210000.</span><span class="p">,</span> <span class="n">poisson</span><span class="o">=</span><span class="mf">.3</span><span class="p">,</span> <span class="n">ialloy</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">props_file</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">nsdv</span><span class="o">=</span><span class="mi">360</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Write a C3D4 Abaqus/Standard .inp file and return its Path.</span>
+
+<span class="sd">    Pass a TetRVE to preserve its tetrahedra and any grain orientations.</span>
+<span class="sd">    Supply result.anchors only for a morphed surface mesh. Coordinates</span>
+<span class="sd">    retain input units.</span>
+<span class="sd">    The homogeneous isotropic material is an example, with Young's modulus</span>
+<span class="sd">    specified in the desired stress units. GRAIN&lt;id&gt;_SET labels each grain.</span>
+
+<span class="sd">    The static step prescribes a 3x3 displacement gradient H (default Hxx</span>
+<span class="sd">    of 0.001 with all other entries zero, i.e. constrained transverse strain).</span>
+<span class="sd">    For periodic meshes the three control nodes JUMP_X, JUMP_Y, JUMP_Z carry</span>
+<span class="sd">    the columns of H times the respective periods. Each translated copy has</span>
+<span class="sd">    u_copy - u_master = H @ (x_copy - x_master). Fixing one independent node</span>
+<span class="sd">    removes the remaining translation. For a nonperiodic mesh the step applies</span>
+<span class="sd">    u = H @ x directly to the outer surface instead.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    mesh : TetRVE or VoronoiSurfaceMesh</span>
+<span class="sd">        Native tetrahedra or a grain surface to fill with star tetrahedra.</span>
+<span class="sd">    path : str or pathlib.Path</span>
+<span class="sd">        Destination file path.</span>
+<span class="sd">    anchors : ndarray, optional</span>
+<span class="sd">        Interior star points in grain order.</span>
+<span class="sd">    macro_gradient : array_like, optional</span>
+<span class="sd">        Prescribed three by three macroscopic displacement gradient.</span>
+<span class="sd">    young : float, optional</span>
+<span class="sd">        Young's modulus in the chosen stress units.</span>
+<span class="sd">    poisson : float, optional</span>
+<span class="sd">        Poisson ratio of the reference material.</span>
+<span class="sd">    ialloy : int, optional</span>
+<span class="sd">        ICAMS CP-UMAT alloy selector for an oriented single-phase TetRVE</span>
+<span class="sd">        (4 for austenite). Replaces the isotropic material. Grain Bunge</span>
+<span class="sd">        angles are passed in radians as UMAT constants in the specimen frame.</span>
+<span class="sd">    props_file : path-like, optional</span>
+<span class="sd">        Numeric comma-separated CP-UMAT properties to embed after the</span>
+<span class="sd">        eight-value header. Omit for the four-constant built-in alloy form.</span>
+<span class="sd">    nsdv : int, optional</span>
+<span class="sd">        Number of state variables allocated per integration point for CP-UMAT.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Path</span>
+<span class="sd">        Written Abaqus input deck.</span>
+<span class="sd">    """</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">!=</span> <span class="s1">'.inp'</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Specify a .inp output file'</span><span class="p">)</span>
+    <span class="n">H</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">([</span><span class="mf">.001</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">])</span> <span class="k">if</span> <span class="n">macro_gradient</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">macro_gradient</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">H</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">H</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'macro_gradient must be a finite 3x3 displacement gradient'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">young</span><span class="p">)</span> <span class="ow">or</span> <span class="n">young</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="ow">not</span> <span class="o">-</span><span class="mi">1</span> <span class="o">&lt;</span> <span class="n">poisson</span> <span class="o">&lt;</span> <span class="mf">.5</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected young &gt; 0 and -1 &lt; poisson &lt; 0.5'</span><span class="p">)</span>
+    <span class="n">axes</span> <span class="o">=</span> <span class="n">cp_angles</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">props_file</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">ialloy</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'props_file requires ialloy'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">ialloy</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">mesh</span><span class="p">,</span> <span class="n">TetRVE</span><span class="p">)</span> <span class="ow">or</span> <span class="n">mesh</span><span class="o">.</span><span class="n">orientations</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'CP-UMAT requires a TetRVE with orientations'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">phases</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'A single alloy requires a single-phase TetRVE'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">ialloy</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">int</span> <span class="ow">or</span> <span class="n">ialloy</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="nb">type</span><span class="p">(</span><span class="n">nsdv</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">int</span> <span class="ow">or</span> <span class="n">nsdv</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected nonnegative integer ialloy and positive integer nsdv'</span><span class="p">)</span>
+        <span class="n">properties</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">if</span> <span class="n">props_file</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">Path</span><span class="p">(</span><span class="n">props_file</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s1">'utf-8-sig'</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">():</span>
+                <span class="n">line</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+                <span class="k">if</span> <span class="n">line</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'**'</span><span class="p">):</span>
+                    <span class="n">properties</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'D'</span><span class="p">,</span> <span class="s1">'E'</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'d'</span><span class="p">,</span> <span class="s1">'e'</span><span class="p">))</span>
+                                      <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">line</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s1">','</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">','</span><span class="p">))</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">properties</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">properties</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected finite numeric CP-UMAT properties'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">mesh</span><span class="p">,</span> <span class="n">TetRVE</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">anchors</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'TetRVE already has volume connectivity, omit anchors'</span><span class="p">)</span>
+        <span class="n">points</span><span class="p">,</span> <span class="n">tets</span><span class="p">,</span> <span class="n">labels</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">points</span><span class="p">,</span> <span class="n">mesh</span><span class="o">.</span><span class="n">tets</span><span class="p">,</span> <span class="n">mesh</span><span class="o">.</span><span class="n">grain_ids</span>
+        <span class="n">periodic</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">domain</span><span class="o">.</span><span class="n">periodic</span>
+        <span class="n">box_size</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">domain</span><span class="o">.</span><span class="n">size</span>
+        <span class="k">if</span> <span class="n">mesh</span><span class="o">.</span><span class="n">orientations</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.spatial.transform</span><span class="w"> </span><span class="kn">import</span> <span class="n">Rotation</span>
+            <span class="n">table</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">grain_table</span><span class="p">()</span>
+            <span class="n">angles</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">orientations</span><span class="o">.</span><span class="n">aligned</span><span class="p">(</span><span class="n">table</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">mesh</span><span class="o">.</span><span class="n">orientations</span><span class="o">.</span><span class="n">unit</span> <span class="o">==</span> <span class="s1">'deg'</span><span class="p">:</span>
+                <span class="n">angles</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">deg2rad</span><span class="p">(</span><span class="n">angles</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">ialloy</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="c1"># The UMAT applies the rotation internally, so omit *Orientation.</span>
+                <span class="n">cp_angles</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">ids</span><span class="p">,</span> <span class="n">angles</span><span class="p">))</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">rotations</span> <span class="o">=</span> <span class="n">Rotation</span><span class="o">.</span><span class="n">from_euler</span><span class="p">(</span><span class="s1">'ZXZ'</span><span class="p">,</span> <span class="n">angles</span><span class="p">)</span>
+                <span class="n">axes</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">ids</span><span class="p">,</span> <span class="n">rotations</span><span class="o">.</span><span class="n">as_matrix</span><span class="p">()</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">)))</span>
+        <span class="k">if</span> <span class="n">periodic</span><span class="p">:</span>
+            <span class="n">mesh</span><span class="o">.</span><span class="n">contacts</span><span class="p">()</span>
+            <span class="n">copies</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">master</span> <span class="o">!=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">points</span><span class="p">)))</span>
+            <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">matrix_rank</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">shifts</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">))</span> <span class="o">!=</span> <span class="mi">3</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected periodic translations spanning three axes'</span><span class="p">)</span>
+            <span class="n">pairs</span> <span class="o">=</span> <span class="n">copies</span><span class="p">,</span> <span class="n">mesh</span><span class="o">.</span><span class="n">master</span><span class="p">,</span> <span class="n">mesh</span><span class="o">.</span><span class="n">shifts</span>
+            <span class="n">pin</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">master</span> <span class="o">==</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">points</span><span class="p">)))[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">triangles</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">_faces</span><span class="p">()</span>
+            <span class="n">_</span><span class="p">,</span> <span class="n">first</span><span class="p">,</span> <span class="n">counts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">triangles</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                                         <span class="n">return_index</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">return_counts</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">outer</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">triangles</span><span class="p">[</span><span class="n">first</span><span class="p">[</span><span class="n">counts</span> <span class="o">==</span> <span class="mi">1</span><span class="p">]])</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.gb_morphing</span><span class="w"> </span><span class="kn">import</span> <span class="n">star_tets</span>
+        <span class="n">periodic</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">periodic</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="n">box_size</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">box_size</span>
+        <span class="k">if</span> <span class="n">periodic</span><span class="p">:</span>
+            <span class="n">pairs</span> <span class="o">=</span> <span class="n">_periodic_pairs</span><span class="p">(</span><span class="n">mesh</span><span class="p">)</span>
+            <span class="n">pin</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">surface</span><span class="o">.</span><span class="n">points</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">surface</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">surface</span>
+            <span class="n">outer</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">surface</span><span class="o">.</span><span class="n">triangles</span><span class="p">[</span><span class="n">surface</span><span class="o">.</span><span class="n">boundary_ids</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">])</span>
+        <span class="n">points</span><span class="p">,</span> <span class="n">tets</span><span class="p">,</span> <span class="n">labels</span> <span class="o">=</span> <span class="n">star_tets</span><span class="p">(</span><span class="n">mesh</span><span class="p">,</span> <span class="n">anchors</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">periodic</span><span class="p">:</span>
+        <span class="n">controls</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">points</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+        <span class="n">prescribed</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">box_size</span><span class="p">)</span> <span class="o">@</span> <span class="n">H</span><span class="o">.</span><span class="n">T</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">controls</span> <span class="o">=</span> <span class="n">outer</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="n">prescribed</span> <span class="o">=</span> <span class="n">points</span><span class="p">[</span><span class="n">outer</span><span class="p">]</span> <span class="o">@</span> <span class="n">H</span><span class="o">.</span><span class="n">T</span>
+
+    <span class="k">with</span> <span class="n">path</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s1">'w'</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s1">'ascii'</span><span class="p">)</span> <span class="k">as</span> <span class="n">stream</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">cp_angles</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s1">'*Heading</span><span class="se">\n</span><span class="s1">Kanapy ICAMS CP-UMAT alloy </span><span class="si">{</span><span class="n">ialloy</span><span class="si">}</span><span class="s1"> - coordinates in mesh units</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'*Heading</span><span class="se">\n</span><span class="s1">Kanapy GB morphing - small-strain elastic example</span><span class="se">\n</span><span class="s1">'</span>
+                         <span class="s1">'** Coordinates in mesh units. Example material for all grains.</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+        <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'*Node, nset=PHYSICAL</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">node</span><span class="p">,</span> <span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">node</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">x</span><span class="si">:</span><span class="s1">.17G</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">y</span><span class="si">:</span><span class="s1">.17G</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">z</span><span class="si">:</span><span class="s1">.17G</span><span class="si">}</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">periodic</span><span class="p">:</span>
+            <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'*Nset, nset=PIN</span><span class="se">\n</span><span class="s1">'</span>
+                         <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">pin</span><span class="si">}</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">axis</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">xyz</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="s1">'XYZ'</span><span class="p">,</span> <span class="n">controls</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">box_size</span><span class="p">)):</span>
+                <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s1">'*Node, nset=JUMP_</span><span class="si">{</span><span class="n">axis</span><span class="si">}</span><span class="se">\n</span><span class="si">{</span><span class="n">node</span><span class="si">}</span><span class="s1">, '</span>
+                             <span class="o">+</span> <span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s1">.17G</span><span class="si">}</span><span class="s1">'</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">xyz</span><span class="p">)</span> <span class="o">+</span> <span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+        <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'*Element, type=C3D4, elset=RVE</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">element</span><span class="p">,</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">d</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">tets</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">element</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">a</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">b</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">d</span><span class="si">}</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+        <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s1">'stable'</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">order</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">labels</span><span class="p">[</span><span class="n">order</span><span class="p">]))</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s1">'*Elset, elset=GRAIN</span><span class="si">{</span><span class="n">labels</span><span class="p">[</span><span class="n">group</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span><span class="si">}</span><span class="s1">_SET</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">group</span><span class="p">),</span> <span class="mi">16</span><span class="p">):</span>
+                <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">group</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="mi">16</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span> <span class="o">+</span> <span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">axes</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">grain</span><span class="p">,</span> <span class="n">basis</span> <span class="ow">in</span> <span class="n">axes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s1">'*Orientation, name=ORI_</span><span class="si">{</span><span class="n">grain</span><span class="si">}</span><span class="s1">, system=RECTANGULAR</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+                <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s1">.16G</span><span class="si">}</span><span class="s1">'</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">basis</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">ravel</span><span class="p">())</span> <span class="o">+</span> <span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">cp_angles</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">grain</span><span class="p">,</span> <span class="n">angles</span> <span class="ow">in</span> <span class="n">cp_angles</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">constants</span> <span class="o">=</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">ialloy</span><span class="p">),</span> <span class="o">*</span><span class="n">angles</span><span class="p">]</span>
+                <span class="k">if</span> <span class="n">properties</span><span class="p">:</span>
+                    <span class="n">constants</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="o">*</span><span class="n">properties</span><span class="p">])</span>
+                <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s1">'*Material, name=GRAIN</span><span class="si">{</span><span class="n">grain</span><span class="si">}</span><span class="s1">_MAT</span><span class="se">\n</span><span class="s1">*Depvar</span><span class="se">\n</span><span class="si">{</span><span class="n">nsdv</span><span class="si">}</span><span class="se">\n</span><span class="s1">'</span>
+                             <span class="sa">f</span><span class="s1">'*User Material, constants=</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">constants</span><span class="p">)</span><span class="si">}</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">constants</span><span class="p">),</span> <span class="mi">8</span><span class="p">):</span>
+                    <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s1">.16G</span><span class="si">}</span><span class="s1">'</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">constants</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="mi">8</span><span class="p">])</span> <span class="o">+</span> <span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">grain</span> <span class="ow">in</span> <span class="n">cp_angles</span><span class="p">:</span>
+                <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s1">'*Solid Section, elset=GRAIN</span><span class="si">{</span><span class="n">grain</span><span class="si">}</span><span class="s1">_SET, material=GRAIN</span><span class="si">{</span><span class="n">grain</span><span class="si">}</span><span class="s1">_MAT</span><span class="se">\n</span><span class="s1">,</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'*Material, name=EXAMPLE</span><span class="se">\n</span><span class="s1">*Elastic</span><span class="se">\n</span><span class="s1">'</span>
+                         <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">young</span><span class="si">:</span><span class="s1">.15G</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">poisson</span><span class="si">:</span><span class="s1">.15G</span><span class="si">}</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">axes</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">cp_angles</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'*Solid Section, elset=RVE, material=EXAMPLE</span><span class="se">\n</span><span class="s1">,</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">axes</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">grain</span> <span class="ow">in</span> <span class="n">axes</span><span class="p">:</span>
+                <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s1">'*Solid Section, elset=GRAIN</span><span class="si">{</span><span class="n">grain</span><span class="si">}</span><span class="s1">_SET, material=EXAMPLE, '</span>
+                             <span class="sa">f</span><span class="s1">'orientation=ORI_</span><span class="si">{</span><span class="n">grain</span><span class="si">}</span><span class="se">\n</span><span class="s1">,</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">periodic</span><span class="p">:</span>
+            <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'** u(copy) - u(master) = sum(n_j * u(JUMP_j))</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+            <span class="n">_write_equations</span><span class="p">(</span><span class="n">stream</span><span class="p">,</span> <span class="n">pairs</span><span class="p">,</span> <span class="n">controls</span><span class="p">)</span>
+        <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'*Step, name=MACRO, nlgeom=NO</span><span class="se">\n</span><span class="s1">*Static</span><span class="se">\n</span><span class="s1">1., 1.</span><span class="se">\n</span><span class="s1">*Boundary</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">periodic</span><span class="p">:</span>
+            <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'PIN, 1, 3, 0.</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">node</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">controls</span><span class="p">,</span> <span class="n">prescribed</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">dof</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+                <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">node</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">dof</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">dof</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">value</span><span class="si">:</span><span class="s1">.17G</span><span class="si">}</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+        <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'*Output, field</span><span class="se">\n</span><span class="s1">*Node Output</span><span class="se">\n</span><span class="s1">U, RF</span><span class="se">\n</span><span class="s1">'</span>
+                     <span class="s1">'*Element Output</span><span class="se">\n</span><span class="s1">S, E</span><span class="se">\n</span><span class="s1">*End Step</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">path</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright This work is published under a CC BY-NC-SA 4.0 license.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

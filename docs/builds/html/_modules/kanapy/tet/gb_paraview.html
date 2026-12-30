@@ -1,0 +1,232 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>kanapy.tet.gb_paraview &mdash; kanapy 7.0.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/kanapy.css?v=bc4f10d8" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            kanapy
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../readme.html">Getting started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../applications.html">Applications</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../usage.html">Usage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../method.html">Methods and model assumptions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../kanapy.html">Code reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../contributing.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../authors.html">Authors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../history.html">History</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../outdated/index.html">Outdated</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">kanapy</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+          <li class="breadcrumb-item"><a href="../tet.html">kanapy.tet</a></li>
+      <li class="breadcrumb-item active">kanapy.tet.gb_paraview</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for kanapy.tet.gb_paraview</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Portable ASCII VTK XML output for ParaView, using NumPy only."""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">combinations</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.gb_morphing</span><span class="w"> </span><span class="kn">import</span> <span class="n">star_tets</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.grain_moments</span><span class="w"> </span><span class="kn">import</span> <span class="n">grain_moments</span>
+
+
+<div class="viewcode-block" id="write_vtu">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.tet.gb_paraview.write_vtu">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">write_vtu</span><span class="p">(</span><span class="n">mesh</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">anchors</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">surface</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Export a morphed partition as an unstructured grid.</span>
+
+<span class="sd">    Pass result.anchors for volume output. Use ParaView's Slice filter on</span>
+<span class="sd">    that grid to inspect interior grain IDs. With surface=True, export every</span>
+<span class="sd">    interface once, including exterior triangles. Threshold BoundaryID at</span>
+<span class="sd">    zero to hide the exterior. GrainID and NeighborID follow face winding.</span>
+<span class="sd">    Exterior NeighborID repeats GrainID. Coordinates retain the input units.</span>
+<span class="sd">    Periodic output includes both translated skin partners (DisplaySkin),</span>
+<span class="sd">    zero-based MasterNodeID and the integer ImageShift from that node.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    mesh : VoronoiSurfaceMesh</span>
+<span class="sd">        Triangulated grain boundaries and junction topology.</span>
+<span class="sd">    path : str or pathlib.Path</span>
+<span class="sd">        Destination file path.</span>
+<span class="sd">    anchors : ndarray, optional</span>
+<span class="sd">        Interior star points in grain order.</span>
+<span class="sd">    surface : bool, optional</span>
+<span class="sd">        Export boundary triangles instead of volume tetrahedra.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Path</span>
+<span class="sd">        Written ParaView unstructured grid.</span>
+<span class="sd">    """</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">!=</span> <span class="s1">'.vtu'</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Specify a .vtu output file'</span><span class="p">)</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">surface</span>
+    <span class="n">images</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">mesh</span><span class="p">,</span> <span class="s1">'periodic'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">surface</span> <span class="ow">and</span> <span class="n">images</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.gb_periodic</span><span class="w"> </span><span class="kn">import</span> <span class="n">display_faces</span>
+        <span class="n">cells</span><span class="p">,</span> <span class="n">pairs</span><span class="p">,</span> <span class="n">sources</span><span class="p">,</span> <span class="n">skin</span> <span class="o">=</span> <span class="n">display_faces</span><span class="p">(</span><span class="n">mesh</span><span class="p">)</span>
+        <span class="n">points</span><span class="p">,</span> <span class="n">kind</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">points</span><span class="p">,</span> <span class="mi">5</span>
+        <span class="n">labels</span> <span class="o">=</span> <span class="n">pairs</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span>
+        <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span> <span class="o">=</span> <span class="n">points</span><span class="p">[</span><span class="n">cells</span><span class="p">]</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+        <span class="n">fields</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">NeighborID</span><span class="o">=</span><span class="n">pairs</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">InterfaceID</span><span class="o">=</span><span class="n">sources</span><span class="p">,</span>
+                      <span class="n">DisplaySkin</span><span class="o">=</span><span class="n">skin</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">),</span> <span class="n">BoundaryID</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">cells</span><span class="p">),</span> <span class="nb">int</span><span class="p">),</span>
+                      <span class="n">Area</span><span class="o">=</span><span class="mf">.5</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">cross</span><span class="p">(</span><span class="n">b</span><span class="o">-</span><span class="n">a</span><span class="p">,</span> <span class="n">c</span><span class="o">-</span><span class="n">a</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+    <span class="k">elif</span> <span class="n">surface</span><span class="p">:</span>
+        <span class="n">points</span><span class="p">,</span> <span class="n">cells</span><span class="p">,</span> <span class="n">kind</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">points</span><span class="p">,</span> <span class="n">s</span><span class="o">.</span><span class="n">triangles</span><span class="p">,</span> <span class="mi">5</span>
+        <span class="n">labels</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">a</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">s</span><span class="o">.</span><span class="n">face_grains</span><span class="p">])</span>
+        <span class="n">fields</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">NeighborID</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">a</span> <span class="k">if</span> <span class="n">b</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">b</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span><span class="n">b</span> <span class="ow">in</span> <span class="n">s</span><span class="o">.</span><span class="n">face_grains</span><span class="p">]),</span>
+                      <span class="n">BoundaryID</span><span class="o">=</span><span class="n">s</span><span class="o">.</span><span class="n">boundary_ids</span><span class="p">,</span> <span class="n">Area</span><span class="o">=</span><span class="n">s</span><span class="o">.</span><span class="n">areas</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">points</span><span class="p">,</span> <span class="n">cells</span><span class="p">,</span> <span class="n">labels</span> <span class="o">=</span> <span class="n">star_tets</span><span class="p">(</span><span class="n">mesh</span><span class="p">,</span> <span class="n">anchors</span><span class="p">)</span>
+        <span class="n">kind</span> <span class="o">=</span> <span class="mi">10</span>
+        <span class="n">m</span> <span class="o">=</span> <span class="n">grain_moments</span><span class="p">(</span><span class="n">mesh</span><span class="p">)</span>
+        <span class="n">idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">ids</span><span class="p">,</span> <span class="n">labels</span><span class="p">)</span>
+        <span class="n">outer</span> <span class="o">=</span> <span class="p">[</span><span class="n">a</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span><span class="n">b</span> <span class="ow">in</span> <span class="n">s</span><span class="o">.</span><span class="n">face_grains</span> <span class="k">if</span> <span class="n">b</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">]</span>
+        <span class="n">xyz</span> <span class="o">=</span> <span class="n">points</span><span class="p">[</span><span class="n">cells</span><span class="p">]</span>
+        <span class="n">volume</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">det</span><span class="p">(</span><span class="n">xyz</span><span class="p">[:,</span><span class="mi">1</span><span class="p">:]</span><span class="o">-</span><span class="n">xyz</span><span class="p">[:,:</span><span class="mi">1</span><span class="p">])</span><span class="o">/</span><span class="mi">6</span>
+        <span class="n">edges</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(((</span><span class="n">xyz</span><span class="p">[:,</span><span class="n">a</span><span class="p">]</span><span class="o">-</span><span class="n">xyz</span><span class="p">[:,</span><span class="n">b</span><span class="p">])</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span><span class="n">b</span> <span class="ow">in</span> <span class="n">combinations</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">4</span><span class="p">),</span><span class="mi">2</span><span class="p">))</span>
+        <span class="n">fields</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">BoundaryGrain</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">outer</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">),</span>
+                      <span class="n">EquivalentDiameter</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">cbrt</span><span class="p">(</span><span class="mi">6</span><span class="o">*</span><span class="n">m</span><span class="o">.</span><span class="n">volumes</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">),</span>
+                      <span class="n">TetQuality</span><span class="o">=</span><span class="mi">12</span><span class="o">*</span><span class="p">(</span><span class="mi">3</span><span class="o">*</span><span class="n">volume</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mi">2</span><span class="o">/</span><span class="mi">3</span><span class="p">)</span><span class="o">/</span><span class="n">edges</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">path</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s1">'w'</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s1">'ascii'</span><span class="p">)</span> <span class="k">as</span> <span class="n">stream</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">array</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">components</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">            </span><span class="sd">"""Append a data array to the current VTU section.</span>
+
+<span class="sd">            Parameters</span>
+<span class="sd">            ----------</span>
+<span class="sd">            name : str</span>
+<span class="sd">                VTK array name.</span>
+<span class="sd">            values : array_like</span>
+<span class="sd">                Numeric values to serialize.</span>
+<span class="sd">            components : int, optional</span>
+<span class="sd">                Number of components in each tuple.</span>
+<span class="sd">            dtype : str, optional</span>
+<span class="sd">                VTK numeric type name.</span>
+
+<span class="sd">            Returns</span>
+<span class="sd">            -------</span>
+<span class="sd">            None</span>
+<span class="sd">                Writes the array to the open VTK output stream.</span>
+<span class="sd">            """</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+            <span class="n">floating</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">dtype</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s1">'f'</span>
+            <span class="n">dtype</span> <span class="o">=</span> <span class="n">dtype</span> <span class="ow">or</span> <span class="p">(</span><span class="s1">'Float64'</span> <span class="k">if</span> <span class="n">floating</span> <span class="k">else</span> <span class="s1">'Int64'</span><span class="p">)</span>
+            <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s1">'&lt;DataArray type="</span><span class="si">{</span><span class="n">dtype</span><span class="si">}</span><span class="s1">" Name="</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">" '</span>
+                         <span class="sa">f</span><span class="s1">'NumberOfComponents="</span><span class="si">{</span><span class="n">components</span><span class="si">}</span><span class="s1">" format="ascii"&gt;</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">savetxt</span><span class="p">(</span><span class="n">stream</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">fmt</span><span class="o">=</span><span class="s1">'</span><span class="si">%.17g</span><span class="s1">'</span> <span class="k">if</span> <span class="n">floating</span> <span class="k">else</span> <span class="s1">'</span><span class="si">%d</span><span class="s1">'</span><span class="p">)</span>
+            <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'&lt;/DataArray&gt;</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+
+        <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'&lt;?xml version="1.0"?&gt;</span><span class="se">\n</span><span class="s1">'</span>
+                     <span class="s1">'&lt;VTKFile type="UnstructuredGrid" version="0.1" byte_order="LittleEndian"&gt;</span><span class="se">\n</span><span class="s1">'</span>
+                     <span class="s1">'&lt;UnstructuredGrid&gt;</span><span class="se">\n</span><span class="s1">'</span>
+                     <span class="sa">f</span><span class="s1">'&lt;Piece NumberOfPoints="</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">points</span><span class="p">)</span><span class="si">}</span><span class="s1">" NumberOfCells="</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">cells</span><span class="p">)</span><span class="si">}</span><span class="s1">"&gt;</span><span class="se">\n</span><span class="s1">'</span>
+                     <span class="s1">'&lt;Points&gt;</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+        <span class="n">array</span><span class="p">(</span><span class="s1">'Points'</span><span class="p">,</span> <span class="n">points</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+        <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'&lt;/Points&gt;</span><span class="se">\n</span><span class="s1">&lt;Cells&gt;</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+        <span class="n">array</span><span class="p">(</span><span class="s1">'connectivity'</span><span class="p">,</span> <span class="n">cells</span><span class="p">)</span>
+        <span class="n">array</span><span class="p">(</span><span class="s1">'offsets'</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">cells</span><span class="p">)</span><span class="o">+</span><span class="mi">1</span><span class="p">)</span><span class="o">*</span><span class="n">cells</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+        <span class="n">array</span><span class="p">(</span><span class="s1">'types'</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">cells</span><span class="p">),</span> <span class="n">kind</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="s1">'UInt8'</span><span class="p">)</span>
+        <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'&lt;/Cells&gt;</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">images</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">images</span><span class="o">.</span><span class="n">master</span><span class="p">)</span>
+            <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'&lt;PointData&gt;</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+            <span class="n">array</span><span class="p">(</span><span class="s1">'MasterNodeID'</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="n">images</span><span class="o">.</span><span class="n">master</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">points</span><span class="p">))])</span>
+            <span class="n">array</span><span class="p">(</span><span class="s1">'ImageShift'</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">((</span><span class="n">images</span><span class="o">.</span><span class="n">shifts</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">points</span><span class="p">)</span><span class="o">-</span><span class="n">n</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="nb">int</span><span class="p">))),</span> <span class="mi">3</span><span class="p">)</span>
+            <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'&lt;/PointData&gt;</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+        <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'&lt;CellData Scalars="GrainID"&gt;</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+        <span class="n">array</span><span class="p">(</span><span class="s1">'GrainID'</span><span class="p">,</span> <span class="n">labels</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">fields</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">array</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span>
+        <span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'&lt;/CellData&gt;</span><span class="se">\n</span><span class="s1">&lt;/Piece&gt;</span><span class="se">\n</span><span class="s1">&lt;/UnstructuredGrid&gt;</span><span class="se">\n</span><span class="s1">&lt;/VTKFile&gt;</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">path</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright This work is published under a CC BY-NC-SA 4.0 license.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

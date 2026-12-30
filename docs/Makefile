@@ -1,20 +1,22 @@
-# Minimal makefile for Sphinx documentation
-#
+# Build the MyST Markdown manual with Sphinx. From the repository root,
+# install the documentation dependencies with python -m pip install -e ".[docs]".
+PYTHON      ?= python
+SPHINXBUILD ?= $(PYTHON) -m sphinx
+SPHINXOPTS  ?=
+SOURCEDIR   = .
+BUILDDIR    ?= builds
+CHECKDIR    ?= _build
 
-# You can set these variables from the command line.
-SPHINXOPTS    =
-SPHINXBUILD   = python -msphinx
-SPHINXPROJ    = kanapy
-SOURCEDIR     = .
-BUILDDIR      = builds
+.PHONY: help check
 
-# Put it first so that "make" without argument is like "make help".
 help:
 	@$(SPHINXBUILD) -M help "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS) $(O)
+	@echo "  check       build the Markdown manual in $(CHECKDIR)/html with warnings as errors"
 
-.PHONY: help Makefile
+# Validate all sources without replacing the published HTML.
+check:
+	@$(SPHINXBUILD) -M html "$(SOURCEDIR)" "$(CHECKDIR)" -E -W --keep-going $(SPHINXOPTS) $(O)
 
-# Catch-all target: route all unknown targets to Sphinx using the new
-# "make mode" option.  $(O) is meant as a shortcut for $(SPHINXOPTS).
-%: Makefile
+# Keep the standard Sphinx targets, including html, clean and latexpdf.
+%:
 	@$(SPHINXBUILD) -M $@ "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS) $(O)

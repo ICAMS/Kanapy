@@ -33,6 +33,7 @@ share/python-wheels/
 .idea/
 *.egg
 archives/
+examples_local/
 triple_surface.py
 
 # PyInstaller

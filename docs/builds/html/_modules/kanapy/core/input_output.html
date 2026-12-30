@@ -5,14 +5,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>kanapy.core.input_output &mdash; kanapy 6.5.4 documentation</title>
+  <title>kanapy.core.input_output &mdash; kanapy 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/kanapy.css?v=bc4f10d8" />
 
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=8315fef2"></script>
+      <script src="../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
@@ -40,14 +41,15 @@
 </div>
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
               <ul>
-<li class="toctree-l1"><a class="reference internal" href="../../../readme.html">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../readme.html">Getting started</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../applications.html">Applications</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../usage.html">Usage</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../method.html">Modeling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../kanapy.html">Code documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../method.html">Methods and model assumptions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../kanapy.html">Code reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../contributing.html">Contributing</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../authors.html">Authors</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../history.html">History</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../outdated/index.html">Outdated</a></li>
 </ul>
 
         </div>
@@ -80,14 +82,13 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">defaultdict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.units</span><span class="w"> </span><span class="kn">import</span> <span class="n">length_scale_from_um</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.entities</span><span class="w"> </span><span class="kn">import</span> <span class="n">Ellipsoid</span><span class="p">,</span> <span class="n">Cuboid</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.initializations</span><span class="w"> </span><span class="kn">import</span> <span class="n">NodeSets</span><span class="p">,</span> <span class="n">validate_matrix_mapping</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Union</span>
 
 
-<div class="viewcode-block" id="write_dump">
-<a class="viewcode-back" href="../../../kanapy.html#kanapy.core.input_output.write_dump">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">write_dump</span><span class="p">(</span><span class="n">Ellipsoids</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">],</span> <span class="n">sim_box</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Write .dump files into a sub-directory "dump_files" for visualization or reuse in Kanapy</span>
@@ -102,6 +103,7 @@
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    None</span>
+<span class="sd">        Writes a particle dump indexed by the simulation time step under dump_files.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
@@ -133,12 +135,9 @@
         <span class="k">for</span> <span class="n">ell</span> <span class="ow">in</span> <span class="n">Ellipsoids</span><span class="p">:</span>
             <span class="n">qw</span><span class="p">,</span> <span class="n">qx</span><span class="p">,</span> <span class="n">qy</span><span class="p">,</span> <span class="n">qz</span> <span class="o">=</span> <span class="n">ell</span><span class="o">.</span><span class="n">quat</span>
             <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'</span><span class="si">{0}</span><span class="s1"> </span><span class="si">{1}</span><span class="s1"> </span><span class="si">{2}</span><span class="s1"> </span><span class="si">{3}</span><span class="s1"> </span><span class="si">{4}</span><span class="s1"> </span><span class="si">{5}</span><span class="s1"> </span><span class="si">{6}</span><span class="s1"> </span><span class="si">{7}</span><span class="s1"> </span><span class="si">{8}</span><span class="s1"> </span><span class="si">{9}</span><span class="s1"> </span><span class="si">{10}</span><span class="s1"> </span><span class="si">{11}</span><span class="se">\n</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
-                <span class="n">ell</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">ell</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">ell</span><span class="o">.</span><span class="n">y</span><span class="p">,</span> <span class="n">ell</span><span class="o">.</span><span class="n">z</span><span class="p">,</span> <span class="n">ell</span><span class="o">.</span><span class="n">a</span><span class="p">,</span> <span class="n">ell</span><span class="o">.</span><span class="n">b</span><span class="p">,</span> <span class="n">ell</span><span class="o">.</span><span class="n">c</span><span class="p">,</span> <span class="n">qx</span><span class="p">,</span> <span class="n">qy</span><span class="p">,</span> <span class="n">qz</span><span class="p">,</span> <span class="n">qw</span><span class="p">,</span> <span class="n">ell</span><span class="o">.</span><span class="n">phasenum</span><span class="p">))</span></div>
+                <span class="n">ell</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">ell</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">ell</span><span class="o">.</span><span class="n">y</span><span class="p">,</span> <span class="n">ell</span><span class="o">.</span><span class="n">z</span><span class="p">,</span> <span class="n">ell</span><span class="o">.</span><span class="n">a</span><span class="p">,</span> <span class="n">ell</span><span class="o">.</span><span class="n">b</span><span class="p">,</span> <span class="n">ell</span><span class="o">.</span><span class="n">c</span><span class="p">,</span> <span class="n">qx</span><span class="p">,</span> <span class="n">qy</span><span class="p">,</span> <span class="n">qz</span><span class="p">,</span> <span class="n">qw</span><span class="p">,</span> <span class="n">ell</span><span class="o">.</span><span class="n">phasenum</span><span class="p">))</span>
 
 
-
-<div class="viewcode-block" id="read_dump">
-<a class="viewcode-back" href="../../../kanapy.html#kanapy.core.input_output.read_dump">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">read_dump</span><span class="p">(</span><span class="n">file</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">]]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Read a .dump file to extract simulation box and ellipsoid information for voxelization</span>
@@ -227,12 +226,26 @@
 
                 <span class="n">Ellipsoids</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ellipsoid</span><span class="p">)</span>
 
-    <span class="k">return</span> <span class="n">sim_box</span><span class="p">,</span> <span class="n">Ellipsoids</span></div>
-
+    <span class="k">return</span> <span class="n">sim_box</span><span class="p">,</span> <span class="n">Ellipsoids</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_abaqus_phase_options</span><span class="p">(</span><span class="n">props_file</span><span class="p">,</span> <span class="n">crystal_plasticity</span><span class="p">,</span> <span class="n">nphases</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Validate explicit phase options; None retains legacy material selection."""</span>
+<span class="w">    </span><span class="sd">"""Validate explicit phase options; None retains legacy material selection.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    props_file : object</span>
+<span class="sd">        Material property file selection by phase.</span>
+<span class="sd">    crystal_plasticity : object</span>
+<span class="sd">        Crystal plasticity selection by phase.</span>
+<span class="sd">    nphases : int</span>
+<span class="sd">        Number of material phases.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    tuple</span>
+<span class="sd">        Validated file and crystal plasticity selections, or two None values.</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="n">props_file</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">crystal_plasticity</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
         <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="n">nphases</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
@@ -252,8 +265,6 @@
     <span class="k">return</span> <span class="n">files</span><span class="p">,</span> <span class="n">cp</span>
 
 
-<div class="viewcode-block" id="export2abaqus">
-<a class="viewcode-back" href="../../../kanapy.html#kanapy.core.input_output.export2abaqus">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">export2abaqus</span><span class="p">(</span>
     <span class="n">nodes</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
     <span class="n">file</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">]],</span>
@@ -306,6 +317,11 @@
 <span class="sd">    boundary_conditions : dict, optional</span>
 <span class="sd">        Dictionary defining boundary conditions, keys may include type, loading_direction, value, etc.</span>
 
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    None</span>
+<span class="sd">        Writes the Abaqus geometry and associated model definitions to disk.</span>
+
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
 <span class="sd">    If dual_phase is False, a "_mat.inp" file with the same name is expected to define alloy number</span>
@@ -346,6 +362,11 @@
 <span class="sd">        nset : list of int</span>
 <span class="sd">            List of node indices belonging to the node set</span>
 
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        None</span>
+<span class="sd">            Appends the formatted Abaqus records to the open output stream.</span>
+
 <span class="sd">        Notes</span>
 <span class="sd">        -----</span>
 <span class="sd">        Nodes are written in rows of 16 entries. Node indices are incremented by 1</span>
@@ -362,6 +383,11 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">write_grain_sets</span><span class="p">():</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Write element sets for grains and assign materials in an ABAQUS input file</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        None</span>
+<span class="sd">            Appends the formatted Abaqus records to the open output stream.</span>
 
 <span class="sd">        Notes</span>
 <span class="sd">        -----</span>
@@ -398,6 +424,11 @@
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Write element sets for phases and assign phase materials in an ABAQUS input file</span>
 
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        None</span>
+<span class="sd">            Appends the formatted Abaqus records to the open output stream.</span>
+
 <span class="sd">        Notes</span>
 <span class="sd">        -----</span>
 <span class="sd">        For each phase in grain_dict, an element set named "PHASE{phase_id}_SET" is written.</span>
@@ -428,6 +459,11 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">write_surface_sets</span><span class="p">():</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Write surface element sets for the simulation domain in an ABAQUS input file</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        None</span>
+<span class="sd">            Appends the formatted Abaqus records to the open output stream.</span>
 
 <span class="sd">        Notes</span>
 <span class="sd">        -----</span>
@@ -477,6 +513,11 @@
 <span class="sd">            label : str</span>
 <span class="sd">                Label indicating the surface direction or type</span>
 
+<span class="sd">            Returns</span>
+<span class="sd">            -------</span>
+<span class="sd">            None</span>
+<span class="sd">                Appends the formatted Abaqus records to the open output stream.</span>
+
 <span class="sd">            Notes</span>
 <span class="sd">            -----</span>
 <span class="sd">            Element IDs are sorted and written in rows of 16 entries per line.</span>
@@ -502,6 +543,11 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">write_boundary_conditions</span><span class="p">():</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Write boundary conditions for the ABAQUS input file based on the loading direction</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        None</span>
+<span class="sd">            Appends the formatted Abaqus records to the open output stream.</span>
 
 <span class="sd">        Notes</span>
 <span class="sd">        -----</span>
@@ -561,13 +607,18 @@
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Write loading conditions to the ABAQUS input file based on load type and direction</span>
 
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        None</span>
+<span class="sd">            Appends the formatted Abaqus records to the open output stream.</span>
+
 <span class="sd">        Notes</span>
 <span class="sd">        -----</span>
 <span class="sd">        Supports 'strain' or 'stress' loading types. For strain loading, the displacement</span>
 <span class="sd">        is calculated using logarithmic strain based on the edge length and stretch ratio.</span>
 <span class="sd">        For stress loading, a pressure load is applied to the corresponding surface set.</span>
 <span class="sd">        The function uses mappings from loading_direction to node or surface sets and</span>
-<span class="sd">        writes appropriate *Boundary or *Dload blocks in the ABAQUS input file.</span>
+<span class="sd">        writes appropriate *Boundary or *Dsload blocks in the ABAQUS input file.</span>
 <span class="sd">        """</span>
 
         <span class="k">if</span> <span class="n">load_type</span> <span class="o">==</span> <span class="s1">'strain'</span><span class="p">:</span>
@@ -614,13 +665,18 @@
                 <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'** LOADS</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
                 <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'**</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
                 <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s1">'** Name: </span><span class="si">{</span><span class="n">bc_name</span><span class="si">}</span><span class="s1"> Type: Pressure</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
-                <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'*Dload</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
+                <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'*Dsload</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
                 <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">set_name</span><span class="si">}</span><span class="s1">, P, </span><span class="si">{</span><span class="o">-</span><span class="n">vstress</span><span class="si">:</span><span class="s1">.6f</span><span class="si">}</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">write_periodic_load</span><span class="p">():</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Write periodic loading conditions for stress or strain to the ABAQUS input file</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        None</span>
+<span class="sd">            Appends the formatted Abaqus records to the open output stream.</span>
 
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
@@ -700,10 +756,7 @@
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Parse and validate the boundary_conditions dictionary</span>
 
-<span class="sd">        Parameters</span>
-<span class="sd">        ----------</span>
-<span class="sd">        None</span>
-<span class="sd">            Uses the `boundary_conditions` variable from the outer scope</span>
+<span class="sd">        Uses the `boundary_conditions` variable from the outer scope.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -1602,12 +1655,9 @@
         <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'*End Step </span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
 
     <span class="nb">print</span><span class="p">(</span><span class="s1">'----&gt;DONE! </span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
-    <span class="k">return</span></div>
+    <span class="k">return</span>
 
 
-
-<div class="viewcode-block" id="writeAbaqusMat">
-<a class="viewcode-back" href="../../../kanapy.html#kanapy.core.input_output.writeAbaqusMat">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">writeAbaqusMat</span><span class="p">(</span>
     <span class="n">ialloy</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
     <span class="n">angles</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
@@ -1620,8 +1670,8 @@
 <span class="sd">    the corresponding ialloy from a list. If the list ialloy is shorter than the number of phases in</span>
 <span class="sd">    grain_phase_dict, no angles for phases with no corresponding ialloy will be written.</span>
 
-<span class="sd">    Parameters:</span>
-<span class="sd">    -----------</span>
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
 <span class="sd">    ialloy : int or list</span>
 <span class="sd">        Identifier, alloy number in ICAMS CP-UMAT: mod_alloys.f</span>
 <span class="sd">    angles : dict or (N, 3)-ndarray</span>
@@ -1647,6 +1697,11 @@
 <span class="sd">        Omit both options to retain the legacy alloy-based selection.</span>
 <span class="sd">    nsdv : int</span>
 <span class="sd">        Number of state dependant variables, optional (default: 360)</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    None</span>
+<span class="sd">        Writes the material definitions and grain orientations to the input deck.</span>
 <span class="sd">    """</span>
     <span class="n">validate_matrix_mapping</span><span class="p">(</span><span class="n">grain_phase_dict</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">props_file</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">ialloy</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -1744,12 +1799,11 @@
             <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'*User Material, constants=4</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
             <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s1">'</span><span class="si">{}</span><span class="s1">, </span><span class="si">{}</span><span class="s1">, </span><span class="si">{}</span><span class="s1">, </span><span class="si">{}</span><span class="se">\n</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">ialloy</span><span class="p">[</span><span class="n">ip</span><span class="p">]),</span>
                                               <span class="n">ori</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">ori</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">ori</span><span class="p">[</span><span class="mi">2</span><span class="p">]))</span>
-    <span class="k">return</span></div>
-
+    <span class="k">return</span>
 
 
 <div class="viewcode-block" id="pickle2microstructure">
-<a class="viewcode-back" href="../../../kanapy.html#kanapy.core.input_output.pickle2microstructure">[docs]</a>
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.pickle2microstructure">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">pickle2microstructure</span><span class="p">(</span>
     <span class="n">file</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">]],</span>
     <span class="n">path</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="s1">'./'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
@@ -1789,7 +1843,7 @@
 
 
 <div class="viewcode-block" id="import_voxels">
-<a class="viewcode-back" href="../../../kanapy.html#kanapy.core.input_output.import_voxels">[docs]</a>
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.import_voxels">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">import_voxels</span><span class="p">(</span>
     <span class="n">file</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">]],</span>
     <span class="n">path</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="s1">'./'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
@@ -1972,12 +2026,44 @@
 
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_scientific_json_default</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Convert supported scientific values for standard JSON encoding.</span>
+
+<span class="sd">    This callback keeps statistics files readable by normal JSON consumers.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    value : Any</span>
+<span class="sd">        Value that the standard JSON encoder cannot serialize.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Any</span>
+<span class="sd">        A JSON compatible representation of the value.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    TypeError</span>
+<span class="sd">        If the value has no supported JSON representation.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">generic</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">item</span><span class="p">()</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Path</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Object of type </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s1"> is not JSON serializable'</span><span class="p">)</span>
+
+
 <div class="viewcode-block" id="write_stats">
-<a class="viewcode-back" href="../../../kanapy.html#kanapy.core.input_output.write_stats">[docs]</a>
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.write_stats">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">write_stats</span><span class="p">(</span>
     <span class="n">stats</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
     <span class="n">file</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">]],</span>
-    <span class="n">path</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="s1">'./'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">path</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="s1">'./'</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">indent</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Write microstructure statistical descriptors to a JSON file.</span>
 
@@ -1990,11 +2076,18 @@
 <span class="sd">    stats : dict</span>
 <span class="sd">        Dictionary containing statistical descriptors of the microstructure</span>
 <span class="sd">        (e.g., grain count, phase fractions, RVE size, or any other metadata).</span>
-<span class="sd">    file : str</span>
+<span class="sd">    file : str or pathlib.Path</span>
 <span class="sd">        Output filename for the JSON file. The '.json' extension will be appended</span>
 <span class="sd">        automatically if missing.</span>
-<span class="sd">    path : str, optional</span>
+<span class="sd">    path : str or pathlib.Path, optional</span>
 <span class="sd">        Directory path where the JSON file will be written (default: './').</span>
+<span class="sd">    indent : int, optional</span>
+<span class="sd">        Spaces per level of JSON indentation. The default keeps compact output.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    None</span>
+<span class="sd">        Writes the statistics file.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
@@ -2021,16 +2114,17 @@
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'List or dict with microstructure descriptors must be given.'</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">file</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Name for json file with microstructure descriptors must be given.'</span><span class="p">)</span>
+    <span class="n">file</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">fspath</span><span class="p">(</span><span class="n">file</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">file</span><span class="p">[</span><span class="o">-</span><span class="mi">5</span><span class="p">:]</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">!=</span> <span class="s1">'.json'</span><span class="p">:</span>
         <span class="n">file</span> <span class="o">+=</span> <span class="s1">'.json'</span>
     <span class="n">file</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">file</span><span class="p">)</span>
     <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="s1">'w'</span><span class="p">)</span> <span class="k">as</span> <span class="n">fp</span><span class="p">:</span>
-        <span class="n">json</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">stats</span><span class="p">,</span> <span class="n">fp</span><span class="p">)</span></div>
+        <span class="n">json</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">stats</span><span class="p">,</span> <span class="n">fp</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="n">_scientific_json_default</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="n">indent</span><span class="p">)</span></div>
 
 
 
 <div class="viewcode-block" id="import_stats">
-<a class="viewcode-back" href="../../../kanapy.html#kanapy.core.input_output.import_stats">[docs]</a>
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.import_stats">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">import_stats</span><span class="p">(</span>
     <span class="n">file</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">]],</span>
     <span class="n">path</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="s1">'./'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
@@ -2093,7 +2187,7 @@
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright This work is published under a CC BY-SA 4.0 license.</p>
+    <p>&#169; Copyright This work is published under a CC BY-NC-SA 4.0 license.</p>
   </div>
 
   Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a

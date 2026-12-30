@@ -5,14 +5,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Overview: module code &mdash; kanapy 6.5.4 documentation</title>
+  <title>Overview: module code &mdash; kanapy 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../_static/kanapy.css?v=c5398b8f" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=8315fef2"></script>
+      <script src="../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/js/theme.js"></script>
@@ -28,8 +29,9 @@
 
           
           
-          <a href="../index.html" class="icon icon-home">
-            kanapy
+          <a href="../index.html">
+            
+              <img src="../_static/kanapy_logo_web.png" class="logo" alt="Logo"/>
           </a>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
@@ -40,14 +42,15 @@
 </div>
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
               <ul>
-<li class="toctree-l1"><a class="reference internal" href="../readme.html">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../readme.html">Getting started</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../applications.html">Applications</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../usage.html">Usage</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../method.html">Modeling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../kanapy.html">Code documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../method.html">Methods and model assumptions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../kanapy.html">Code reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../contributing.html">Contributing</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../authors.html">Authors</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../history.html">History</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../outdated/index.html">Outdated</a></li>
 </ul>
 
         </div>
@@ -74,20 +77,35 @@
            <div itemprop="articleBody">
              
   <h1>All modules for which code is available</h1>
-<ul><li><a href="kanapy/core/api.html">kanapy.core.api</a></li>
-<li><a href="kanapy/core/cli.html">kanapy.core.cli</a></li>
-<li><a href="kanapy/core/collisions.html">kanapy.core.collisions</a></li>
-<li><a href="kanapy/core/entities.html">kanapy.core.entities</a></li>
-<li><a href="kanapy/core/grains.html">kanapy.core.grains</a></li>
-<li><a href="kanapy/core/gui.html">kanapy.core.gui</a></li>
+<ul><li><a href="kanapy/_contracts.html">kanapy._contracts</a></li>
+<li><a href="kanapy/analysis/comparison.html">kanapy.analysis.comparison</a></li>
+<li><a href="kanapy/analysis/correlation.html">kanapy.analysis.correlation</a></li>
+<li><a href="kanapy/analysis/geometry.html">kanapy.analysis.geometry</a></li>
+<li><a href="kanapy/analysis/grain_statistics.html">kanapy.analysis.grain_statistics</a></li>
+<li><a href="kanapy/analysis/parameters.html">kanapy.analysis.parameters</a></li>
+<li><a href="kanapy/api.html">kanapy.api</a></li>
+<li><a href="kanapy/core/api.html">kanapy.core.api</a></li>
 <li><a href="kanapy/core/initializations.html">kanapy.core.initializations</a></li>
 <li><a href="kanapy/core/input_output.html">kanapy.core.input_output</a></li>
-<li><a href="kanapy/core/packing.html">kanapy.core.packing</a></li>
-<li><a href="kanapy/core/plotting.html">kanapy.core.plotting</a></li>
-<li><a href="kanapy/core/rve_stats.html">kanapy.core.rve_stats</a></li>
-<li><a href="kanapy/core/smoothingGB.html">kanapy.core.smoothingGB</a></li>
-<li><a href="kanapy/core/voxelization.html">kanapy.core.voxelization</a></li>
-<li><a href="kanapy/texture.html">kanapy.texture</a></li>
+<li><a href="kanapy/ebsd.html">kanapy.ebsd</a></li>
+<ul><li><a href="kanapy/ebsd/maps.html">kanapy.ebsd.maps</a></li>
+<li><a href="kanapy/ebsd/segmentation.html">kanapy.ebsd.segmentation</a></li>
+</ul><li><a href="kanapy/graph_workflow.html">kanapy.graph_workflow</a></li>
+<li><a href="kanapy/interchange/mimedat.html">kanapy.interchange.mimedat</a></li>
+<li><a href="kanapy/interchange/vtu.html">kanapy.interchange.vtu</a></li>
+<li><a href="kanapy/tet.html">kanapy.tet</a></li>
+<ul><li><a href="kanapy/tet/gb_abaqus.html">kanapy.tet.gb_abaqus</a></li>
+<li><a href="kanapy/tet/gb_morphing.html">kanapy.tet.gb_morphing</a></li>
+<li><a href="kanapy/tet/gb_paraview.html">kanapy.tet.gb_paraview</a></li>
+<li><a href="kanapy/tet/gmsh.html">kanapy.tet.gmsh</a></li>
+<li><a href="kanapy/tet/gmsh_import.html">kanapy.tet.gmsh_import</a></li>
+<li><a href="kanapy/tet/model.html">kanapy.tet.model</a></li>
+<li><a href="kanapy/tet/surface_quality.html">kanapy.tet.surface_quality</a></li>
+</ul><li><a href="kanapy/texture.html">kanapy.texture</a></li>
+<ul><li><a href="kanapy/texture/comparison.html">kanapy.texture.comparison</a></li>
+<li><a href="kanapy/texture/distribution.html">kanapy.texture.distribution</a></li>
+<li><a href="kanapy/texture/synthetic.html">kanapy.texture.synthetic</a></li>
+</ul><li><a href="kanapy/voxel.html">kanapy.voxel</a></li>
 </ul>
 
            </div>
@@ -97,7 +115,7 @@
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright This work is published under a CC BY-SA 4.0 license.</p>
+    <p>&#169; Copyright 2019–2026, the Kanapy authors. Documentation text and artwork licensed under CC BY-NC-SA 4.0.</p>
   </div>
 
   Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a

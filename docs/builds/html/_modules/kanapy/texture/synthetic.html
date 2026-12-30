@@ -1,0 +1,429 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>kanapy.texture.synthetic &mdash; kanapy 7.0.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/kanapy.css?v=bc4f10d8" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=efe5be6f"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            kanapy
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../readme.html">Getting started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../applications.html">Applications</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../usage.html">Usage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../method.html">Methods and model assumptions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../kanapy.html">Code reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../contributing.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../authors.html">Authors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../history.html">History</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../outdated/index.html">Outdated</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">kanapy</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+          <li class="breadcrumb-item"><a href="../texture.html">kanapy.texture</a></li>
+      <li class="breadcrumb-item active">kanapy.texture.synthetic</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for kanapy.texture.synthetic</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Synthetic Bunge textures on SO(3), with one orientation per physical grain."""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapping</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.special</span><span class="w"> </span><span class="kn">import</span> <span class="n">betaincinv</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.._contracts</span><span class="w"> </span><span class="kn">import</span> <span class="n">GrainTable</span><span class="p">,</span> <span class="n">OrientationAssignment</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.._crystal</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_backend</span><span class="p">,</span> <span class="n">left_multiply</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.distribution</span><span class="w"> </span><span class="kn">import</span> <span class="n">PhaseODF</span><span class="p">,</span> <span class="n">_kernel_power</span>
+
+
+<div class="viewcode-block" id="SyntheticODF">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.texture.SyntheticODF">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SyntheticODF</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""One phase's normalized mixture. Empty components denote a uniform ODF."""</span>
+    <span class="n">symmetry</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">operators</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">components</span><span class="p">:</span> <span class="nb">tuple</span>
+    <span class="n">fractions</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">weighting</span><span class="p">:</span> <span class="nb">str</span>
+
+<div class="viewcode-block" id="SyntheticODF.evaluate">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.texture.SyntheticODF.evaluate">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">quaternions</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Evaluate the continuous target, including crystal symmetry.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        quaternions : array_like</span>
+<span class="sd">            Unit sample-to-crystal quaternions, scalar first.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        ndarray</span>
+<span class="sd">            Orientation density in multiples of random density.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">components</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">w</span> <span class="o">*</span> <span class="n">component</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">quaternions</span><span class="p">)</span>
+                       <span class="k">for</span> <span class="n">w</span><span class="p">,</span> <span class="n">component</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fractions</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">components</span><span class="p">))</span>
+        <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">quaternions</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">q</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">:]</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">4</span><span class="p">,)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">),</span> <span class="mf">1.</span><span class="p">,</span>
+                                                   <span class="n">atol</span><span class="o">=</span><span class="mf">1e-7</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected unit query quaternions'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">q</span><span class="o">.</span><span class="n">shape</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span></div>
+</div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_phase</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">phase</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Select a phase-specific value or reuse a common parameter.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    value : object</span>
+<span class="sd">        Common value or mapping keyed by phase ID.</span>
+<span class="sd">    phase : int</span>
+<span class="sd">        Physical phase ID.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    object</span>
+<span class="sd">        Parameter for this phase.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">phase</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">value</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Missing texture parameter for phase </span><span class="si">{</span><span class="n">phase</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">value</span><span class="p">[</span><span class="n">phase</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">value</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_strata</span><span class="p">(</span><span class="n">mass</span><span class="p">,</span> <span class="n">rng</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Draw a uniform quantile in each randomly ordered mass interval.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    mass : ndarray</span>
+<span class="sd">        Relative weights of the selected grains.</span>
+<span class="sd">    rng : numpy.random.Generator</span>
+<span class="sd">        Local random stream, advanced by this call.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    ndarray</span>
+<span class="sd">        Stratified quantiles in the original grain order.</span>
+<span class="sd">    """</span>
+    <span class="n">order</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">permutation</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">mass</span><span class="p">))</span>
+    <span class="n">widths</span> <span class="o">=</span> <span class="n">mass</span><span class="p">[</span><span class="n">order</span><span class="p">]</span><span class="o">/</span><span class="n">mass</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="n">u</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">mass</span><span class="p">))</span>
+    <span class="n">u</span><span class="p">[</span><span class="n">order</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">widths</span><span class="p">)</span> <span class="o">-</span> <span class="n">widths</span><span class="o">*</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">mass</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">1.</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_sample</span><span class="p">(</span><span class="n">mass</span><span class="p">,</span> <span class="n">power</span><span class="p">,</span> <span class="n">rng</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Sample an isotropic cosine-power kernel around the identity.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    mass : ndarray</span>
+<span class="sd">        Grain weights within the component.</span>
+<span class="sd">    power : float</span>
+<span class="sd">        Exponent k in cos(theta/2)**(2*k). Zero gives Haar measure.</span>
+<span class="sd">    rng : numpy.random.Generator</span>
+<span class="sd">        Local random stream, advanced by this call.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    ndarray</span>
+<span class="sd">        Scalar-first unit quaternions. Under the kernel, sin(theta/2)**2</span>
+<span class="sd">        has distribution Beta(3/2, k+1/2).</span>
+<span class="sd">    """</span>
+    <span class="n">s2</span> <span class="o">=</span> <span class="n">betaincinv</span><span class="p">(</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">power</span><span class="o">+</span><span class="mf">.5</span><span class="p">,</span> <span class="n">_strata</span><span class="p">(</span><span class="n">mass</span><span class="p">,</span> <span class="n">rng</span><span class="p">))</span>
+    <span class="n">z</span> <span class="o">=</span> <span class="mi">2</span><span class="o">*</span><span class="n">_strata</span><span class="p">(</span><span class="n">mass</span><span class="p">,</span> <span class="n">rng</span><span class="p">)</span><span class="o">-</span><span class="mi">1</span>
+    <span class="n">azimuth</span> <span class="o">=</span> <span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">_strata</span><span class="p">(</span><span class="n">mass</span><span class="p">,</span> <span class="n">rng</span><span class="p">)</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">s2</span><span class="o">*</span><span class="p">(</span><span class="mi">1</span><span class="o">-</span><span class="n">z</span><span class="o">*</span><span class="n">z</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">((</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">1</span><span class="o">-</span><span class="n">s2</span><span class="p">),</span> <span class="n">r</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">azimuth</span><span class="p">),</span> <span class="n">r</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">azimuth</span><span class="p">),</span>
+                            <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">s2</span><span class="p">)</span><span class="o">*</span><span class="n">z</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_generate</span><span class="p">(</span><span class="n">grains</span><span class="p">,</span> <span class="n">symmetry</span><span class="p">,</span> <span class="n">weighting</span><span class="p">,</span> <span class="n">seed</span><span class="p">,</span> <span class="n">backend</span><span class="p">,</span> <span class="n">return_target</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+              <span class="n">modes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s1">'deg'</span><span class="p">,</span> <span class="n">single</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Build and discretize the continuous target separately for each phase.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    grains : GrainTable</span>
+<span class="sd">        Realized grain IDs, phase IDs and volumes.</span>
+<span class="sd">    symmetry : str or dict</span>
+<span class="sd">        Crystal point groups.</span>
+<span class="sd">    weighting : str</span>
+<span class="sd">        Grain mass convention, volume or grain.</span>
+<span class="sd">    seed : int</span>
+<span class="sd">        Seed for the local generator.</span>
+<span class="sd">    backend : str or CrystalBackend</span>
+<span class="sd">        Crystallographic service.</span>
+<span class="sd">    return_target : bool</span>
+<span class="sd">        Include the continuous phase distributions.</span>
+<span class="sd">    modes : tuple, optional</span>
+<span class="sd">        Centers, half-widths and fractions, or None for random texture.</span>
+<span class="sd">    unit : str, optional</span>
+<span class="sd">        Angular input unit, deg or rad.</span>
+<span class="sd">    single : bool, optional</span>
+<span class="sd">        Interpret centers and widths as a single component per phase.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    OrientationAssignment or tuple</span>
+<span class="sd">        Grain angles in radians and, if requested, the phase targets.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">grains</span><span class="p">,</span> <span class="n">GrainTable</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">'Expected grains=model.grain_table()'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">weighting</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'volume'</span><span class="p">,</span> <span class="s1">'grain'</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected weighting='volume' or 'grain'"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">unit</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'deg'</span><span class="p">,</span> <span class="s1">'rad'</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected unit='deg' or 'rad'"</span><span class="p">)</span>
+    <span class="n">service</span> <span class="o">=</span> <span class="n">get_backend</span><span class="p">(</span><span class="n">backend</span><span class="p">)</span>
+    <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+    <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">grains</span><span class="o">.</span><span class="n">ids</span><span class="p">),</span> <span class="mi">4</span><span class="p">))</span>
+    <span class="n">targets</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">phase</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">grains</span><span class="o">.</span><span class="n">phase_ids</span><span class="p">):</span>
+        <span class="n">group</span> <span class="o">=</span> <span class="n">_phase</span><span class="p">(</span><span class="n">symmetry</span><span class="p">,</span> <span class="n">phase</span><span class="p">)</span>
+        <span class="n">operators</span> <span class="o">=</span> <span class="n">service</span><span class="o">.</span><span class="n">operators</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>
+        <span class="n">rows</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">grains</span><span class="o">.</span><span class="n">phase_ids</span> <span class="o">==</span> <span class="n">phase</span><span class="p">)</span>
+        <span class="n">rows</span> <span class="o">=</span> <span class="n">rows</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">grains</span><span class="o">.</span><span class="n">ids</span><span class="p">[</span><span class="n">rows</span><span class="p">])]</span>
+        <span class="n">mass</span> <span class="o">=</span> <span class="n">grains</span><span class="o">.</span><span class="n">volumes</span><span class="p">[</span><span class="n">rows</span><span class="p">]</span> <span class="k">if</span> <span class="n">weighting</span> <span class="o">==</span> <span class="s1">'volume'</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">))</span>
+        <span class="n">mass</span> <span class="o">=</span> <span class="n">mass</span><span class="o">/</span><span class="n">mass</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+        <span class="n">components</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">fractions</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">modes</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">q</span><span class="p">[</span><span class="n">rows</span><span class="p">]</span> <span class="o">=</span> <span class="n">_sample</span><span class="p">(</span><span class="n">mass</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="n">rng</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">centers</span><span class="p">,</span> <span class="n">widths</span><span class="p">,</span> <span class="n">fractions</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">_phase</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">phase</span><span class="p">),</span> <span class="nb">float</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">modes</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">single</span><span class="p">:</span>
+                <span class="n">centers</span><span class="p">,</span> <span class="n">widths</span> <span class="o">=</span> <span class="n">centers</span><span class="p">[</span><span class="kc">None</span><span class="p">],</span> <span class="n">widths</span><span class="p">[</span><span class="kc">None</span><span class="p">]</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">centers</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="n">centers</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">3</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">centers</span><span class="p">)</span>
+                    <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">centers</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected a finite Bunge Euler triple for each center'</span><span class="p">)</span>
+            <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">centers</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">unit</span> <span class="o">==</span> <span class="s1">'rad'</span><span class="p">:</span>
+                <span class="n">widths</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">rad2deg</span><span class="p">(</span><span class="n">widths</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">widths</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="n">n</span><span class="p">,)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">((</span><span class="n">widths</span> <span class="o">&gt;=</span> <span class="mf">.001</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">widths</span> <span class="o">&lt;</span> <span class="mf">180.</span><span class="p">)):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Each halfwidth must be in [0.001, 180) degrees or equivalent'</span><span class="p">)</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">fractions</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="n">n</span><span class="p">,)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">fractions</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span>
+                    <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">fractions</span><span class="o">.</span><span class="n">sum</span><span class="p">(),</span> <span class="mf">1.</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-10</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="mi">0</span><span class="p">)):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Expected nonnegative fractions summing to one, one per center'</span><span class="p">)</span>
+            <span class="n">fractions</span> <span class="o">=</span> <span class="n">fractions</span><span class="o">/</span><span class="n">fractions</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+            <span class="c1"># Allocate indivisible grains to the largest remaining deficit.</span>
+            <span class="c1"># Randomize ties before processing large grains first.</span>
+            <span class="n">order</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">permutation</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">))</span>
+            <span class="n">order</span> <span class="o">=</span> <span class="n">order</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="o">-</span><span class="n">mass</span><span class="p">[</span><span class="n">order</span><span class="p">],</span> <span class="n">kind</span><span class="o">=</span><span class="s1">'stable'</span><span class="p">)]</span>
+            <span class="n">deficit</span> <span class="o">=</span> <span class="n">fractions</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+            <span class="n">membership</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span> <span class="nb">int</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">order</span><span class="p">:</span>
+                <span class="n">j</span> <span class="o">=</span> <span class="n">deficit</span><span class="o">.</span><span class="n">argmax</span><span class="p">()</span>
+                <span class="n">membership</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">j</span>
+                <span class="n">deficit</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">-=</span> <span class="n">mass</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+            <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">center</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">service</span><span class="o">.</span><span class="n">from_euler</span><span class="p">(</span><span class="n">centers</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="n">unit</span><span class="p">)):</span>
+                <span class="n">components</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">PhaseODF</span><span class="p">(</span><span class="n">center</span><span class="p">[</span><span class="kc">None</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="n">group</span><span class="p">,</span>
+                                           <span class="n">widths</span><span class="p">[</span><span class="n">j</span><span class="p">],</span> <span class="n">operators</span><span class="p">))</span>
+                <span class="n">mask</span> <span class="o">=</span> <span class="n">membership</span> <span class="o">==</span> <span class="n">j</span>
+                <span class="k">if</span> <span class="n">mask</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+                    <span class="n">delta</span> <span class="o">=</span> <span class="n">_sample</span><span class="p">(</span><span class="n">mass</span><span class="p">[</span><span class="n">mask</span><span class="p">],</span> <span class="n">_kernel_power</span><span class="p">(</span><span class="n">widths</span><span class="p">[</span><span class="n">j</span><span class="p">]),</span> <span class="n">rng</span><span class="p">)</span>
+                    <span class="n">q</span><span class="p">[</span><span class="n">rows</span><span class="p">[</span><span class="n">mask</span><span class="p">]]</span> <span class="o">=</span> <span class="n">left_multiply</span><span class="p">(</span><span class="n">delta</span><span class="p">,</span> <span class="n">center</span><span class="p">)</span>
+        <span class="n">targets</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">phase</span><span class="p">)]</span> <span class="o">=</span> <span class="n">SyntheticODF</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">operators</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">components</span><span class="p">),</span>
+                                           <span class="n">fractions</span><span class="p">,</span> <span class="n">weighting</span><span class="p">)</span>
+    <span class="n">assignment</span> <span class="o">=</span> <span class="n">OrientationAssignment</span><span class="p">(</span><span class="n">grains</span><span class="o">.</span><span class="n">ids</span><span class="p">,</span> <span class="n">grains</span><span class="o">.</span><span class="n">phase_ids</span><span class="p">,</span> <span class="n">service</span><span class="o">.</span><span class="n">to_euler</span><span class="p">(</span><span class="n">q</span><span class="p">))</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">assignment</span><span class="p">,</span> <span class="n">targets</span><span class="p">)</span> <span class="k">if</span> <span class="n">return_target</span> <span class="k">else</span> <span class="n">assignment</span>
+
+
+<div class="viewcode-block" id="random">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.texture.random">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">random</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">grains</span><span class="p">,</span> <span class="n">symmetry</span><span class="o">=</span><span class="s1">'m-3m'</span><span class="p">,</span> <span class="n">weighting</span><span class="o">=</span><span class="s1">'volume'</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s1">'orix'</span><span class="p">,</span>
+           <span class="n">return_target</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Generate a uniform (Haar) texture with stratified orientation sampling.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    grains : GrainTable</span>
+<span class="sd">        Physical grains from a voxel or tetrahedral model.</span>
+<span class="sd">    symmetry : str or dict, optional</span>
+<span class="sd">        Point group name or one name per phase ID.</span>
+<span class="sd">    weighting : str, optional</span>
+<span class="sd">        Stratify by physical volume ('volume') or equally ('grain').</span>
+<span class="sd">    seed : int, optional</span>
+<span class="sd">        Local random seed. Input row order does not affect the result.</span>
+<span class="sd">    backend : str or CrystalBackend, optional</span>
+<span class="sd">        Crystallographic service.</span>
+<span class="sd">    return_target : bool, optional</span>
+<span class="sd">        Include a phase dictionary for plot_comparison.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    OrientationAssignment or tuple</span>
+<span class="sd">        Bunge angles in radians, optionally paired with the target dictionary.</span>
+<span class="sd">        Assign to model.orientations explicitly to update an RVE.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">_generate</span><span class="p">(</span><span class="n">grains</span><span class="p">,</span> <span class="n">symmetry</span><span class="p">,</span> <span class="n">weighting</span><span class="p">,</span> <span class="n">seed</span><span class="p">,</span> <span class="n">backend</span><span class="p">,</span> <span class="n">return_target</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="unimodal">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.texture.unimodal">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">unimodal</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">grains</span><span class="p">,</span> <span class="n">center</span><span class="p">,</span> <span class="n">halfwidth</span><span class="p">,</span> <span class="n">symmetry</span><span class="o">=</span><span class="s1">'m-3m'</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s1">'deg'</span><span class="p">,</span>
+             <span class="n">weighting</span><span class="o">=</span><span class="s1">'volume'</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s1">'orix'</span><span class="p">,</span> <span class="n">return_target</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Sample a de la Vallée Poussin texture about one ideal component per phase.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    grains : GrainTable</span>
+<span class="sd">        Physical grains from a voxel or tetrahedral model.</span>
+<span class="sd">    center : array_like or dict</span>
+<span class="sd">        Ideal Bunge Euler triple, optionally keyed by phase ID.</span>
+<span class="sd">    halfwidth : float or dict</span>
+<span class="sd">        Angular half-width at half maximum, optionally keyed by phase ID.</span>
+<span class="sd">    symmetry : str or dict, optional</span>
+<span class="sd">        Point group name or one name per phase ID.</span>
+<span class="sd">    unit : str, optional</span>
+<span class="sd">        Input units for both center and halfwidth, deg or rad.</span>
+<span class="sd">    weighting : str, optional</span>
+<span class="sd">        Stratify by physical volume ('volume') or equally ('grain').</span>
+<span class="sd">    seed : int, optional</span>
+<span class="sd">        Local random seed.</span>
+<span class="sd">    backend : str or CrystalBackend, optional</span>
+<span class="sd">        Crystallographic service.</span>
+<span class="sd">    return_target : bool, optional</span>
+<span class="sd">        Include a phase dictionary for plot_comparison.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    OrientationAssignment or tuple</span>
+<span class="sd">        Bunge angles in radians, optionally paired with the continuous targets.</span>
+<span class="sd">        The input grain table is unchanged.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">_generate</span><span class="p">(</span><span class="n">grains</span><span class="p">,</span> <span class="n">symmetry</span><span class="p">,</span> <span class="n">weighting</span><span class="p">,</span> <span class="n">seed</span><span class="p">,</span> <span class="n">backend</span><span class="p">,</span> <span class="n">return_target</span><span class="p">,</span>
+                     <span class="n">modes</span><span class="o">=</span><span class="p">(</span><span class="n">center</span><span class="p">,</span> <span class="n">halfwidth</span><span class="p">,</span> <span class="p">[</span><span class="mf">1.</span><span class="p">]),</span> <span class="n">unit</span><span class="o">=</span><span class="n">unit</span><span class="p">,</span> <span class="n">single</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="multimodal">
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.texture.multimodal">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">multimodal</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">grains</span><span class="p">,</span> <span class="n">centers</span><span class="p">,</span> <span class="n">halfwidths</span><span class="p">,</span> <span class="n">fractions</span><span class="p">,</span> <span class="n">symmetry</span><span class="o">=</span><span class="s1">'m-3m'</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s1">'deg'</span><span class="p">,</span>
+               <span class="n">weighting</span><span class="o">=</span><span class="s1">'volume'</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s1">'orix'</span><span class="p">,</span> <span class="n">return_target</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Discretize a mixture of ideal components independently for each phase.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    grains : GrainTable</span>
+<span class="sd">        Physical grains from a voxel or tetrahedral model.</span>
+<span class="sd">    centers : array_like or dict</span>
+<span class="sd">        One Bunge Euler triple per component, optionally keyed by phase ID.</span>
+<span class="sd">    halfwidths : array_like or dict</span>
+<span class="sd">        Kernel half-widths in matching order, optionally keyed by phase ID.</span>
+<span class="sd">    fractions : array_like or dict</span>
+<span class="sd">        Nonnegative shares summing to one per phase. Whole grains are</span>
+<span class="sd">        indivisible, so small components can be absent in small RVEs.</span>
+<span class="sd">    symmetry : str or dict, optional</span>
+<span class="sd">        Point group name or one name per phase ID.</span>
+<span class="sd">    unit : str, optional</span>
+<span class="sd">        Input units for centers and halfwidths, deg or rad.</span>
+<span class="sd">    weighting : str, optional</span>
+<span class="sd">        Interpret fractions as volume shares ('volume') or number shares</span>
+<span class="sd">        ('grain'). The same weights stratify sampling within each mode.</span>
+<span class="sd">    seed : int, optional</span>
+<span class="sd">        Local random seed.</span>
+<span class="sd">    backend : str or CrystalBackend, optional</span>
+<span class="sd">        Crystallographic service.</span>
+<span class="sd">    return_target : bool, optional</span>
+<span class="sd">        Include a phase dictionary for plot_comparison.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    OrientationAssignment or tuple</span>
+<span class="sd">        Bunge angles in radians, optionally paired with the continuous targets.</span>
+<span class="sd">        The input grain table is unchanged.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">_generate</span><span class="p">(</span><span class="n">grains</span><span class="p">,</span> <span class="n">symmetry</span><span class="p">,</span> <span class="n">weighting</span><span class="p">,</span> <span class="n">seed</span><span class="p">,</span> <span class="n">backend</span><span class="p">,</span> <span class="n">return_target</span><span class="p">,</span>
+                     <span class="n">modes</span><span class="o">=</span><span class="p">(</span><span class="n">centers</span><span class="p">,</span> <span class="n">halfwidths</span><span class="p">,</span> <span class="n">fractions</span><span class="p">),</span> <span class="n">unit</span><span class="o">=</span><span class="n">unit</span><span class="p">)</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright This work is published under a CC BY-NC-SA 4.0 license.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

@@ -67,38 +67,37 @@ For a complete tutorial on forking, see
 $ git clone git@github.com:your_name_here/kanapy.git
 ```
 
-3.  Install your local copy into a virtual environment. Assuming you
-    have Anaconda installed, this is how you set up your fork for local
-    development:
+3.  Create a development environment with Python 3.14. Kanapy 7 supports
+    Python 3.10 through 3.15. Keep changes compatible with Python 3.10.
 
-``` console
-$ conda create -n knpy
-$ conda activate knpy
-(knpy) $ cd kanapy/
+```console
+$ cd kanapy
+$ git switch dev
+$ conda env create -f environment.yml -n knpy-dev
+$ conda activate knpy-dev
+$ python -m pip install -e ".[dev,gmsh]"
 ```
 
-4.  Create a branch for local development:
+Gmsh is optional. Use `.[dev]` to omit the Gmsh SDK and its integration tests.
 
-``` console
-(knpy) $ git checkout -b name-of-your-bugfix-or-feature
+4.  Create a topic branch for local development.
 
-
-Now you can make your changes locally.
+```console
+$ git switch -c name-of-your-bugfix-or-feature
 ```
 
-5.  When you're done making changes, check that your changes pass the
-    tests:
+5.  Run the tests after making changes.
 
-``` console
-(knpy) $ pytest tests/ -v
+```console
+$ python -m pytest tests/ -v
 ```
 
 6.  Commit your changes and push your branch to GitHub:
 
 ``` console
-(knpy) $ git add .
-(knpy) $ git commit -m "Your detailed description of your changes."
-(knpy) $ git push origin name-of-your-bugfix-or-feature
+(knpy-dev) $ git add .
+(knpy-dev) $ git commit -m "Your detailed description of your changes."
+(knpy-dev) $ git push origin name-of-your-bugfix-or-feature
 ```
 
 7.  Submit a pull request through the GitHub website.
@@ -110,9 +109,9 @@ Before you submit a pull request, check that it meets these guidelines:
 1.  The pull request should include tests.
 2.  If the pull request adds functionality, the docs should be updated.
     Put your new functionality into a function with a docstring, and add
-    the feature to the list in README.rst.
-3.  The pull request should work for Python >= 3.6. Make sure that the
-    tests pass for all supported Python versions.
+    the feature to the list in README.md.
+3.  Check the GitHub Actions results for all supported Python versions
+    from 3.10 through 3.15 before merging.
 
 ::: note
 ::: title

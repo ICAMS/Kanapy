@@ -6,20 +6,21 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Welcome to kanapy’s documentation! &mdash; kanapy 6.5.4 documentation</title>
+  <title>Kanapy 7 &mdash; kanapy 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/kanapy.css?v=c5398b8f" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=8315fef2"></script>
+      <script src="_static/documentation_options.js?v=efe5be6f"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="Overview" href="readme.html" /> 
+    <link rel="next" title="Getting started" href="readme.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -30,8 +31,9 @@
 
           
           
-          <a href="#" class="icon icon-home">
-            kanapy
+          <a href="#">
+            
+              <img src="_static/kanapy_logo_web.png" class="logo" alt="Logo"/>
           </a>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
@@ -42,14 +44,15 @@
 </div>
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
               <ul>
-<li class="toctree-l1"><a class="reference internal" href="readme.html">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="readme.html">Getting started</a></li>
 <li class="toctree-l1"><a class="reference internal" href="applications.html">Applications</a></li>
 <li class="toctree-l1"><a class="reference internal" href="usage.html">Usage</a></li>
-<li class="toctree-l1"><a class="reference internal" href="method.html">Modeling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="kanapy.html">Code documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="method.html">Methods and model assumptions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="kanapy.html">Code reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="contributing.html">Contributing</a></li>
 <li class="toctree-l1"><a class="reference internal" href="authors.html">Authors</a></li>
 <li class="toctree-l1"><a class="reference internal" href="history.html">History</a></li>
+<li class="toctree-l1"><a class="reference internal" href="outdated/index.html">Outdated</a></li>
 </ul>
 
         </div>
@@ -66,9 +69,9 @@
           <div role="navigation" aria-label="Page navigation">
   <ul class="wy-breadcrumbs">
       <li><a href="#" class="icon icon-home" aria-label="Home"></a></li>
-      <li class="breadcrumb-item active">Welcome to kanapy’s documentation!</li>
+      <li class="breadcrumb-item active">Kanapy 7</li>
       <li class="wy-breadcrumbs-aside">
-            <a href="_sources/index.rst.txt" rel="nofollow"> View page source</a>
+            <a href="_sources/index.md.txt" rel="nofollow"> View page source</a>
       </li>
   </ul>
   <hr/>
@@ -76,63 +79,73 @@
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
              
-  <section id="welcome-to-kanapy-s-documentation">
-<h1>Welcome to kanapy’s documentation!<a class="headerlink" href="#welcome-to-kanapy-s-documentation" title="Link to this heading"></a></h1>
+  <section class="tex2jax_ignore mathjax_ignore" id="kanapy-7">
+<h1>Kanapy 7<a class="headerlink" href="#kanapy-7" title="Link to this heading"></a></h1>
+<p>Kanapy builds synthetic polycrystalline representative volume elements (RVEs)
+from statistical targets or electron backscatter diffraction (EBSD) maps.
+Choose a discretization for your solver, inspect the grain boundaries, then
+compare the reconstructed and measured microstructures.</p>
+<ul class="simple">
+<li><p><strong>Finite elements.</strong> Start with a conforming tetrahedral mesh for
+polyhedral grains arranged in a regular pattern. The
+grain-boundary solver moves shared nodes to fit grain statistics.</p></li>
+<li><p><strong>Spectral solvers.</strong> Generate a labelled voxel grid by packing and
+voxelization, or sample an existing tetrahedral RVE on a regular grid.</p></li>
+<li><p><strong>Validation.</strong> Use the same physical measurements for both models.
+Compare an EBSD map with virtual sections taken in the measured plane.</p></li>
+</ul>
+<p>Start with <a class="reference internal" href="readme.html"><span class="doc">Getting started</span></a> for installation. <a class="reference internal" href="applications.html"><span class="doc">Applications</span></a> helps you
+choose a workflow. <a class="reference internal" href="usage.html"><span class="doc">Usage</span></a> shows how to generate, plot and measure RVEs.</p>
 <div class="toctree-wrapper compound">
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="readme.html">Overview</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="readme.html#motivation">Motivation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="readme.html#features">Features</a></li>
+<li class="toctree-l1"><a class="reference internal" href="readme.html">Getting started</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="readme.html#installation">Installation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="readme.html#examples">Examples</a></li>
-<li class="toctree-l2"><a class="reference internal" href="readme.html#dependencies">Dependencies</a></li>
-<li class="toctree-l2"><a class="reference internal" href="readme.html#citation">Citation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="readme.html#related-works-and-applications">Related works and applications</a></li>
-<li class="toctree-l2"><a class="reference internal" href="readme.html#license">License</a></li>
-<li class="toctree-l2"><a class="reference internal" href="readme.html#about">About</a></li>
-<li class="toctree-l2"><a class="reference internal" href="readme.html#disclaimer">Disclaimer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="readme.html#development-version">Development version</a></li>
+<li class="toctree-l2"><a class="reference internal" href="readme.html#inspect-a-first-mesh">Inspect a first mesh</a></li>
+<li class="toctree-l2"><a class="reference internal" href="readme.html#choose-an-entry-point">Choose an entry point</a></li>
+<li class="toctree-l2"><a class="reference internal" href="readme.html#citation-and-licensing">Citation and licensing</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="applications.html">Applications</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="applications.html#geometry-module">Geometry module</a></li>
-<li class="toctree-l2"><a class="reference internal" href="applications.html#texture-module">Texture module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="applications.html#from-an-ebsd-map-to-a-periodic-steel-rve">From an EBSD map to a periodic steel RVE</a></li>
+<li class="toctree-l2"><a class="reference internal" href="applications.html#assign-texture-and-inspect-orientations">Assign texture and inspect orientations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="applications.html#transfer-the-same-rve-to-a-spectral-grid">Transfer the same RVE to a spectral grid</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="usage.html">Usage</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="usage.html#kanapy-s-cli">Kanapy’s CLI</a></li>
-<li class="toctree-l2"><a class="reference internal" href="usage.html#kanapy-s-api-incomplete">Kanapy’s API (incomplete)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="usage.html#outdated-cli-contents">Outdated CLI contents</a></li>
-<li class="toctree-l2"><a class="reference internal" href="usage.html#multiphase-structures-with-a-matrix-or-dispersed-phase">Multiphase structures with a matrix or dispersed phase</a></li>
+<li class="toctree-l2"><a class="reference internal" href="usage.html#specify-a-three-dimensional-target">Specify a three-dimensional target</a></li>
+<li class="toctree-l2"><a class="reference internal" href="usage.html#inspect-the-mesh-and-grain-statistics">Inspect the mesh and grain statistics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="usage.html#check-the-triangular-grain-boundaries">Check the triangular grain boundaries</a></li>
+<li class="toctree-l2"><a class="reference internal" href="usage.html#prepare-a-finite-element-model">Prepare a finite element model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="usage.html#refine-grain-interiors-with-gmsh">Refine grain interiors with Gmsh</a></li>
+<li class="toctree-l2"><a class="reference internal" href="usage.html#spectral-grid">Prepare a regular grid for a spectral solver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="usage.html#compare-a-generated-rve-with-its-target">Compare a generated RVE with its target</a></li>
+<li class="toctree-l2"><a class="reference internal" href="usage.html#planar-inputs-and-three-principal-lengths">Planar inputs and three principal lengths</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="method.html">Modeling</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="method.html#geometry">Geometry</a></li>
-<li class="toctree-l2"><a class="reference internal" href="method.html#texture">Texture</a></li>
-<li class="toctree-l2"><a class="reference internal" href="method.html#ebsd-reading">EBSD reading</a></li>
+<li class="toctree-l1"><a class="reference internal" href="method.html">Methods and model assumptions</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="method.html#reconstruct-ebsd-grains">Reconstruct EBSD grains</a></li>
+<li class="toctree-l2"><a class="reference internal" href="method.html#from-a-planar-map-to-a-volume-target">From a planar map to a volume target</a></li>
+<li class="toctree-l2"><a class="reference internal" href="method.html#grain-boundary-morphing">Grain-boundary morphing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="method.html#grids-for-spectral-solvers">Grids for spectral solvers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="method.html#comparing-native-measurements-and-sections">Comparing native measurements and sections</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="kanapy.html">Code documentation</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="kanapy.html#module-kanapy.core.api">Module API</a></li>
-<li class="toctree-l2"><a class="reference internal" href="kanapy.html#module-kanapy.core.gui">Module GUI</a></li>
-<li class="toctree-l2"><a class="reference internal" href="kanapy.html#module-kanapy.core.cli">Module CLI</a></li>
-<li class="toctree-l2"><a class="reference internal" href="kanapy.html#module-kanapy.core.initializations">Module initialization</a></li>
-<li class="toctree-l2"><a class="reference internal" href="kanapy.html#module-kanapy.core.input_output">Module input_output</a></li>
-<li class="toctree-l2"><a class="reference internal" href="kanapy.html#module-kanapy.core.packing">Module packing</a></li>
-<li class="toctree-l2"><a class="reference internal" href="kanapy.html#module-kanapy.core.entities">Module entities</a></li>
-<li class="toctree-l2"><a class="reference internal" href="kanapy.html#module-kanapy.core.collisions">Module collisions</a></li>
-<li class="toctree-l2"><a class="reference internal" href="kanapy.html#module-kanapy.core.voxelization">Module voxelization</a></li>
-<li class="toctree-l2"><a class="reference internal" href="kanapy.html#module-kanapy.core.grains">Module grains</a></li>
-<li class="toctree-l2"><a class="reference internal" href="kanapy.html#module-kanapy.core.rve_stats">Module rve_stats</a></li>
-<li class="toctree-l2"><a class="reference internal" href="kanapy.html#module-kanapy.texture">Module texture</a></li>
-<li class="toctree-l2"><a class="reference internal" href="kanapy.html#module-kanapy.core.plotting">Module plotting</a></li>
-<li class="toctree-l2"><a class="reference internal" href="kanapy.html#module-kanapy.core.smoothingGB">Module smoothing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="kanapy.html">Code reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="kanapy.html#module-kanapy">Generation, plotting and export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kanapy.html#module-kanapy.tet">Tetrahedral RVEs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kanapy.html#module-kanapy.tet.gb_morphing">Surface construction and optimisation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kanapy.html#mesh-and-solver-files">Mesh and solver files</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kanapy.html#module-kanapy.voxel">Voxel RVEs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kanapy.html#module-kanapy.ebsd">EBSD geometry and crystallographic texture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kanapy.html#module-kanapy.analysis">Target laws, measurements and comparisons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kanapy.html#established-microstructure-workflows">Established microstructure workflows</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="contributing.html">Contributing</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="contributing.html#types-of-contributions">Types of Contributions</a></li>
-<li class="toctree-l2"><a class="reference internal" href="contributing.html#get-started">Get Started!</a></li>
-<li class="toctree-l2"><a class="reference internal" href="contributing.html#pull-request-guidelines">Pull Request Guidelines</a></li>
-<li class="toctree-l2"><a class="reference internal" href="contributing.html#tips">Tips</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contributing.html#report-a-reproducible-problem">Report a reproducible problem</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contributing.html#test-a-change">Test a change</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contributing.html#build-the-manual">Build the manual</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="authors.html">Authors</a><ul>
@@ -140,49 +153,61 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="history.html">History</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="history.html#id1">0.1 (2019-07-01)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="history.html#id2">1.0 (2019-11-05)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="history.html#id3">1.1 (2020-01-28)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="history.html#id4">1.2 (2020-02-01)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="history.html#id5">2.0 (2020-02-11)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="history.html#id6">2.1 (2021-03-09)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="history.html#id7">3.0 (2021-11-29)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="history.html#id8">3.1 (2022-04-01)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="history.html#id9">4.0 (2022-09-08)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="history.html#development-2026-12-30">7.0.0 (development, 2026-12-30)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="history.html#latest-stable-2026-10-03">6.5.5 (latest stable, 2026-10-03)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="history.html#id1">6.5.4 (2025-09-13)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="history.html#id2">6.5.4 (2025-09-13)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="history.html#id3">6.5 (2025-08-29)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="history.html#id4">6.4 (2025-06-07)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="history.html#id5">6.3 (2024-03-03)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="history.html#id6">6.2 (2024-02-25)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="history.html#id7">6.1 (2024-02-03)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="history.html#id8">6.0 (2024-01-04)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="history.html#id9">5.0.4 (2023-12-28)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="history.html#id10">5.0 (2023-09-23)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="history.html#id11">5.0.4 (2023-12-28)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="history.html#id12">6.0 (2024-01-04)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="history.html#id13">6.1 (2024-02-03)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="history.html#id14">6.2 (2024-02-25)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="history.html#id15">6.3 (2024-03-03)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="history.html#id16">6.4 (2025-06-07)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="history.html#id17">6.5 (2025-08-29)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="history.html#id18">6.5.4 (2025-09-13)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="history.html#id11">4.0 (2022-09-08)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="history.html#id12">3.1 (2022-04-01)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="history.html#id13">3.0 (2021-11-29)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="history.html#id14">2.1 (2021-03-09)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="history.html#id15">2.0 (2020-02-11)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="history.html#id16">1.2 (2020-02-01)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="history.html#id17">1.1 (2020-01-28)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="history.html#id18">1.0 (2019-11-05)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="history.html#id19">0.1 (2019-07-01)</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="outdated/index.html">Outdated</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="outdated/readme.html">Outdated overview and installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="outdated/applications.html">Outdated applications</a></li>
+<li class="toctree-l2"><a class="reference internal" href="outdated/usage.html">Outdated usage</a></li>
+<li class="toctree-l2"><a class="reference internal" href="outdated/method.html">Outdated modeling</a></li>
+<li class="toctree-l2"><a class="reference internal" href="outdated/kanapy.html">Outdated code documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="outdated/contributing.html">Outdated contributing</a></li>
 </ul>
 </li>
 </ul>
 </div>
-</section>
-<section id="indices-and-tables">
-<h1>Indices and tables<a class="headerlink" href="#indices-and-tables" title="Link to this heading"></a></h1>
+<section id="indices">
+<h2>Indices<a class="headerlink" href="#indices" title="Link to this heading"></a></h2>
 <ul class="simple">
 <li><p><a class="reference internal" href="genindex.html"><span class="std std-ref">Index</span></a></p></li>
 <li><p><a class="reference internal" href="py-modindex.html"><span class="std std-ref">Module Index</span></a></p></li>
 <li><p><a class="reference internal" href="search.html"><span class="std std-ref">Search Page</span></a></p></li>
 </ul>
 </section>
+</section>
 
 
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="readme.html" class="btn btn-neutral float-right" title="Overview" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="readme.html" class="btn btn-neutral float-right" title="Getting started" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright This work is published under a CC BY-SA 4.0 license.</p>
+    <p>&#169; Copyright 2019–2026, the Kanapy authors. Documentation text and artwork licensed under CC BY-NC-SA 4.0.</p>
   </div>
 
   Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a

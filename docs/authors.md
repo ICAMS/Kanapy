@@ -1,9 +1,6 @@
-=======
-Authors
-=======
+# Authors
 
-Code Developers
----------------
+## Code Developers
 
 * Mahesh R.G Prasad
 * Abhishek Biswas

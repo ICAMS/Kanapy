@@ -5,14 +5,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>kanapy.core.initializations &mdash; kanapy 6.5.4 documentation</title>
+  <title>kanapy.core.initializations &mdash; kanapy 7.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/kanapy.css?v=bc4f10d8" />
 
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=8315fef2"></script>
+      <script src="../../../_static/documentation_options.js?v=efe5be6f"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
@@ -40,14 +41,15 @@
 </div>
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
               <ul>
-<li class="toctree-l1"><a class="reference internal" href="../../../readme.html">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../readme.html">Getting started</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../applications.html">Applications</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../usage.html">Usage</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../method.html">Modeling</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../kanapy.html">Code documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../method.html">Methods and model assumptions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../kanapy.html">Code reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../contributing.html">Contributing</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../authors.html">Authors</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../history.html">History</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../outdated/index.html">Outdated</a></li>
 </ul>
 
         </div>
@@ -95,20 +97,26 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">,</span> <span class="n">Union</span>
 
 
-<div class="viewcode-block" id="validate_matrix_mapping">
-<a class="viewcode-back" href="../../../kanapy.html#kanapy.core.initializations.validate_matrix_mapping">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">validate_matrix_mapping</span><span class="p">(</span><span class="n">mapping</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Reject obsolete or conflicting GRAIN0 mappings without renumbering data."""</span>
+<span class="w">    </span><span class="sd">"""Reject obsolete or conflicting GRAIN0 mappings without renumbering data.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    mapping : dict</span>
+<span class="sd">        Grain ID to phase index mapping.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    None</span>
+<span class="sd">        Successful validation leaves the inputs unchanged.</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="n">mapping</span> <span class="ow">and</span> <span class="mi">0</span> <span class="ow">in</span> <span class="n">mapping</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">mapping</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'GRAIN0 must belong to matrix PHASE0; migrate legacy phase IDs and material lists.'</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">gid</span> <span class="o">!=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">pid</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">gid</span><span class="p">,</span> <span class="n">pid</span> <span class="ow">in</span> <span class="n">mapping</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Matrix PHASE0 may only contain GRAIN0.'</span><span class="p">)</span></div>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Matrix PHASE0 may only contain GRAIN0.'</span><span class="p">)</span>
 
 
-
-<div class="viewcode-block" id="normalize_phase_descriptors">
-<a class="viewcode-back" href="../../../kanapy.html#kanapy.core.initializations.normalize_phase_descriptors">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">normalize_phase_descriptors</span><span class="p">(</span><span class="n">descriptors</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">validate</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Copy descriptors and reserve phase 0 for an optional grain-free matrix.</span>
 
@@ -116,6 +124,18 @@
 <span class="sd">    to index 0. Other phases retain their relative order. A single grain phase</span>
 <span class="sd">    with fraction below one retains the legacy implicit matrix convention.</span>
 <span class="sd">    Phase numbers are the resulting zero-based list indices.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    descriptors : iterable</span>
+<span class="sd">        Phase descriptors in the requested phase order.</span>
+<span class="sd">    validate : bool, optional</span>
+<span class="sd">        Check phase fractions and matrix constraints.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    list</span>
+<span class="sd">        Copied descriptors in canonical phase order with phase numbers.</span>
 <span class="sd">    """</span>
     <span class="n">stats</span> <span class="o">=</span> <span class="n">deepcopy</span><span class="p">([</span><span class="n">descriptors</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">descriptors</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">descriptors</span><span class="p">))</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">stats</span><span class="p">:</span>
@@ -160,12 +180,9 @@
         <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'Grain type'</span><span class="p">)</span> <span class="o">==</span> <span class="s1">'Matrix'</span> <span class="ow">and</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">fractions</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">1</span>
                <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">d</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">stats</span><span class="p">)):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Matrix volume fraction must be between 0 and 1.'</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">stats</span></div>
+    <span class="k">return</span> <span class="n">stats</span>
 
 
-
-<div class="viewcode-block" id="stat_names">
-<a class="viewcode-back" href="../../../kanapy.html#kanapy.core.initializations.stat_names">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">stat_names</span><span class="p">(</span><span class="n">legacy</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Return standardized names for statistical descriptors</span>
@@ -197,12 +214,9 @@
         <span class="n">loc</span> <span class="o">=</span> <span class="s1">'loc'</span>
         <span class="n">scale</span> <span class="o">=</span> <span class="s1">'scale'</span>
         <span class="n">kappa</span> <span class="o">=</span> <span class="s1">'kappa'</span>
-    <span class="k">return</span> <span class="n">sig</span><span class="p">,</span> <span class="n">loc</span><span class="p">,</span> <span class="n">scale</span><span class="p">,</span> <span class="n">kappa</span></div>
+    <span class="k">return</span> <span class="n">sig</span><span class="p">,</span> <span class="n">loc</span><span class="p">,</span> <span class="n">scale</span><span class="p">,</span> <span class="n">kappa</span>
 
 
-
-<div class="viewcode-block" id="RVE_creator">
-<a class="viewcode-back" href="../../../kanapy.html#kanapy.core.initializations.RVE_creator">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">RVE_creator</span><span class="p">(</span><span class="nb">object</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Creates an RVE based on user-defined statistics</span>
@@ -269,6 +283,25 @@
             <span class="n">from_voxels</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
             <span class="n">poly</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 
+<span class="w">        </span><span class="sd">"""Configure the simulation volume and phase populations.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        stats_dicts : list</span>
+<span class="sd">            Phase descriptors including grid and simulation settings.</span>
+<span class="sd">        nsteps : int, optional</span>
+<span class="sd">            Packing time step budget.</span>
+<span class="sd">        from_voxels : bool, optional</span>
+<span class="sd">            Initialize geometry without sampling particles.</span>
+<span class="sd">        poly : object, optional</span>
+<span class="sd">            Optional particle polygon data.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        None</span>
+<span class="sd">            Sets RVE dimensions, units, periodicity, phase properties, packing settings and</span>
+<span class="sd">            particle data.</span>
+<span class="sd">        """</span>
         <span class="k">def</span><span class="w"> </span><span class="nf">init_particles</span><span class="p">(</span><span class="n">ip</span><span class="p">):</span>
 <span class="w">            </span><span class="sd">"""</span>
 <span class="sd">            Initialize particle data for a given phase using statistical descriptors</span>
@@ -302,13 +335,13 @@
 
 <span class="sd">                Parameters</span>
 <span class="sd">                ----------</span>
-<span class="sd">                  pdict : dict</span>
+<span class="sd">                pdict : dict</span>
 <span class="sd">                    Dictionary containing phase index ('Phase') and grain type information ('Type')</span>
 <span class="sd">                    for which particles are being generated.</span>
 
 <span class="sd">                Returns</span>
 <span class="sd">                -------</span>
-<span class="sd">                  pdict : dict</span>
+<span class="sd">                pdict : dict</span>
 <span class="sd">                    Updated dictionary including:</span>
 <span class="sd">                      Number : int</span>
 <span class="sd">                        Total number of particles generated for the phase</span>
@@ -317,10 +350,12 @@
 
 <span class="sd">                Notes</span>
 <span class="sd">                -----</span>
-<span class="sd">                  - Ensures voxel sizes are cubic and sufficient to voxelate the smallest grain.</span>
+<span class="sd">                - Ensures voxel sizes are cubic and sufficient to voxelate the smallest grain.</span>
 <span class="sd">                  - Raises ValueError if RVE volume is too small or voxel size is larger than the minimum grain size.</span>
 <span class="sd">                  - Issues warnings if voxelation may be poor or if large grains appear in a periodic RVE.</span>
 <span class="sd">                  - Uses rounding to keep total particle volume consistent with volume fraction.</span>
+
+<span class="sd">                Updates particle counts and equivalent diameters in the particle dictionary.</span>
 <span class="sd">                """</span>
                 <span class="c1"># Compute the Log-normal CDF according to parameters for equiv. diameter distrib.</span>
                 <span class="n">xaxis</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.1</span><span class="p">,</span> <span class="mi">200</span><span class="p">,</span> <span class="mi">1000</span><span class="p">)</span>
@@ -363,11 +398,32 @@
 <span class="w">                </span><span class="sd">"""print(f'Volume after rounding: {np.sum(np.multiply(num, volume_array))}')</span>
 <span class="sd">                print(f'Particle numbers: {num}')</span>
 <span class="sd">                print(f'Phase volume fraction: {phase_vf[ip]}')"""</span>
-                <span class="n">totalEllipsoids</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">num</span><span class="p">))</span>
 
                 <span class="c1"># Duplicate the diameter values</span>
                 <span class="n">eq_Dia</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="n">eq_Dia</span><span class="p">,</span> <span class="n">num</span><span class="p">)</span>
 
+                <span class="k">return</span> <span class="n">finish_sizes</span><span class="p">(</span><span class="n">pdict</span><span class="p">,</span> <span class="n">eq_Dia</span><span class="p">)</span>
+
+            <span class="k">def</span><span class="w"> </span><span class="nf">finish_sizes</span><span class="p">(</span><span class="n">pdict</span><span class="p">,</span> <span class="n">eq_Dia</span><span class="p">):</span>
+<span class="w">                </span><span class="sd">"""Apply the same physical resolution checks to supplied particle sizes.</span>
+
+<span class="sd">                Parameters</span>
+<span class="sd">                ----------</span>
+<span class="sd">                pdict : dict</span>
+<span class="sd">                    Particle record for the current phase.</span>
+<span class="sd">                eq_Dia : array_like</span>
+<span class="sd">                    Sampled equivalent diameters in physical length units.</span>
+
+<span class="sd">                Returns</span>
+<span class="sd">                -------</span>
+<span class="sd">                dict</span>
+<span class="sd">                    Same record with the particle count and equivalent diameters.</span>
+
+<span class="sd">                Notes</span>
+<span class="sd">                -----</span>
+<span class="sd">                Updates particle counts and equivalent diameters in the particle dictionary.</span>
+<span class="sd">                """</span>
+                <span class="n">totalEllipsoids</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">eq_Dia</span><span class="p">)</span>
                 <span class="c1"># Raise value error in case the RVE side length is too small to fit grains inside.</span>
                 <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">eq_Dia</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
                     <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
@@ -420,6 +476,10 @@
 <span class="sd">                pdict : dict</span>
 <span class="sd">                    Updated dictionary including 'Major_diameter', 'Minor_diameter1', 'Minor_diameter2',</span>
 <span class="sd">                    and 'Tilt angle' for each particle.</span>
+
+<span class="sd">                Notes</span>
+<span class="sd">                -----</span>
+<span class="sd">                Adds major and minor dimensions and tilt angles to the particle dictionary.</span>
 <span class="sd">                """</span>
                 <span class="c1"># Tilt angle statistics</span>
                 <span class="c1"># Sample from Normal distribution: It takes mean and std of normal distribution</span>
@@ -467,6 +527,15 @@
                 <span class="n">pdict</span><span class="p">[</span><span class="s1">'Minor_diameter2'</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">minDia2</span><span class="p">)</span>
                 <span class="n">pdict</span><span class="p">[</span><span class="s1">'Tilt angle'</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">tilt_angle</span><span class="p">)</span>
                 <span class="k">return</span> <span class="n">pdict</span>
+
+            <span class="k">if</span> <span class="s1">'Principal diameters'</span> <span class="ow">in</span> <span class="n">stats</span><span class="p">:</span>
+                <span class="n">major</span><span class="p">,</span> <span class="n">minor</span><span class="p">,</span> <span class="n">depth</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">stats</span><span class="p">[</span><span class="s1">'Principal diameters'</span><span class="p">],</span> <span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">T</span>
+                <span class="n">diameters</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cbrt</span><span class="p">(</span><span class="n">major</span><span class="o">*</span><span class="n">minor</span><span class="o">*</span><span class="n">depth</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">finish_sizes</span><span class="p">({</span><span class="s1">'Type'</span><span class="p">:</span> <span class="s1">'Elongated'</span><span class="p">,</span> <span class="s1">'Phase'</span><span class="p">:</span> <span class="n">ip</span><span class="p">,</span>
+                                     <span class="s1">'Major_diameter'</span><span class="p">:</span> <span class="n">major</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span>
+                                     <span class="s1">'Minor_diameter1'</span><span class="p">:</span> <span class="n">minor</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span>
+                                     <span class="s1">'Minor_diameter2'</span><span class="p">:</span> <span class="n">depth</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span>
+                                     <span class="s1">'Tilt angle'</span><span class="p">:</span> <span class="n">stats</span><span class="p">[</span><span class="s1">'Sampled tilts'</span><span class="p">]},</span> <span class="n">diameters</span><span class="p">)</span>
 
             <span class="c1"># start of particle initialization</span>
             <span class="c1"># analyze information on grains in "stats" dictionary from outer scope</span>
@@ -634,12 +703,9 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">phase_vf</span> <span class="o">=</span> <span class="n">phase_vf</span>
         <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">ialloy</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">ialloy</span> <span class="o">=</span> <span class="n">ialloy</span>
-        <span class="k">return</span></div>
+        <span class="k">return</span>
 
 
-
-<div class="viewcode-block" id="mesh_creator">
-<a class="viewcode-back" href="../../../kanapy.html#kanapy.core.initializations.mesh_creator">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">mesh_creator</span><span class="p">(</span><span class="nb">object</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Create a mesh object for voxel-based microstructure representation</span>
@@ -684,6 +750,19 @@
 <span class="sd">    """</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dim</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 
+<span class="w">        </span><span class="sd">"""Initialize storage for a structured hexahedral mesh.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        dim : array_like</span>
+<span class="sd">            Voxel counts in x, y and z.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        None</span>
+<span class="sd">            Sets the grid dimensions and initializes node, voxel, grain, phase and orientation</span>
+<span class="sd">            storage.</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">dim</span><span class="p">)</span> <span class="ow">is</span> <span class="nb">tuple</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">dim</span><span class="p">)</span> <span class="o">==</span> <span class="mi">3</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Dimension dim must be a 3-tuple, not </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">dim</span><span class="p">)</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">dim</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="o">=</span> <span class="n">dim</span>  <span class="c1"># dimension tuple: number of voxels in each Cartesian direction</span>
@@ -700,8 +779,6 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">prec_vf_voxels</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># actual volume fraction of precipitates in voxelated structure</span>
         <span class="k">return</span>
 
-<div class="viewcode-block" id="mesh_creator.get_ind">
-<a class="viewcode-back" href="../../../kanapy.html#kanapy.core.initializations.mesh_creator.get_ind">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_ind</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">addr</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Convert a voxel address to a flat array index</span>
@@ -731,11 +808,8 @@
             <span class="n">ind</span> <span class="o">=</span> <span class="n">addr</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">+</span> <span class="n">addr</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">addr</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Address must be a single int or a 3-tuple, not </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">addr</span><span class="p">)</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">addr</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">ind</span></div>
+        <span class="k">return</span> <span class="n">ind</span>
 
-
-<div class="viewcode-block" id="mesh_creator.create_voxels">
-<a class="viewcode-back" href="../../../kanapy.html#kanapy.core.initializations.mesh_creator.create_voxels">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">create_voxels</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sim_box</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Generate voxels and nodes inside the defined RVE (simulation box)</span>
@@ -806,13 +880,11 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">nodes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">node_count</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
         <span class="k">for</span> <span class="n">pos</span><span class="p">,</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">verticesDict</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">pos</span>
-        <span class="k">return</span></div>
-</div>
-
+        <span class="k">return</span>
 
 
 <div class="viewcode-block" id="set_stats">
-<a class="viewcode-back" href="../../../kanapy.html#kanapy.core.initializations.set_stats">[docs]</a>
+<a class="viewcode-back" href="../../../kanapy.html#kanapy.set_stats">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">set_stats</span><span class="p">(</span>
               <span class="n">grains</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
               <span class="n">ar</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -955,8 +1027,6 @@
 
 
 
-<div class="viewcode-block" id="NodeSets">
-<a class="viewcode-back" href="../../../kanapy.html#kanapy.core.initializations.NodeSets">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">NodeSets</span><span class="p">(</span><span class="nb">object</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Identify nodes on faces of a cuboidal mesh and store them in face-specific sets</span>
@@ -990,6 +1060,18 @@
 <span class="sd">    - surfSet includes all nodes belonging to any face</span>
 <span class="sd">    """</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">nodes</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Identify face, edge and corner nodes of a rectangular mesh.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        nodes : ndarray</span>
+<span class="sd">            Mesh node coordinates ordered by node number.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        None</span>
+<span class="sd">            Builds and stores face, edge and corner node sets on the boundary object.</span>
+<span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">F0yz</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># left nodes</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">F0yz_full</span> <span class="o">=</span> <span class="p">[]</span> <span class="c1"># left nodes copy</span>
 
@@ -1209,8 +1291,6 @@
                                                                <span class="n">nodes</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">surfSet</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">Fxy0P</span><span class="p">)</span>  <span class="c1"># RearSet</span>
 
 
-<div class="viewcode-block" id="NodeSets.CreatePeriodicNodeSets">
-<a class="viewcode-back" href="../../../kanapy.html#kanapy.core.initializations.NodeSets.CreatePeriodicNodeSets">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">CreatePeriodicNodeSets</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">Nodes</span><span class="p">,</span> <span class="n">sortCoord1</span><span class="p">,</span> <span class="n">sortCoord2</span><span class="p">,</span> <span class="n">NodeSet</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Create a sorted list of nodes for a surface to facilitate periodic boundary conditions</span>
@@ -1240,12 +1320,9 @@
         <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">startList</span><span class="p">)):</span>
             <span class="n">sortedList</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">startList</span><span class="p">[</span><span class="n">item</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span>
 
-        <span class="k">return</span> <span class="n">sortedList</span></div>
+        <span class="k">return</span> <span class="n">sortedList</span>
 
 
-
-<div class="viewcode-block" id="NodeSets.CreatePeriodicEdgeSets">
-<a class="viewcode-back" href="../../../kanapy.html#kanapy.core.initializations.NodeSets.CreatePeriodicEdgeSets">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">CreatePeriodicEdgeSets</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">Nodes</span><span class="p">,</span> <span class="n">sortCoord</span><span class="p">,</span> <span class="n">NodeSet</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Create a sorted list of nodes along an edge to facilitate periodic boundary conditions</span>
@@ -1273,11 +1350,8 @@
         <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">startList</span><span class="p">)):</span>
             <span class="n">sortedList</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">startList</span><span class="p">[</span><span class="n">item</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span>
 
-        <span class="k">return</span> <span class="n">sortedList</span></div>
+        <span class="k">return</span> <span class="n">sortedList</span>
 
-
-<div class="viewcode-block" id="NodeSets.RemoveItemInList">
-<a class="viewcode-back" href="../../../kanapy.html#kanapy.core.initializations.NodeSets.RemoveItemInList">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">RemoveItemInList</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">NodeList</span><span class="p">,</span> <span class="n">ReplaceNodeList</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Remove a set of nodes from a list of nodes</span>
@@ -1293,6 +1367,10 @@
 <span class="sd">        -------</span>
 <span class="sd">        NodeList : list of int</span>
 <span class="sd">            Updated list after removing the specified nodes</span>
+
+<span class="sd">        Notes</span>
+<span class="sd">        -----</span>
+<span class="sd">        Removes the selected entries from ``NodeList`` in place.</span>
 <span class="sd">        """</span>
         <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">ReplaceNodeList</span><span class="p">:</span>
             <span class="k">try</span><span class="p">:</span>
@@ -1300,9 +1378,7 @@
             <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
                 <span class="k">pass</span>
 
-        <span class="k">return</span> <span class="n">NodeList</span></div>
-</div>
-
+        <span class="k">return</span> <span class="n">NodeList</span>
 
 </pre></div>
 
@@ -1313,7 +1389,7 @@
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright This work is published under a CC BY-SA 4.0 license.</p>
+    <p>&#169; Copyright This work is published under a CC BY-NC-SA 4.0 license.</p>
   </div>
 
   Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
